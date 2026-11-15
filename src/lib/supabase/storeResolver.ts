@@ -45,7 +45,12 @@ export async function findBusinessRecord(
   }
 
   const { data, error } = await query.maybeSingle();
-  if (error || !data) return null;
+  if (error) {
+  console.error('Supabase store lookup error:', error);
+  throw error;
+}
+
+return data ?? null;
   return data;
 }
 
