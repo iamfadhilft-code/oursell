@@ -1528,40 +1528,52 @@ export const useDevCoreStore = create<DevCoreState>((set, get) => ({
     const productLimit = planConfig ? planConfig.productLimit : newPlan === 'Starter' ? 1000 : null;
     const planId = planConfig?.id || newPlan.toLowerCase();
 
-    const sub = await db.store_subscriptions.get(subId);
+    const sub =
+      get().subscriptions.find((s) => s.id === subId) ||
+      (await db.store_subscriptions.get(subId).catch(() => undefined));
 
-    await db.store_subscriptions.update(subId, {
-      plan: newPlan,
-      planId,
-      amount: price,
-      staffLimit,
-      outletLimit,
-      terminalLimit,
-      productLimit,
-    });
+    const targetStoreId = sub?.storeId || (subId.startsWith('sub-') ? subId.slice(4) : undefined);
 
-    if (sub?.storeId) {
-      // Sync store brand planTier
-      const brand = await db.brands.where('brandId').equals(sub.storeId).first();
+    if (targetStoreId) {
+      const apiRes = await fetch('/api/devcore/subscriptions', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          storeId: targetStoreId,
+          planId: planId.toLowerCase(),
+          staffLimit,
+          outletLimit,
+          terminalLimit,
+          productLimit,
+          actor: get().currentUser?.name || 'Dev Core Super Admin',
+          reason: `Dev Core Super Admin manually changed plan to ${newPlan}`,
+        }),
+      });
+      const apiData = await apiRes.json().catch(() => null);
+      if (!apiRes.ok || !apiData?.success) {
+        console.error('Failed to update subscription on Supabase:', apiData?.error || apiRes.status);
+        return false;
+      }
+
+      const brand = await db.brands.where('brandId').equals(targetStoreId).first().catch(() => undefined);
       if (brand) {
-        await db.brands.update(brand.id, { planTier: newPlan });
+        await db.brands.update(brand.id, { planTier: newPlan }).catch(() => {});
       }
+    }
 
-      // Sync Supabase backend and audit trail
-      try {
-        await fetch('/api/store/subscription', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            storeId: sub.storeId,
-            targetPlanId: newPlan.toLowerCase(),
-            actorName: get().currentUser?.name || 'Super Admin',
-            reason: `Dev Core Super Admin manually changed plan to ${newPlan}`,
-          }),
-        });
-      } catch (err) {
-        console.warn('Backend subscription sync:', err);
-      }
+    if (sub) {
+      await db.store_subscriptions
+        .put({
+          ...sub,
+          plan: newPlan,
+          planId,
+          amount: price,
+          staffLimit,
+          outletLimit,
+          terminalLimit,
+          productLimit,
+        })
+        .catch(() => {});
     }
 
     await get().recordAuditLog(

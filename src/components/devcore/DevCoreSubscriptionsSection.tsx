@@ -197,12 +197,19 @@ export function DevCoreSubscriptionsSection() {
     e.preventDefault();
     if (!editingSub) return;
 
-    await updateSubscriptionPlan(editingSub.id, selectedPlanTier);
-    setEditingSub(null);
-    setActionNotice({
-      message: `Store "${editingSub.storeName}" subscription plan updated to ${selectedPlanTier}.`,
-      type: 'success',
-    });
+    const ok = await updateSubscriptionPlan(editingSub.id, selectedPlanTier);
+    if (ok) {
+      setEditingSub(null);
+      setActionNotice({
+        message: `Store "${editingSub.storeName}" subscription plan updated to ${selectedPlanTier}.`,
+        type: 'success',
+      });
+    } else {
+      setActionNotice({
+        message: `Failed to update subscription plan for "${editingSub.storeName}". Please try again.`,
+        type: 'error',
+      });
+    }
   };
 
   return (

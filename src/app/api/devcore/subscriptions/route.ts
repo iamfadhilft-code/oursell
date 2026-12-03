@@ -147,71 +147,68 @@ export async function PUT(request: NextRequest) {
       return NextResponse.json({ success: false, error: 'Business ID or Store ID is required' }, { status: 400 });
     }
 
-    const { data: currentSub } = await (supabase as any)
-      .from('subscriptions')
-      .select('*')
-      .eq('business_id', targetBizId)
-      .maybeSingle();
-
-    const targetPlan = normalizePlanId(planId || currentSub?.plan_id || 'starter');
+    const targetPlan = normalizePlanId(planId || 'starter');
     const defaultLimits = DEFAULT_PLAN_LIMITS[targetPlan];
-    const pricing = PLAN_PRICING[targetPlan];
 
-    const planTierDb = targetPlan === 'enterprise' ? 'Enterprise' : targetPlan === 'professional' ? 'Professional' : 'Starter';
+    const resolvedStaffLimit = staffLimit !== undefined ? Number(staffLimit) : defaultLimits.staff;
+    const resolvedOutletLimit =
+      outletLimit !== undefined
+        ? outletLimit === null || outletLimit === 'UNLIMITED'
+          ? null
+          : Number(outletLimit)
+        : defaultLimits.outlets;
+    const resolvedTerminalLimit =
+      terminalLimit !== undefined
+        ? terminalLimit === null || terminalLimit === 'UNLIMITED'
+          ? null
+          : Number(terminalLimit)
+        : defaultLimits.terminals;
+    const resolvedProductLimit =
+      productLimit !== undefined
+        ? productLimit === null || productLimit === 'UNLIMITED'
+          ? null
+          : Number(productLimit)
+        : defaultLimits.products;
 
-    const updatePayload: Record<string, any> = {
-      plan_tier: planTierDb,
-      plan_id: targetPlan,
-      status: status || currentSub?.status || 'ACTIVE',
-      billing_cycle: billingCycle || currentSub?.billing_cycle || 'MONTHLY',
-      monthly_price: pricing.monthly,
-      annual_price: pricing.annual,
-      staff_limit: staffLimit !== undefined ? Number(staffLimit) : defaultLimits.staff,
-      outlet_limit: outletLimit !== undefined ? (outletLimit === null || outletLimit === 'UNLIMITED' ? null : Number(outletLimit)) : defaultLimits.outlets,
-      terminal_limit: terminalLimit !== undefined ? (terminalLimit === null || terminalLimit === 'UNLIMITED' ? null : Number(terminalLimit)) : defaultLimits.terminals,
-      product_limit: productLimit !== undefined ? (productLimit === null || productLimit === 'UNLIMITED' ? null : Number(productLimit)) : defaultLimits.products,
-      updated_at: new Date().toISOString(),
-    };
+    const { data: rpcRes, error: rpcErr } = await (supabase as any).rpc('rpc_update_store_subscription', {
+      p_store_identifier: targetBizId,
+      p_plan_id: targetPlan,
+      p_status: status || 'ACTIVE',
+      p_billing_cycle: billingCycle || 'MONTHLY',
+      p_staff_limit: resolvedStaffLimit,
+      p_outlet_limit: resolvedOutletLimit,
+      p_terminal_limit: resolvedTerminalLimit,
+      p_product_limit: resolvedProductLimit,
+      p_actor: actor,
+      p_reason: reason,
+    });
 
-    const { data: updatedSub, error: subErr } = await (supabase as any)
-      .from('subscriptions')
-      .upsert({
-        business_id: targetBizId,
-        ...updatePayload,
-      }, { onConflict: 'business_id' })
-      .select()
-      .single();
-
-    if (subErr) {
-      return NextResponse.json({ success: false, error: subErr.message }, { status: 400 });
+    if (rpcErr || !rpcRes?.success) {
+      return NextResponse.json(
+        { success: false, error: rpcErr?.message || rpcRes?.error || 'Failed to update subscription' },
+        { status: 400 }
+      );
     }
 
-    // 1. Audit in subscription_events
-    await (supabase as any).from('subscription_events').insert({
-      business_id: targetBizId,
-      event_type: 'MANUAL_OVERRIDE',
-      old_plan_id: currentSub?.plan_id || 'starter',
-      new_plan_id: targetPlan,
-      actor,
-      actor_role: 'SUPER_ADMIN',
-      reason,
-      metadata: updatePayload,
-    });
+    const updatedSub = rpcRes.subscription;
 
-    // 2. Audit in dev_core_audit_logs
-    await (supabase as any).from('dev_core_audit_logs').insert({
-      actor,
-      actor_role: 'SUPER_ADMIN',
-      action: 'MODIFY_STORE_SUBSCRIPTION',
-      target_entity: 'subscriptions',
-      details: {
-        business_id: targetBizId,
-        store_id: storeId,
-        new_plan: targetPlan,
-        reason,
-        changes: updatePayload,
-      },
-    });
+    // Best-effort audit in dev_core_audit_logs
+    try {
+      await (supabase as any).from('dev_core_audit_logs').insert({
+        actor,
+        actor_role: 'SUPER_ADMIN',
+        action: 'MODIFY_STORE_SUBSCRIPTION',
+        target_entity: 'subscriptions',
+        details: {
+          business_id: targetBizId,
+          store_id: storeId,
+          new_plan: targetPlan,
+          reason,
+        },
+      });
+    } catch {
+      // Non-fatal if RLS blocks anon insert
+    }
 
     return NextResponse.json({
       success: true,

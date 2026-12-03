@@ -101,57 +101,24 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, error: 'Store not found' }, { status: 404 });
     }
 
-    // Current sub
-    const { data: currentSub } = await (supabase as any)
-      .from('subscriptions')
-      .select('*')
-      .eq('business_id', business.id)
-      .maybeSingle();
+    const { data: rpcRes, error: subError } = await (supabase as any).rpc('rpc_update_store_subscription', {
+      p_store_identifier: business.id,
+      p_plan_id: targetPlan,
+      p_status: 'ACTIVE',
+      p_billing_cycle: billingCycle,
+      p_actor: actorName,
+      p_reason: reason || `Plan changed to ${getPlanDisplayName(targetPlan)}`,
+    });
 
-    const oldPlanId = currentSub?.plan_id || 'starter';
-    const newLimits = DEFAULT_PLAN_LIMITS[targetPlan];
-    const newPricing = PLAN_PRICING[targetPlan];
-
-    const planTierDb = targetPlan === 'enterprise' ? 'Enterprise' : targetPlan === 'professional' ? 'Professional' : 'Starter';
-
-    // Update subscription
-    const { data: updatedSub, error: subError } = await (supabase as any)
-      .from('subscriptions')
-      .upsert({
-        business_id: business.id,
-        plan_tier: planTierDb,
-        plan_id: targetPlan,
-        status: 'ACTIVE',
-        billing_cycle: billingCycle,
-        monthly_price: newPricing.monthly,
-        annual_price: newPricing.annual,
-        staff_limit: newLimits.staff,
-        outlet_limit: newLimits.outlets,
-        terminal_limit: newLimits.terminals,
-        product_limit: newLimits.products,
-        updated_at: new Date().toISOString(),
-      }, { onConflict: 'business_id' })
-      .select()
-      .single();
-
-    if (subError) {
-      return NextResponse.json({ success: false, error: subError.message }, { status: 400 });
+    if (subError || !rpcRes?.success) {
+      return NextResponse.json(
+        { success: false, error: subError?.message || rpcRes?.error || 'Subscription update failed' },
+        { status: 400 }
+      );
     }
 
-    // Log subscription audit event
-    await (supabase as any).from('subscription_events').insert({
-      business_id: business.id,
-      event_type: 'PLAN_CHANGE',
-      old_plan_id: oldPlanId,
-      new_plan_id: targetPlan,
-      actor: actorName,
-      actor_role: 'STORE_ADMIN',
-      reason: reason || `Store changed plan to ${newPricing.name} (${billingCycle})`,
-      metadata: {
-        limits: newLimits,
-        pricing: newPricing,
-      },
-    });
+    const updatedSub = rpcRes.subscription;
+    const newPricing = PLAN_PRICING[targetPlan];
 
     return NextResponse.json({
       success: true,
