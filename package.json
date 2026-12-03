@@ -9,7 +9,7 @@
     "start": "next start",
     "lint": "next lint",
     "desktop": "electron .",
-    "dist:win": "electron-builder --win nsis portable --x64"
+    "dist:win": "electron-builder --win nsis portable --x64 --publish never"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1184.0",
@@ -55,14 +55,8 @@
     "asar": true,
     "win": {
       "target": [
-        {
-          "target": "nsis",
-          "arch": ["x64"]
-        },
-        {
-          "target": "portable",
-          "arch": ["x64"]
-        }
+        {"target": "nsis", "arch": ["x64"]},
+        {"target": "portable", "arch": ["x64"]}
       ]
     },
     "nsis": {
@@ -76,14 +70,6 @@
     "portable": {
       "artifactName": "OURSELL-Portable-${version}.${ext}"
     },
-    "artifactName": "OURSELL-Setup-${version}.${ext}",
-    "publish": [
-      {
-        "provider": "github",
-        "owner": "iamfadhilft-code",
-        "repo": "oursell",
-        "releaseType": "release"
-      }
-    ]
+    "artifactName": "OURSELL-Setup-${version}.${ext}"
   }
 }
