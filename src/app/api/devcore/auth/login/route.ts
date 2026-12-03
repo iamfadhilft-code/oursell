@@ -43,7 +43,7 @@ export async function POST(request: NextRequest) {
         const initialSalt = 'dc_salt_6001_seed';
         const computedHash = crypto
           .createHash('sha256')
-          .update(`${initialSalt}:${trimmedPass}`)
+          .update(`${trimmedPass}${initialSalt}`)
           .digest('hex');
 
         if (computedHash === initialSeedHash) {
