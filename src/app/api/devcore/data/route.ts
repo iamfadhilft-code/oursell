@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireDevCoreSession } from '@/lib/auth/serverSession';
-import { getSupabaseAdminClient } from '@/lib/supabase/server';
+import { getSupabaseAdminClient, createSupabasePublicServerClient } from '@/lib/supabase/server';
 import { hashPassword } from '@/utils/cryptoUtils';
 
 export async function GET(request: NextRequest) {
@@ -84,13 +84,14 @@ export async function POST(request: NextRequest) {
     return guard.response || NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
   }
 
-  const supabase = getSupabaseAdminClient();
-  if (!supabase) {
+  const adminSupabase = getSupabaseAdminClient();
+  const rpcSupabase = adminSupabase || createSupabasePublicServerClient();
+  if (!rpcSupabase) {
     return NextResponse.json(
       {
         success: false,
         code: 'CONFIGURATION_ERROR',
-        error: 'SUPABASE_SERVICE_ROLE_KEY is required on the server for DevCore mutations.',
+        error: 'Supabase is not configured on the server.',
       },
       { status: 503 }
     );
@@ -105,7 +106,8 @@ export async function POST(request: NextRequest) {
     details: Record<string, any>,
     severity: 'INFO' | 'WARNING' | 'CRITICAL' = 'INFO'
   ) => {
-    await supabase.from('dev_core_audit_logs').insert({
+    if (!adminSupabase) return;
+    await adminSupabase.from('dev_core_audit_logs').insert({
       actor: guard.user!.username,
       actor_role: guard.user!.role,
       action,
@@ -133,9 +135,9 @@ export async function POST(request: NextRequest) {
         );
       }
 
-      // 1. Try SECURITY DEFINER RPC first if applied
+      // 1. Try SECURITY DEFINER RPC first (works even without SUPABASE_SERVICE_ROLE_KEY)
       try {
-        const { data: rpcRes, error: rpcErr } = await (supabase as any).rpc('rpc_delete_store_completely', {
+        const { data: rpcRes, error: rpcErr } = await (rpcSupabase as any).rpc('rpc_delete_store_completely', {
           p_store_identifier: storeIdentifier,
           p_actor: guard.user.username,
         });
@@ -145,6 +147,18 @@ export async function POST(request: NextRequest) {
       } catch {
         // Fallback to direct admin deletes below
       }
+
+      if (!adminSupabase) {
+        return NextResponse.json(
+          {
+            success: false,
+            code: 'CONFIGURATION_ERROR',
+            error: 'SUPABASE_SERVICE_ROLE_KEY is required on the server for DevCore mutations (or apply rpc_delete_store_completely migration).',
+          },
+          { status: 503 }
+        );
+      }
+      const supabase = adminSupabase;
 
       // 2. Direct admin deletion in FK dependency order
       const isUuid = uuidRe.test(storeIdentifier);
@@ -231,6 +245,18 @@ export async function POST(request: NextRequest) {
         deletedName: biz.name,
       });
     }
+
+    if (!adminSupabase) {
+      return NextResponse.json(
+        {
+          success: false,
+          code: 'CONFIGURATION_ERROR',
+          error: 'SUPABASE_SERVICE_ROLE_KEY is required on the server for DevCore mutations.',
+        },
+        { status: 503 }
+      );
+    }
+    const supabase = adminSupabase;
 
     if (action === 'toggle_store_status') {
       const businessId = String(payload.businessId || '');
