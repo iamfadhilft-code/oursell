@@ -1,7 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { requireStoreSession, type ServerStoreSession } from '@/lib/auth/serverSession';
 import {
+  extractBearerToken,
+  requireStoreSession,
+  type ServerStoreSession,
+} from '@/lib/auth/serverSession';
+import {
+  createSupabaseClientWithAccessToken,
   createSupabaseServerClient,
   getSupabaseAdminClient,
   getSupabaseServerClient,
@@ -59,9 +64,11 @@ export async function requireConnectContext(
   // Prefer admin client (service role) for server-verified multi-tenant queries,
   // falling back to SSR user JWT client or stateless server client.
   const admin = getSupabaseAdminClient();
+  const bearerToken = extractBearerToken(request);
+  const tokenClient = bearerToken ? createSupabaseClientWithAccessToken(bearerToken) : null;
   const ssr = await createSupabaseServerClient();
   const hasJwtUser = ssr ? Boolean((await ssr.auth.getUser()).data?.user) : false;
-  const supabase = admin || (hasJwtUser ? ssr : null) || getSupabaseServerClient();
+  const supabase = admin || tokenClient || (hasJwtUser ? ssr : null) || getSupabaseServerClient();
 
   if (!supabase) {
     return {

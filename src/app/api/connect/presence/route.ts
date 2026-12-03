@@ -21,9 +21,17 @@ export async function POST(request: NextRequest) {
       updated_at: nowIso,
     });
 
-    if (error) throw error;
+    if (error) {
+      // Non-fatal if RLS blocks anon client when Supabase Auth JWT / service role is unavailable
+      return NextResponse.json({
+        success: true,
+        status,
+        last_seen_at: nowIso,
+        persisted: false,
+      });
+    }
 
-    return NextResponse.json({ success: true, status, last_seen_at: nowIso });
+    return NextResponse.json({ success: true, status, last_seen_at: nowIso, persisted: true });
   } catch (err) {
     return NextResponse.json(
       { success: false, error: err instanceof Error ? err.message : 'Failed to update presence.' },

@@ -51,7 +51,9 @@ export function useRoleAccess() {
     switchToRole,
 
     // Master entity permissions + Granular staff permissions
+    canViewDashboard: isAdmin || checkPerm('view_dashboard'),
     canManageSuppliers: isAdmin || checkPerm('supplier_manage'),
+    canManageCategories: isAdmin || checkPerm('manage_categories') || checkPerm('manage_inventory'),
     canAddProduct: isAdmin || checkPerm('manage_inventory') || checkPerm('inventory_edit') || checkPerm('manage_barcode_products'),
     canEditProduct: isAdmin || checkPerm('manage_inventory') || checkPerm('inventory_edit'),
     canDeleteProduct: isAdmin || checkPerm('manage_inventory'),
@@ -61,14 +63,16 @@ export function useRoleAccess() {
     canManageCustomers: isAdmin || checkPerm('customer_manage'),
     canAddCustomer: isAdmin || checkPerm('customer_manage'),
     canDeleteCustomer: isAdmin,
-    canManageExpenses: isAdmin,
-    canAddExpense: isAdmin,
+    canManageExpenses: isAdmin || checkPerm('manage_expenses'),
+    canAddExpense: isAdmin || checkPerm('manage_expenses'),
     canDeleteExpense: isAdmin,
     canDeleteOrders: false,
     canAddSuppliers: isAdmin || checkPerm('supplier_manage'),
     canDeleteSuppliers: isAdmin,
-    canCreatePO: isAdmin || checkPerm('supplier_manage'),
+    canCreatePO: isAdmin || checkPerm('manage_purchases') || checkPerm('supplier_manage'),
     canDeletePO: isAdmin,
+    canViewReports: isAdmin || checkPerm('view_reports'),
+    canViewNotifications: isAdmin || checkPerm('view_notifications'),
 
     // New Ecosystem 12 granular permissions
     canViewOrders: isAdmin || checkPerm('view_orders') || checkPerm('manage_orders') || checkPerm('pos_billing'),

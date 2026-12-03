@@ -3,6 +3,7 @@ import React, { useEffect, useState, useRef, useCallback } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { getSupabaseBrowserClient } from '@/lib/supabase/client';
 import { usePosStore } from '@/store/usePosStore';
+import { useBrandAuthStore } from '@/store/useBrandAuthStore';
 import { useRoleAccess } from '@/hooks/useRoleAccess';
 import type {
   Conversation,
@@ -111,20 +112,55 @@ export function CommunicationWorkspace() {
   const selectedConv = conversations.find((c) => c.id === selectedConvId) || null;
 
   const loadDirectoryAndConversations = useCallback(async () => {
-    try {
-      const [staffRes, convRes] = await Promise.all([
-        fetch('/api/connect/staff'),
-        fetch('/api/connect/conversations'),
-      ]);
-      const staffData = await staffRes.json();
-      const convData = await convRes.json();
+    const buildHeaders = async (): Promise<HeadersInit> => {
+      const sb = getSupabaseBrowserClient();
+      if (!sb) return {};
+      try {
+        const { data } = await sb.auth.getSession();
+        return data?.session?.access_token
+          ? { Authorization: `Bearer ${data.session.access_token}` }
+          : {};
+      } catch {
+        return {};
+      }
+    };
 
-      if (staffData.success) {
+    try {
+      let headers = await buildHeaders();
+      let [staffRes, convRes] = await Promise.all([
+        fetch('/api/connect/staff', { cache: 'no-store', headers }),
+        fetch('/api/connect/conversations', { cache: 'no-store', headers }),
+      ]);
+
+      if (staffRes.status === 401 || convRes.status === 401) {
+        const authState = useBrandAuthStore.getState();
+        if (authState.isAuthenticated && authState.currentBrand && authState.currentAccount) {
+          await authState.checkSession();
+          headers = await buildHeaders();
+          [staffRes, convRes] = await Promise.all([
+            fetch('/api/connect/staff', { cache: 'no-store', headers }),
+            fetch('/api/connect/conversations', { cache: 'no-store', headers }),
+          ]);
+        }
+      }
+
+      const staffData = await staffRes.json().catch(() => null);
+      const convData = await convRes.json().catch(() => null);
+
+      if (staffData?.success) {
         setStaffList(staffData.staff || []);
         setCurrentStaffId(staffData.currentStaffId || '');
       }
-      if (convData.success) {
+      if (convData?.success) {
         setConversations(convData.conversations || []);
+      }
+
+      if (!staffRes.ok || !convRes.ok || !staffData?.success || !convData?.success) {
+        setErrorBanner(
+          staffData?.error || convData?.error || 'Failed to load communication workspace.'
+        );
+      } else {
+        setErrorBanner(null);
       }
     } catch {
       setErrorBanner('Failed to load communication workspace.');
@@ -1329,23 +1365,29 @@ export function CommunicationWorkspace() {
               </button>
             </div>
             <div className="space-y-1.5 max-h-72 overflow-y-auto">
-              {staffList
-                .filter((s) => s.id !== currentStaffId)
-                .map((s) => (
-                  <button
-                    key={s.id}
-                    onClick={() => handleCreateDm(s.id)}
-                    className="w-full p-3 rounded-2xl border border-slate-200 hover:border-teal-400 hover:bg-teal-50/40 flex items-center justify-between text-left"
-                  >
-                    <div>
-                      <p className="text-xs font-bold text-slate-900">{s.name}</p>
-                      <p className="text-[11px] text-slate-500">
-                        {s.role === 'STORE_ADMIN' ? 'Admin' : 'Staff'}
-                      </p>
-                    </div>
-                    <MessageSquare className="w-4 h-4 text-teal-600" />
-                  </button>
-                ))}
+              {staffList.filter((s) => s.id !== currentStaffId).length === 0 ? (
+                <div className="py-6 text-center text-xs text-slate-500">
+                  No other active teammates found in this store yet.
+                </div>
+              ) : (
+                staffList
+                  .filter((s) => s.id !== currentStaffId)
+                  .map((s) => (
+                    <button
+                      key={s.id}
+                      onClick={() => handleCreateDm(s.id)}
+                      className="w-full p-3 rounded-2xl border border-slate-200 hover:border-teal-400 hover:bg-teal-50/40 flex items-center justify-between text-left"
+                    >
+                      <div>
+                        <p className="text-xs font-bold text-slate-900">{s.name}</p>
+                        <p className="text-[11px] text-slate-500">
+                          {s.role === 'STORE_ADMIN' ? 'Admin' : 'Staff'}
+                        </p>
+                      </div>
+                      <MessageSquare className="w-4 h-4 text-teal-600" />
+                    </button>
+                  ))
+              )}
             </div>
           </div>
         </div>

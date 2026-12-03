@@ -7,6 +7,7 @@ import { PosHeader } from '@/components/layout/PosHeader';
 import { useRoleAccess } from '@/hooks/useRoleAccess';
 import { usePosStore } from '@/store/usePosStore';
 import { useBrandAuthStore } from '@/store/useBrandAuthStore';
+import { getSupabaseBrowserClient } from '@/lib/supabase/client';
 import { StoreTableInfo } from '@/types/storefront';
 import {
   UtensilsCrossed,
@@ -50,9 +51,53 @@ export default function PosTablesPage() {
     [origin, storeSlug]
   );
 
+  const buildAuthHeaders = async (includeJson = false): Promise<HeadersInit> => {
+    const headers: Record<string, string> = {};
+    if (includeJson) headers['Content-Type'] = 'application/json';
+    const supabase = getSupabaseBrowserClient();
+    if (supabase) {
+      try {
+        const { data } = await supabase.auth.getSession();
+        if (data?.session?.access_token) {
+          headers.Authorization = `Bearer ${data.session.access_token}`;
+        }
+      } catch {
+        // Ignore browser token read failure
+      }
+    }
+    return headers;
+  };
+
+  const fetchTablesApi = async (init?: RequestInit): Promise<Response> => {
+    const includeJson = Boolean(init?.body);
+    let res = await fetch('/api/pos/tables', {
+      cache: 'no-store',
+      ...init,
+      headers: {
+        ...(await buildAuthHeaders(includeJson)),
+        ...(init?.headers || {}),
+      },
+    });
+    if (res.status === 401) {
+      const authState = useBrandAuthStore.getState();
+      if (authState.isAuthenticated && authState.currentBrand && authState.currentAccount) {
+        await authState.checkSession();
+        res = await fetch('/api/pos/tables', {
+          cache: 'no-store',
+          ...init,
+          headers: {
+            ...(await buildAuthHeaders(includeJson)),
+            ...(init?.headers || {}),
+          },
+        });
+      }
+    }
+    return res;
+  };
+
   const loadTables = useCallback(async () => {
     try {
-      const res = await fetch('/api/pos/tables', { cache: 'no-store' });
+      const res = await fetchTablesApi();
       const data = await res.json();
       if (!res.ok || !data?.success) {
         setError(data?.error || 'Failed to load dining tables');
@@ -96,9 +141,8 @@ export default function PosTablesPage() {
     setSaving(true);
     setError(null);
     try {
-      const res = await fetch('/api/pos/tables', {
+      const res = await fetchTablesApi({
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           action: 'CREATE',
           tableNumber: newNumber.trim(),
@@ -129,9 +173,8 @@ export default function PosTablesPage() {
   ) => {
     setError(null);
     try {
-      const res = await fetch('/api/pos/tables', {
+      const res = await fetchTablesApi({
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action, tableId, ...extra }),
       });
       const data = await res.json();

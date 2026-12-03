@@ -48,6 +48,30 @@ export function AppInitializer({ children }: { children: React.ReactNode }) {
     }
   }, [isReady, checkSession]);
 
+  // Refresh session & staff permissions on window focus/visibility without requiring logout
+  useEffect(() => {
+    if (!isReady || typeof window === 'undefined') return;
+    let lastSync = 0;
+    const handleSync = () => {
+      const now = Date.now();
+      if (now - lastSync < 10_000) return;
+      lastSync = now;
+      const auth = useBrandAuthStore.getState();
+      if (auth.isAuthenticated) {
+        auth.checkSession();
+      }
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') handleSync();
+    };
+    window.addEventListener('focus', handleSync);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.removeEventListener('focus', handleSync);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [isReady]);
+
   if (!isReady) {
     return (
       <div className="min-h-screen bg-[#080B12] text-white flex flex-col items-center justify-center p-4">

@@ -1,5 +1,7 @@
 'use client';
 import React, { useEffect, useState } from 'react';
+import { getSupabaseBrowserClient } from '@/lib/supabase/client';
+import { useBrandAuthStore } from '@/store/useBrandAuthStore';
 import type { StorageFileRecord, StorageUsageSummary } from '@/types/connect';
 import {
   HardDrive,
@@ -37,17 +39,40 @@ export function SharedFilesPanel({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [previewUrl, setPreviewUrl] = useState<{ url: string; mime: string; name: string } | null>(null);
 
+  const buildAuthHeaders = async (): Promise<Record<string, string>> => {
+    const sb = getSupabaseBrowserClient();
+    if (!sb) return {};
+    try {
+      const { data } = await sb.auth.getSession();
+      return data?.session?.access_token
+        ? { Authorization: `Bearer ${data.session.access_token}` }
+        : {};
+    } catch {
+      return {};
+    }
+  };
+
   const loadFiles = async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/storage/r2/files');
-      const data = await res.json();
-      if (data.success) {
+      let headers = await buildAuthHeaders();
+      let res = await fetch('/api/storage/r2/files', { cache: 'no-store', headers });
+      if (res.status === 401) {
+        const authState = useBrandAuthStore.getState();
+        if (authState.isAuthenticated && authState.currentBrand && authState.currentAccount) {
+          await authState.checkSession();
+          headers = await buildAuthHeaders();
+          res = await fetch('/api/storage/r2/files', { cache: 'no-store', headers });
+        }
+      }
+      const data = await res.json().catch(() => null);
+      if (data?.success) {
         setFiles(data.files || []);
         setUsage(data.usage || null);
         setR2Configured(Boolean(data.r2Configured));
+        setErrorMsg(null);
       } else {
-        setErrorMsg(data.error || 'Failed to load shared files.');
+        setErrorMsg(data?.error || 'Failed to load shared files.');
       }
     } catch {
       setErrorMsg('Network error loading shared files.');
@@ -60,9 +85,14 @@ export function SharedFilesPanel({
     loadFiles();
   }, []);
 
-  const handleUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (!r2Configured) {
+      setErrorMsg('Cloudflare R2 storage is not configured in server environment variables.');
+      e.target.value = '';
+      return;
+    }
     setErrorMsg(null);
     setUploading(true);
     setUploadProgress(0);
@@ -71,8 +101,12 @@ export function SharedFilesPanel({
     formData.append('file', file);
     formData.append('category', 'document');
 
+    const headers = await buildAuthHeaders();
     const xhr = new XMLHttpRequest();
     xhr.open('POST', '/api/storage/r2/upload');
+    if (headers.Authorization) {
+      xhr.setRequestHeader('Authorization', headers.Authorization);
+    }
     xhr.upload.onprogress = (ev) => {
       if (ev.lengthComputable) {
         setUploadProgress(Math.round((ev.loaded / ev.total) * 100));
@@ -141,10 +175,17 @@ export function SharedFilesPanel({
           </p>
         </div>
 
-        <label className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold cursor-pointer transition shadow-sm">
+        <label
+          className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-white text-xs font-bold transition shadow-sm ${
+            uploading || !r2Configured
+              ? 'bg-slate-300 cursor-not-allowed'
+              : 'bg-teal-600 hover:bg-teal-700 cursor-pointer'
+          }`}
+          title={!r2Configured ? 'Configure Cloudflare R2 environment variables to enable uploads' : 'Upload Document'}
+        >
           {uploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
           <span>{uploading ? `Uploading ${uploadProgress}%` : 'Upload Document'}</span>
-          <input type="file" className="hidden" onChange={handleUpload} disabled={uploading} />
+          <input type="file" className="hidden" onChange={handleUpload} disabled={uploading || !r2Configured} />
         </label>
       </div>
 

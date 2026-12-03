@@ -17,6 +17,7 @@ import {
   Lock,
   ArrowRight,
   CreditCard,
+  ShieldCheck,
 } from 'lucide-react';
 
 export default function SettingsPage() {
@@ -27,7 +28,7 @@ export default function SettingsPage() {
     language,
     setLanguage,
   } = usePosStore();
-  const { isAdmin, isStaff } = useRoleAccess();
+  const { isAdmin, canManageSettings } = useRoleAccess();
 
   const [storeName, setStoreName] = useState(brandName);
   const [storeCurrency, setStoreCurrency] = useState(currency);
@@ -54,7 +55,7 @@ export default function SettingsPage() {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!isAdmin) {
+    if (!canManageSettings) {
       alert('Restricted: Only Store Administrators can save store settings.');
       return;
     }
@@ -78,7 +79,7 @@ export default function SettingsPage() {
     setTimeout(() => setSavedNotice(false), 3000);
   };
 
-  if (isStaff) {
+  if (!canManageSettings) {
     return (
       <div className="flex h-screen w-screen bg-[#F8FAFC] text-slate-800 font-sans overflow-hidden select-none">
         <PosSidebar />
@@ -117,6 +118,26 @@ export default function SettingsPage() {
         <PosHeader />
 
         <main className="flex-1 overflow-y-auto p-6 space-y-6 max-w-4xl">
+          <div className="bg-white border border-slate-200 rounded-3xl p-5 shadow-xs flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-2xl bg-teal-50 text-teal-700 flex items-center justify-center">
+                <ShieldCheck className="w-5 h-5" />
+              </div>
+              <div>
+                <h2 className="text-sm font-black text-slate-900">Staff Management &amp; Module Permissions</h2>
+                <p className="text-xs text-slate-500">
+                  Manage staff accounts and enable or disable individual POS &amp; backoffice module permissions.
+                </p>
+              </div>
+            </div>
+            <Link
+              href="/backoffice/staff"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold transition shadow-xs"
+            >
+              <span>Manage Staff Permissions</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
           <div>
             <div className="flex items-center gap-2">
               <Settings className="w-6 h-6 text-teal-600" />

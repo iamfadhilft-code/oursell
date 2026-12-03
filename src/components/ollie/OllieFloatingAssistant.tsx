@@ -1,6 +1,8 @@
 'use client';
 import React, { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
+import { getSupabaseBrowserClient } from '@/lib/supabase/client';
+import { useBrandAuthStore } from '@/store/useBrandAuthStore';
 import type { OllieConversation, OllieMessage } from '@/types/connect';
 import {
   Sparkles,
@@ -39,11 +41,55 @@ export function OllieFloatingAssistant() {
 
   const isPosRegister = pathname?.startsWith('/pos/register');
 
+  const buildHeaders = async (includeJson = false): Promise<HeadersInit> => {
+    const headers: Record<string, string> = {};
+    if (includeJson) headers['Content-Type'] = 'application/json';
+    const sb = getSupabaseBrowserClient();
+    if (sb) {
+      try {
+        const { data } = await sb.auth.getSession();
+        if (data?.session?.access_token) {
+          headers.Authorization = `Bearer ${data.session.access_token}`;
+        }
+      } catch {
+        // ignore
+      }
+    }
+    return headers;
+  };
+
+  const fetchWithAuth = async (url: string, init?: RequestInit): Promise<Response> => {
+    const includeJson = Boolean(init?.body);
+    let res = await fetch(url, {
+      cache: 'no-store',
+      ...init,
+      headers: {
+        ...(await buildHeaders(includeJson)),
+        ...(init?.headers || {}),
+      },
+    });
+    if (res.status === 401) {
+      const authState = useBrandAuthStore.getState();
+      if (authState.isAuthenticated && authState.currentBrand && authState.currentAccount) {
+        await authState.checkSession();
+        res = await fetch(url, {
+          cache: 'no-store',
+          ...init,
+          headers: {
+            ...(await buildHeaders(includeJson)),
+            ...(init?.headers || {}),
+          },
+        });
+      }
+    }
+    return res;
+  };
+
   const loadConversations = async () => {
     try {
-      const res = await fetch('/api/ollie/conversations');
-      const data = await res.json();
-      if (data.success) setConversations(data.conversations || []);
+      const res = await fetchWithAuth('/api/ollie/conversations');
+      const data = await res.json().catch(() => null);
+      if (data?.success) setConversations(data.conversations || []);
     } catch {
       // ignore
     }
@@ -51,9 +97,9 @@ export function OllieFloatingAssistant() {
 
   const loadMessages = async (convId: string) => {
     try {
-      const res = await fetch(`/api/ollie/chat?conversationId=${convId}`);
-      const data = await res.json();
-      if (data.success) setMessages(data.messages || []);
+      const res = await fetchWithAuth(`/api/ollie/chat?conversationId=${convId}`);
+      const data = await res.json().catch(() => null);
+      if (data?.success) setMessages(data.messages || []);
     } catch {
       // ignore
     }
@@ -93,7 +139,7 @@ export function OllieFloatingAssistant() {
 
   const handleDeleteConversation = async (convId: string, e: React.MouseEvent) => {
     e.stopPropagation();
-    await fetch(`/api/ollie/conversations?id=${convId}`, { method: 'DELETE' });
+    await fetchWithAuth(`/api/ollie/conversations?id=${convId}`, { method: 'DELETE' });
     setConversations((prev) => prev.filter((c) => c.id !== convId));
     if (activeConvId === convId) {
       setActiveConvId(null);
@@ -127,26 +173,25 @@ export function OllieFloatingAssistant() {
     ]);
 
     try {
-      const res = await fetch('/api/ollie/chat', {
+      const res = await fetchWithAuth('/api/ollie/chat', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           conversationId: activeConvId,
           message: text,
         }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => null);
 
-      if (data.conversationId && !activeConvId) {
+      if (data?.conversationId && !activeConvId) {
         setActiveConvId(data.conversationId);
         loadConversations();
       }
 
-      if (!res.ok || !data.success) {
-        if (data.code === 'AI_NOT_CONFIGURED') {
+      if (!res.ok || !data?.success) {
+        if (data?.code === 'AI_NOT_CONFIGURED') {
           setAiNotConfigured(true);
         }
-        setErrorMsg(data.error || 'Ollie AI could not process your request.');
+        setErrorMsg(data?.error || 'Ollie AI could not process your request.');
         return;
       }
 

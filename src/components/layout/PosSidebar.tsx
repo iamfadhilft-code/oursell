@@ -90,7 +90,7 @@ export function PosSidebar() {
   };
 
   const navItems: NavItemConfig[] = [
-    { label: t.register, href: '/pos/register', icon: ShoppingCart, adminOnly: false },
+    { label: t.register, href: '/pos/register', icon: ShoppingCart, adminOnly: false, requiredPermissions: ['pos_billing'] },
     { label: 'Orders', href: '/pos/orders', icon: ClipboardList, adminOnly: false, requiredPermissions: ['view_orders', 'manage_orders', 'pos_billing'] },
     { label: 'Pay Order', href: '/pos/pay-order', icon: CreditCard, adminOnly: false, requiredPermissions: ['view_pay_order', 'process_payments', 'pos_billing'] },
     { label: 'Order History', href: '/pos/order-history', icon: History, adminOnly: false, requiredPermissions: ['view_order_history', 'view_orders'] },
@@ -105,29 +105,31 @@ export function PosSidebar() {
       hideIfPlanLocked: true,
       requiredPermissions: ['use_order_alarm'],
     },
-    { label: t.inventory, href: '/backoffice/inventory', icon: Package, adminOnly: false },
-    { label: t.barcodes, href: '/backoffice/barcodes', icon: Barcode, adminOnly: false },
+    { label: t.inventory, href: '/backoffice/inventory', icon: Package, adminOnly: false, requiredPermissions: ['manage_inventory', 'inventory_view', 'inventory_edit', 'manage_categories'] },
+    { label: t.barcodes, href: '/backoffice/barcodes', icon: Barcode, adminOnly: false, requiredPermissions: ['manage_barcode_products', 'manage_inventory'] },
     {
       label: t.purchasing,
       href: '/backoffice/purchasing',
       icon: Truck,
       adminOnly: false,
       featureKey: 'purchase_orders',
+      requiredPermissions: ['manage_purchases', 'supplier_manage'],
     },
-    { label: t.orders, href: '/backoffice/orders', icon: Receipt, adminOnly: false },
-    { label: t.customers, href: '/backoffice/crm', icon: Users, adminOnly: false },
-    { label: t.shifts, href: '/pos/shifts', icon: Clock, adminOnly: false },
-    { label: t.analytics, href: '/backoffice/analytics', icon: BarChart3, adminOnly: false },
-    { label: `${t.staff} (Admin)`, href: '/backoffice/staff', icon: UserCheck, adminOnly: true },
+    { label: t.orders, href: '/backoffice/orders', icon: Receipt, adminOnly: false, requiredPermissions: ['view_orders', 'view_order_history', 'manage_orders'] },
+    { label: t.customers, href: '/backoffice/crm', icon: Users, adminOnly: false, requiredPermissions: ['customer_manage'] },
+    { label: t.shifts, href: '/pos/shifts', icon: Clock, adminOnly: false, requiredPermissions: ['pos_billing'] },
+    { label: t.analytics, href: '/backoffice/analytics', icon: BarChart3, adminOnly: false, requiredPermissions: ['view_reports', 'view_dashboard'] },
+    { label: `${t.staff} (Admin)`, href: '/backoffice/staff', icon: UserCheck, adminOnly: false, requiredPermissions: ['staff_manage'] },
     {
       label: t.expenses,
       href: '/backoffice/expenses',
       icon: Wallet,
       adminOnly: false,
       featureKey: 'expense_management',
+      requiredPermissions: ['manage_expenses'],
     },
-    { label: `${t.settings} (Admin)`, href: '/backoffice/settings', icon: Settings, adminOnly: true },
-    { label: t.kioskMode, href: '/pos/kiosk', icon: MonitorPlay, adminOnly: false },
+    { label: `${t.settings} (Admin)`, href: '/backoffice/settings', icon: Settings, adminOnly: false, requiredPermissions: ['settings_manage'] },
+    { label: t.kioskMode, href: '/pos/kiosk', icon: MonitorPlay, adminOnly: false, requiredPermissions: ['pos_billing'] },
   ];
 
   const hasNavPermission = (item: NavItemConfig): boolean => {

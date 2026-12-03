@@ -7,12 +7,35 @@ export async function GET(request: NextRequest) {
   const { ctx } = auth;
 
   try {
-    const { data: staffRows, error } = await ctx.supabase
+    let { data: staffRows, error } = await ctx.supabase
       .from('staff_records')
       .select('id, business_id, employee_id, name, email, role, avatar_url, outlet_id, is_active')
       .eq('business_id', ctx.businessId)
       .eq('is_active', true)
       .order('name', { ascending: true });
+
+    if ((error || !staffRows || staffRows.length === 0) && ctx.session.sessionToken) {
+      const { data: rpcData } = await (ctx.supabase as any).rpc('rpc_pos_manage_staff', {
+        p_session_token: ctx.session.sessionToken,
+        p_action: 'LIST',
+      });
+      if (rpcData?.success && Array.isArray(rpcData.staffList)) {
+        staffRows = rpcData.staffList
+          .filter((s: any) => s.isActive !== false)
+          .map((s: any) => ({
+            id: s.id,
+            business_id: ctx.businessId,
+            employee_id: s.employeeId,
+            name: s.name,
+            email: s.email,
+            role: s.role,
+            avatar_url: s.avatarUrl || null,
+            outlet_id: s.outletId || null,
+            is_active: s.isActive !== false,
+          }));
+        error = null;
+      }
+    }
 
     if (error) throw error;
 

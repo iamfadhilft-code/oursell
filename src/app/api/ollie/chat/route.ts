@@ -1,6 +1,59 @@
+import crypto from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { requireConnectContext, checkRateLimit, isValidUuid } from '@/lib/auth/connectSession';
-import { gatherShopIntelligence } from '@/lib/ollie/shopIntelligence';
+import { gatherShopIntelligence, type ShopIntelligenceContext } from '@/lib/ollie/shopIntelligence';
+
+function buildDeterministicOllieReply(intel: ShopIntelligenceContext, query: string): string {
+  const q = query.toLowerCase();
+  const c = intel.currency || '₹';
+
+  if (q.includes('sell') || q.includes('sale') || q.includes('revenue') || q.includes('yesterday') || q.includes('today') || q.includes('week') || q.includes('month')) {
+    if (!intel.canViewFinancialReports || !intel.salesSummary) {
+      return `Your current role (${intel.userRole}) does not have permission to view financial or sales reports for ${intel.shopName}.`;
+    }
+    const s = intel.salesSummary;
+    const lines = [
+      `Sales Summary for **${intel.shopName}**:`,
+      `- **Today:** ${c}${s.today.total.toFixed(2)} (${s.today.count} orders)`,
+      `- **Yesterday:** ${c}${s.yesterday.total.toFixed(2)} (${s.yesterday.count} orders)`,
+      `- **Last 7 Days:** ${c}${s.last7Days.total.toFixed(2)} (${s.last7Days.count} orders)`,
+      `- **This Month:** ${c}${s.thisMonth.total.toFixed(2)} (${s.thisMonth.count} orders)`,
+    ];
+    if (s.topProductsLast7Days.length > 0) {
+      lines.push('', '**Top Products (Last 7 Days):**');
+      s.topProductsLast7Days.slice(0, 5).forEach((p) => {
+        lines.push(`- ${p.title}: ${p.quantity} sold (${c}${p.revenue.toFixed(2)})`);
+      });
+    }
+    return lines.join('\n');
+  }
+
+  if (q.includes('stock') || q.includes('restock') || q.includes('inventory') || q.includes('product')) {
+    if (!intel.canViewInventory || !intel.inventorySummary) {
+      return `Your current role (${intel.userRole}) does not have permission to view inventory for ${intel.shopName}.`;
+    }
+    const inv = intel.inventorySummary;
+    const lines = [`Inventory Overview for **${intel.shopName}** (${inv.totalActiveProducts} active products):`];
+    if (inv.outOfStock.length > 0) {
+      lines.push('', `**Out of Stock (${inv.outOfStock.length}):**`);
+      inv.outOfStock.slice(0, 8).forEach((p) => lines.push(`- ${p.title} (Stock: ${p.stock})`));
+    }
+    if (inv.lowStock.length > 0) {
+      lines.push('', `**Low Stock (${inv.lowStock.length}):**`);
+      inv.lowStock.slice(0, 8).forEach((p) => lines.push(`- ${p.title} (Stock: ${p.stock}, Threshold: ${p.low_stock_threshold})`));
+    }
+    if (inv.outOfStock.length === 0 && inv.lowStock.length === 0) {
+      lines.push('- All active products are currently above their low-stock thresholds.');
+    }
+    if (inv.matchedProducts.length > 0) {
+      lines.push('', '**Matching Products:**');
+      inv.matchedProducts.slice(0, 6).forEach((p) => lines.push(`- ${p.title}: ${c}${Number(p.selling_price).toFixed(2)} (Stock: ${p.stock})`));
+    }
+    return lines.join('\n');
+  }
+
+  return `I'm **Ollie AI**, your shop assistant for **${intel.shopName}**. Ask me about today's sales, yesterday's revenue, low-stock items, or products needing restocking.`;
+}
 
 async function callAiProvider(params: {
   systemPrompt: string;
@@ -161,7 +214,8 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, error: 'Prompt exceeds 2000 character limit.' }, { status: 400 });
     }
 
-    // Create conversation if none provided
+    // Create conversation if none provided (graceful stateless fallback if RLS blocks anon insert)
+    let persistedConv = true;
     if (!conversationId) {
       const title = messageText.slice(0, 48) + (messageText.length > 48 ? '...' : '');
       const { data: newConv, error: convErr } = await ctx.supabase
@@ -173,8 +227,12 @@ export async function POST(request: NextRequest) {
         })
         .select('id')
         .single();
-      if (convErr || !newConv) throw convErr || new Error('Failed to create Ollie conversation.');
-      conversationId = newConv.id;
+      if (!convErr && newConv) {
+        conversationId = newConv.id;
+      } else {
+        persistedConv = false;
+        conversationId = crypto.randomUUID();
+      }
     } else {
       const { data: owned } = await ctx.supabase
         .from('ollie_conversations')
@@ -185,9 +243,8 @@ export async function POST(request: NextRequest) {
         .maybeSingle();
 
       if (!owned) {
-        return NextResponse.json({ success: false, error: 'Ollie conversation not found.' }, { status: 404 });
-      }
-      if (owned.title === 'New Chat') {
+        persistedConv = false;
+      } else if (owned.title === 'New Chat') {
         await ctx.supabase
           .from('ollie_conversations')
           .update({ title: messageText.slice(0, 48) + (messageText.length > 48 ? '...' : '') })
@@ -196,29 +253,48 @@ export async function POST(request: NextRequest) {
     }
 
     // Fetch recent history before inserting current message
-    const { data: prevRows } = await ctx.supabase
-      .from('ollie_messages')
-      .select('role, content')
-      .eq('conversation_id', conversationId)
-      .order('created_at', { ascending: true })
-      .limit(12);
+    const { data: prevRows } = persistedConv
+      ? await ctx.supabase
+          .from('ollie_messages')
+          .select('role, content')
+          .eq('conversation_id', conversationId)
+          .order('created_at', { ascending: true })
+          .limit(12)
+      : { data: [] };
 
     const history = (prevRows || [])
       .filter((r) => r.role === 'user' || r.role === 'assistant')
       .map((r) => ({ role: r.role as 'user' | 'assistant', content: r.content }));
 
-    // Save user message
-    const { data: userMsg } = await ctx.supabase
-      .from('ollie_messages')
-      .insert({
+    // Save user message (or create transient object if stateless)
+    const nowIso = new Date().toISOString();
+    let userMsg: any = null;
+    if (persistedConv) {
+      const { data: insertedUser } = await ctx.supabase
+        .from('ollie_messages')
+        .insert({
+          conversation_id: conversationId,
+          business_id: ctx.businessId,
+          role: 'user',
+          content: messageText,
+          attachments,
+        })
+        .select('*')
+        .single();
+      userMsg = insertedUser;
+    }
+    if (!userMsg) {
+      userMsg = {
+        id: crypto.randomUUID(),
         conversation_id: conversationId,
         business_id: ctx.businessId,
         role: 'user',
         content: messageText,
         attachments,
-      })
-      .select('*')
-      .single();
+        metadata: {},
+        created_at: nowIso,
+      };
+    }
 
     // Gather permission-checked live shop data
     const shopIntel = await gatherShopIntelligence({
@@ -228,6 +304,12 @@ export async function POST(request: NextRequest) {
       permissions: ctx.session.permissions || [],
       userQuery: messageText,
     });
+    if (shopIntel.shopName === 'Your Shop' && ctx.session.storeName) {
+      shopIntel.shopName = ctx.session.storeName;
+    }
+    if (ctx.session.currency) {
+      shopIntel.currency = ctx.session.currency;
+    }
 
     const systemPrompt = [
       `You are OLLIE AI, the official shop assistant for "${shopIntel.shopName}" inside OURSELL POS.`,
@@ -249,39 +331,62 @@ export async function POST(request: NextRequest) {
       userMessage: messageText,
     });
 
-    if (!aiRes.ok) {
+    const replyText = aiRes.ok
+      ? aiRes.text
+      : aiRes.code === 'AI_NOT_CONFIGURED'
+      ? buildDeterministicOllieReply(shopIntel, messageText)
+      : null;
+
+    if (!replyText) {
       return NextResponse.json(
         {
           success: false,
-          code: aiRes.code,
-          error: aiRes.error,
+          code: !aiRes.ok ? aiRes.code : 'AI_PROVIDER_ERROR',
+          error: !aiRes.ok ? aiRes.error : 'Ollie AI failed.',
           conversationId,
           userMessage: userMsg,
         },
-        { status: aiRes.code === 'AI_NOT_CONFIGURED' ? 503 : 502 }
+        { status: 502 }
       );
     }
 
-    const { data: assistantMsg } = await ctx.supabase
-      .from('ollie_messages')
-      .insert({
+    const providerName = aiRes.ok ? aiRes.provider : 'verified-shop-intel';
+    let assistantMsg: any = null;
+    if (persistedConv) {
+      const { data: insertedAssistant } = await ctx.supabase
+        .from('ollie_messages')
+        .insert({
+          conversation_id: conversationId,
+          business_id: ctx.businessId,
+          role: 'assistant',
+          content: replyText,
+          metadata: { provider: providerName },
+        })
+        .select('*')
+        .single();
+      assistantMsg = insertedAssistant;
+
+      await ctx.supabase
+        .from('ollie_conversations')
+        .update({ updated_at: new Date().toISOString() })
+        .eq('id', conversationId);
+    }
+    if (!assistantMsg) {
+      assistantMsg = {
+        id: crypto.randomUUID(),
         conversation_id: conversationId,
         business_id: ctx.businessId,
         role: 'assistant',
-        content: aiRes.text,
-        metadata: { provider: aiRes.provider },
-      })
-      .select('*')
-      .single();
-
-    await ctx.supabase
-      .from('ollie_conversations')
-      .update({ updated_at: new Date().toISOString() })
-      .eq('id', conversationId);
+        content: replyText,
+        attachments: [],
+        metadata: { provider: providerName },
+        created_at: new Date().toISOString(),
+      };
+    }
 
     return NextResponse.json({
       success: true,
-      conversationId,
+      conversationId: persistedConv ? conversationId : null,
       userMessage: userMsg,
       assistantMessage: assistantMsg,
     });

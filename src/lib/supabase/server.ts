@@ -68,6 +68,27 @@ export function getSupabaseAdminClient(): SupabaseClient<Database> | null {
   });
 }
 
+export function createSupabaseClientWithAccessToken(
+  accessToken: string
+): SupabaseClient<Database> | null {
+  if (!isSupabaseServerConfigured || !accessToken) {
+    return null;
+  }
+
+  return createClient<Database>(supabaseUrl, supabasePublishableKey, {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+    },
+    global: {
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+      },
+    },
+  });
+}
+
 /**
  * Legacy helper preserved for server API routes: returns service-role client if available,
  * otherwise a stateless public/anon client (for SECURITY DEFINER RPCs and public reads).

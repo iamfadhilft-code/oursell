@@ -11,6 +11,7 @@ import { PlanContactModal } from '@/components/pricing/PlanContactModal';
 import { PlanGateModal } from '@/components/pricing/PlanGateModal';
 import { usePlanAccess } from '@/hooks/usePlanAccess';
 import { useBrandAuthStore } from '@/store/useBrandAuthStore';
+import { getSupabaseBrowserClient } from '@/lib/supabase/client';
 import {
   syncStaffBetweenTables,
   saveUnifiedStaff,
@@ -37,6 +38,13 @@ import {
   Users,
 } from 'lucide-react';
 
+interface StaffDirectoryItem extends StaffUser {
+  permissions?: StaffPermission[];
+  employeeId?: string;
+  email?: string;
+  isSupabaseRecord?: boolean;
+}
+
 export default function StaffPage() {
   const { activeBrandId, currency } = usePosStore();
   const currentBrand = useBrandAuthStore((s) => s.currentBrand);
@@ -52,7 +60,7 @@ export default function StaffPage() {
     refetchPlan,
   } = usePlanAccess(effectiveStoreId);
 
-  const [staff, setStaff] = useState<StaffUser[]>([]);
+  const [staff, setStaff] = useState<StaffDirectoryItem[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
 
   // Subscription & Staff Limit State
@@ -65,8 +73,8 @@ export default function StaffPage() {
   // Modals
   const [isAddStaffOpen, setIsAddStaffOpen] = useState(false);
   const [isEditStaffOpen, setIsEditStaffOpen] = useState(false);
-  const [editingStaff, setEditingStaff] = useState<StaffUser | null>(null);
-  const [staffToDelete, setStaffToDelete] = useState<StaffUser | null>(null);
+  const [editingStaff, setEditingStaff] = useState<StaffDirectoryItem | null>(null);
+  const [staffToDelete, setStaffToDelete] = useState<StaffDirectoryItem | null>(null);
 
   // Form State
   const [name, setName] = useState('');
@@ -82,19 +90,74 @@ export default function StaffPage() {
   ]);
 
   const GRANULAR_PERMISSIONS: Array<{ key: StaffPermission; label: string }> = [
-    { key: 'view_orders', label: 'View Orders' },
-    { key: 'manage_orders', label: 'Manage Orders' },
-    { key: 'view_pay_order', label: 'View Pay Order' },
+    { key: 'pos_billing', label: 'POS / Billing' },
+    { key: 'view_dashboard', label: 'Dashboard' },
+    { key: 'manage_barcode_products', label: 'Products' },
+    { key: 'manage_inventory', label: 'Inventory' },
+    { key: 'manage_categories', label: 'Categories' },
+    { key: 'manage_tables', label: 'Tables' },
+    { key: 'generate_table_qr', label: 'Table QR Codes' },
+    { key: 'view_orders', label: 'Orders (View)' },
+    { key: 'manage_orders', label: 'Orders (Manage)' },
+    { key: 'view_pay_order', label: 'Pay Order' },
     { key: 'process_payments', label: 'Process Payments' },
     { key: 'complete_orders', label: 'Complete Orders' },
-    { key: 'view_order_history', label: 'View Order History' },
-    { key: 'manage_tables', label: 'Manage Tables' },
-    { key: 'generate_table_qr', label: 'Generate Table QR' },
+    { key: 'view_order_history', label: 'Order History' },
+    { key: 'customer_manage', label: 'Customers' },
+    { key: 'supplier_manage', label: 'Suppliers' },
+    { key: 'manage_purchases', label: 'Purchases' },
+    { key: 'manage_expenses', label: 'Expenses' },
+    { key: 'view_reports', label: 'Reports' },
+    { key: 'staff_manage', label: 'Staff Management' },
+    { key: 'view_notifications', label: 'Notifications' },
+    { key: 'settings_manage', label: 'Settings' },
     { key: 'manage_store_customization', label: 'Store Customization' },
-    { key: 'manage_barcode_products', label: 'Barcode Products' },
-    { key: 'manage_inventory', label: 'Manage Inventory' },
     { key: 'use_order_alarm', label: 'Order Alarm (Enterprise)' },
   ];
+
+  const getAuthHeaders = async (includeJson = false): Promise<HeadersInit> => {
+    const headers: Record<string, string> = {};
+    if (includeJson) headers['Content-Type'] = 'application/json';
+    const supabase = getSupabaseBrowserClient();
+    if (supabase) {
+      try {
+        const { data } = await supabase.auth.getSession();
+        if (data?.session?.access_token) {
+          headers.Authorization = `Bearer ${data.session.access_token}`;
+        }
+      } catch {
+        // Ignore browser token read failure
+      }
+    }
+    return headers;
+  };
+
+  const fetchStaffApi = async (init?: RequestInit): Promise<Response> => {
+    const includeJson = Boolean(init?.body);
+    let res = await fetch('/api/pos/staff', {
+      cache: 'no-store',
+      ...init,
+      headers: {
+        ...(await getAuthHeaders(includeJson)),
+        ...(init?.headers || {}),
+      },
+    });
+    if (res.status === 401) {
+      const authState = useBrandAuthStore.getState();
+      if (authState.isAuthenticated && authState.currentBrand && authState.currentAccount) {
+        await authState.checkSession();
+        res = await fetch('/api/pos/staff', {
+          cache: 'no-store',
+          ...init,
+          headers: {
+            ...(await getAuthHeaders(includeJson)),
+            ...(init?.headers || {}),
+          },
+        });
+      }
+    }
+    return res;
+  };
 
   const togglePermission = (perm: StaffPermission) => {
     setSelectedPermissions((prev) =>
@@ -109,10 +172,40 @@ export default function StaffPage() {
 
   const loadStaffAndLimits = async () => {
     try {
-      // 1. Bi-directionally sync between db.accounts and db.staff_users so that staff added in either place always appears in both!
-      const { staffUsers } = await syncStaffBetweenTables(effectiveStoreId);
-      const list = staffUsers.length > 0 ? staffUsers : await db.staff_users.toArray();
-      setStaff(list);
+      let loadedFromSupabase = false;
+      try {
+        const staffRes = await fetchStaffApi();
+        const staffData = await staffRes.json().catch(() => null);
+        if (staffRes.ok && staffData?.success && Array.isArray(staffData.staffList)) {
+          const mapped: StaffDirectoryItem[] = staffData.staffList.map((row: any) => ({
+            id: row.id,
+            brandId: effectiveStoreId,
+            name: row.name || 'Staff Member',
+            pin: '••••',
+            role: row.role === 'STORE_ADMIN' || row.role === 'SUPER_ADMIN' ? 'ADMIN' : 'CASHIER',
+            commissionRate: 0.02,
+            totalSalesGenerated: 0,
+            canGiveDiscount: Boolean(row.canGiveDiscount),
+            isActive: row.isActive !== false,
+            createdAt: row.createdAt || new Date().toISOString(),
+            permissions: Array.isArray(row.permissions) ? (row.permissions as StaffPermission[]) : [],
+            employeeId: row.employeeId,
+            email: row.email,
+            isSupabaseRecord: true,
+          }));
+          setStaff(mapped);
+          loadedFromSupabase = true;
+        }
+      } catch (rpcErr) {
+        console.warn('Supabase staff list lookup fallback:', rpcErr);
+      }
+
+      if (!loadedFromSupabase) {
+        // Offline Dexie fallback
+        const { staffUsers } = await syncStaffBetweenTables(effectiveStoreId);
+        const list = staffUsers.length > 0 ? staffUsers : await db.staff_users.toArray();
+        setStaff(list);
+      }
 
       // Query backend API for live verified limits & tier
       try {
@@ -157,17 +250,24 @@ export default function StaffPage() {
     setIsAddStaffOpen(true);
   };
 
-  const handleOpenEdit = (s: StaffUser) => {
+  const handleOpenEdit = (s: StaffDirectoryItem) => {
     if (!canManageStaff) {
       alert('Restricted: Only Store Administrators can edit staff associates.');
       return;
     }
     setEditingStaff(s);
     setName(s.name);
-    setPin(s.pin);
+    setPin(s.isSupabaseRecord ? '' : s.pin);
     setRole(s.role);
     setCommissionRate(s.commissionRate);
     setCanGiveDiscount(s.canGiveDiscount);
+    setSelectedPermissions(
+      Array.isArray(s.permissions) && s.permissions.length > 0
+        ? s.permissions
+        : s.role === 'ADMIN'
+        ? ['all']
+        : ['pos_billing']
+    );
     setIsEditStaffOpen(true);
   };
 
@@ -233,9 +333,8 @@ export default function StaffPage() {
     });
 
     // 3. Persist granular permissions to Supabase store staff_records
-    await fetch('/api/pos/staff', {
+    const apiRes = await fetchStaffApi({
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         action: 'CREATE',
         payload: {
@@ -248,7 +347,14 @@ export default function StaffPage() {
           isActive: true,
         },
       }),
-    }).catch(() => {});
+    }).catch(() => null);
+
+    if (apiRes && !apiRes.ok) {
+      const errJson = await apiRes.json().catch(() => null);
+      if (errJson?.error) {
+        alert(errJson.error);
+      }
+    }
 
     setStaff((prev) => [staffUser, ...prev]);
     setIsAddStaffOpen(false);
@@ -259,15 +365,49 @@ export default function StaffPage() {
   const handleSaveEdit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!canManageStaff || !editingStaff) return;
-    if (!name.trim() || pin.length !== 4) return;
+    if (!name.trim()) return;
+    if (!editingStaff.isSupabaseRecord && pin.length !== 4) return;
+    if (pin.trim() && pin.trim().length !== 4) {
+      alert('PIN must be exactly 4 digits if provided.');
+      return;
+    }
 
-    await updateUnifiedStaff(editingStaff.id, {
-      name: name.trim(),
-      pin: pin.trim(),
-      role,
-      commissionRate: Number(commissionRate),
-      canGiveDiscount,
-    });
+    const nextPermissions: StaffPermission[] =
+      role === 'ADMIN' ? ['all'] : selectedPermissions;
+
+    // 1. Persist to Supabase staff_records via rpc_pos_manage_staff
+    if (editingStaff.isSupabaseRecord) {
+      const res = await fetchStaffApi({
+        method: 'POST',
+        body: JSON.stringify({
+          action: 'UPDATE',
+          staffId: editingStaff.id,
+          payload: {
+            name: name.trim(),
+            role: role === 'ADMIN' ? 'STORE_ADMIN' : 'STORE_STAFF',
+            permissions: nextPermissions,
+            canGiveDiscount,
+            ...(pin.trim().length === 4 ? { pin: pin.trim() } : {}),
+          },
+        }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.success) {
+        alert(data?.error || 'Failed to update staff permissions in Supabase.');
+        return;
+      }
+    } else {
+      await updateUnifiedStaff(editingStaff.id, {
+        name: name.trim(),
+        pin: pin.trim(),
+        role,
+        commissionRate: Number(commissionRate),
+        canGiveDiscount,
+      });
+    }
+
+    // 2. Refresh current session permissions if editing self
+    await useBrandAuthStore.getState().checkSession();
 
     setStaff((prev) =>
       prev.map((s) =>
@@ -275,22 +415,40 @@ export default function StaffPage() {
           ? {
               ...s,
               name: name.trim(),
-              pin: pin.trim(),
+              pin: pin.trim() || s.pin,
               role,
               commissionRate: Number(commissionRate),
               canGiveDiscount,
+              permissions: nextPermissions,
             }
           : s
       )
     );
     setIsEditStaffOpen(false);
     setEditingStaff(null);
-    showNotification(`Staff associate "${name.trim()}" updated.`);
+    showNotification(`Staff associate "${name.trim()}" & permissions updated.`);
+    loadStaffAndLimits();
   };
 
-  const handleToggleStaffActive = async (s: StaffUser) => {
+  const handleToggleStaffActive = async (s: StaffDirectoryItem) => {
     const newStatus = !s.isActive;
-    await toggleActiveUnifiedStaff(s.id, newStatus);
+    if (s.isSupabaseRecord) {
+      const res = await fetchStaffApi({
+        method: 'POST',
+        body: JSON.stringify({
+          action: 'UPDATE',
+          staffId: s.id,
+          payload: { isActive: newStatus },
+        }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.success) {
+        alert(data?.error || 'Failed to update staff status.');
+        return;
+      }
+    } else {
+      await toggleActiveUnifiedStaff(s.id, newStatus);
+    }
     setStaff((prev) => prev.map((item) => (item.id === s.id ? { ...item, isActive: newStatus } : item)));
     showNotification(`Staff associate "${s.name}" is now ${newStatus ? 'ACTIVE' : 'DISABLED'}.`);
   };
@@ -300,14 +458,29 @@ export default function StaffPage() {
     const id = staffToDelete.id;
     const staffName = staffToDelete.name;
 
-    await deleteUnifiedStaff(id);
+    if (staffToDelete.isSupabaseRecord) {
+      const res = await fetchStaffApi({
+        method: 'POST',
+        body: JSON.stringify({
+          action: 'DELETE',
+          staffId: id,
+        }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.success) {
+        alert(data?.error || 'Failed to delete staff member.');
+        return;
+      }
+    } else {
+      await deleteUnifiedStaff(id);
+    }
     setStaff((prev) => prev.filter((s) => s.id !== id));
     setStaffToDelete(null);
     showNotification(`Staff associate "${staffName}" removed.`);
   };
 
-  // If user is staff, show access restriction view with option to go to POS register
-  if (isStaff) {
+  // If user lacks staff_manage permission, show access restriction view
+  if (!canManageStaff) {
     return (
       <div className="flex h-screen w-screen bg-[#F8FAFC] text-slate-800 font-sans overflow-hidden select-none">
         <PosSidebar />
@@ -557,6 +730,21 @@ export default function StaffPage() {
                     <span className="font-bold text-slate-900">{currency}{s.totalSalesGenerated.toFixed(2)}</span>
                   </div>
                 </div>
+
+                <div className="flex items-center justify-between gap-2 pt-1 text-[11px]">
+                  <span className="text-slate-500 font-medium truncate">
+                    {s.role === 'ADMIN' || s.permissions?.includes('all')
+                      ? 'Full Store Access (All Modules)'
+                      : `${s.permissions?.length || 0} Module Permission(s)`}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => handleOpenEdit(s)}
+                    className="px-2.5 py-1 rounded-lg bg-teal-50 text-teal-800 hover:bg-teal-100 font-bold shrink-0 transition cursor-pointer"
+                  >
+                    Staff Permissions
+                  </button>
+                </div>
               </div>
             ))}
           </div>
@@ -724,7 +912,9 @@ export default function StaffPage() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-bold text-slate-600 mb-1">4-Digit PIN *</label>
+                  <label className="block font-bold text-slate-600 mb-1">
+                    {editingStaff.isSupabaseRecord ? '4-Digit PIN (Optional)' : '4-Digit PIN *'}
+                  </label>
                   <input
                     type="password"
                     name="staff_pin_edit"
@@ -732,7 +922,8 @@ export default function StaffPage() {
                     data-lpignore="true"
                     data-1p-ignore="true"
                     maxLength={4}
-                    required
+                    required={!editingStaff.isSupabaseRecord}
+                    placeholder={editingStaff.isSupabaseRecord ? '••••' : ''}
                     value={pin}
                     onChange={(e) => setPin(e.target.value)}
                     className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-mono text-center text-lg font-bold"

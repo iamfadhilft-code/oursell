@@ -4,6 +4,8 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { PosSidebar } from '@/components/layout/PosSidebar';
 import { PosHeader } from '@/components/layout/PosHeader';
 import { useRoleAccess } from '@/hooks/useRoleAccess';
+import { useBrandAuthStore } from '@/store/useBrandAuthStore';
+import { getSupabaseBrowserClient } from '@/lib/supabase/client';
 import { CustomerOrderRecord } from '@/types/storefront';
 import {
   History,
@@ -17,22 +19,58 @@ import {
 } from 'lucide-react';
 
 export default function PosOrderHistoryPage() {
-  const { canViewOrderHistory } = useRoleAccess();
+  const { canViewOrderHistory, currentBrand } = useRoleAccess();
+  const isAuthReady = useBrandAuthStore((s) => s.isAuthenticated);
+  const activeStoreSlug = currentBrand?.brandId || '';
+  const currency = currentBrand?.currency || '₹';
   const [orders, setOrders] = useState<CustomerOrderRecord[]>([]);
   const [selectedOrder, setSelectedOrder] = useState<CustomerOrderRecord | null>(null);
   const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const buildAuthHeaders = async (): Promise<HeadersInit> => {
+    const supabase = getSupabaseBrowserClient();
+    if (!supabase) return {};
+    try {
+      const { data } = await supabase.auth.getSession();
+      const token = data?.session?.access_token;
+      return token ? { Authorization: `Bearer ${token}` } : {};
+    } catch {
+      return {};
+    }
+  };
+
   const loadHistory = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/pos/orders?view=HISTORY', { cache: 'no-store' });
+      let headers = await buildAuthHeaders();
+      let res = await fetch('/api/pos/orders?view=HISTORY', {
+        cache: 'no-store',
+        headers,
+      });
+
+      if (res.status === 401) {
+        const authState = useBrandAuthStore.getState();
+        if (authState.isAuthenticated && authState.currentBrand && authState.currentAccount) {
+          await authState.checkSession();
+          headers = await buildAuthHeaders();
+          res = await fetch('/api/pos/orders?view=HISTORY', {
+            cache: 'no-store',
+            headers,
+          });
+        }
+      }
+
       const data = await res.json();
       if (!res.ok || !data?.success) {
         setError(data?.error || 'Failed to load order history');
       } else {
-        setOrders(data.orders || []);
+        const list: CustomerOrderRecord[] = data.orders || [];
+        setOrders(list);
+        setSelectedOrder((prev) =>
+          prev ? list.find((o) => o.id === prev.id) || null : null
+        );
         setError(null);
       }
     } catch (err: any) {
@@ -44,7 +82,7 @@ export default function PosOrderHistoryPage() {
 
   useEffect(() => {
     loadHistory();
-  }, [loadHistory]);
+  }, [loadHistory, isAuthReady, activeStoreSlug]);
 
   const filtered = orders.filter((o) => {
     const q = query.trim().toLowerCase();

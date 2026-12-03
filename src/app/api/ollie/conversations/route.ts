@@ -15,7 +15,8 @@ export async function GET(request: NextRequest) {
     .limit(40);
 
   if (error) {
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+    // Graceful empty list if RLS blocks anon client when service role / JWT is unavailable
+    return NextResponse.json({ success: true, conversations: [] });
   }
 
   return NextResponse.json({ success: true, conversations: data || [] });

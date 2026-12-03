@@ -2,7 +2,21 @@ import crypto from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { AuthSessionData } from './authService';
 import { StaffPermission } from '@/types/pos';
-import { createSupabaseServerClient, getSupabaseServerClient } from '@/lib/supabase/server';
+import {
+  createSupabaseClientWithAccessToken,
+  createSupabaseServerClient,
+  getSupabaseAdminClient,
+  getSupabaseServerClient,
+} from '@/lib/supabase/server';
+
+export function extractBearerToken(request: NextRequest): string | null {
+  const authHeader = request.headers.get('authorization') || request.headers.get('Authorization');
+  if (!authHeader || !authHeader.toLowerCase().startsWith('bearer ')) {
+    return null;
+  }
+  const token = authHeader.slice(7).trim();
+  return token || null;
+}
 
 export const STORE_SESSION_COOKIE = 'oursell_session';
 export const DEVCORE_SESSION_COOKIE = 'devcore_session';
@@ -137,21 +151,42 @@ export async function requireStoreSession(
     }
   }
 
-  // Fallback: resolve from active Supabase Auth session cookies
-  if (!session) {
+  // Fallback: resolve from active Supabase Auth session cookies or Bearer access token
+  const bearerToken = extractBearerToken(request);
+  const adminClient = getSupabaseAdminClient();
+  let scopedAuthClient: ReturnType<typeof createSupabaseClientWithAccessToken> = null;
+
+  if (!session || (!session.sessionToken && !session.userId)) {
     const authClient = await createSupabaseServerClient();
-    if (authClient) {
-      const { data: userData } = await authClient.auth.getUser();
-      const user = userData?.user;
-      if (user && serverClient) {
-        const { data: member } = await serverClient
+    const tokenClient = bearerToken ? createSupabaseClientWithAccessToken(bearerToken) : null;
+    const supabaseAuthReader = authClient || tokenClient;
+
+    if (supabaseAuthReader) {
+      let user = null;
+      if (authClient) {
+        const { data: cookieUserData } = await authClient.auth.getUser();
+        user = cookieUserData?.user ?? null;
+      }
+      if (!user && bearerToken) {
+        const { data: bearerUserData } = await supabaseAuthReader.auth.getUser(bearerToken);
+        user = bearerUserData?.user ?? null;
+        if (user) {
+          scopedAuthClient = tokenClient;
+        }
+      } else if (user) {
+        scopedAuthClient = authClient;
+      }
+
+      const dbClient = adminClient || scopedAuthClient || serverClient;
+      if (user && dbClient) {
+        const { data: member } = await dbClient
           .from('store_memberships')
           .select('business_id, outlet_id, role')
           .eq('user_id', user.id)
           .eq('is_active', true)
           .maybeSingle();
 
-        const { data: staff } = await serverClient
+        const { data: staff } = await dbClient
           .from('staff_records')
           .select('id, business_id, outlet_id, employee_id, name, email, role, permissions')
           .eq('user_id', user.id)
@@ -160,7 +195,7 @@ export async function requireStoreSession(
 
         const businessId = staff?.business_id || member?.business_id;
         if (businessId) {
-          const { data: biz } = await serverClient
+          const { data: biz } = await dbClient
             .from('businesses')
             .select('id, slug, name, store_type, currency')
             .eq('id', businessId)
@@ -169,12 +204,12 @@ export async function requireStoreSession(
           if (biz) {
             const resolvedRole = (staff?.role || member?.role || 'STORE_STAFF') as ServerStoreSession['role'];
             let mintedToken: string | undefined;
-            if (staff?.id) {
+            if (staff?.id && adminClient) {
               try {
                 const rawToken = crypto.randomBytes(32).toString('hex');
                 const tokenHash = crypto.createHash('sha256').update(rawToken).digest('hex');
                 const expiresIso = new Date(Date.now() + 1000 * 3600 * 12).toISOString();
-                const { error: sessErr } = await serverClient.from('staff_sessions').insert({
+                const { error: sessErr } = await adminClient.from('staff_sessions').insert({
                   business_id: biz.id,
                   staff_id: staff.id,
                   token_hash: tokenHash,
@@ -190,7 +225,7 @@ export async function requireStoreSession(
             }
 
             session = {
-              sessionToken: mintedToken,
+              sessionToken: mintedToken || session?.sessionToken,
               businessId: biz.id,
               outletId: staff?.outlet_id || member?.outlet_id || null,
               userId: user.id,
@@ -213,6 +248,21 @@ export async function requireStoreSession(
             };
           }
         }
+      }
+    }
+  }
+
+  // Ensure businessId is populated if cookie session only had storeSlug
+  if (session && !session.businessId && session.storeSlug) {
+    const dbClient = adminClient || scopedAuthClient || serverClient;
+    if (dbClient) {
+      const { data: biz } = await dbClient
+        .from('businesses')
+        .select('id')
+        .ilike('slug', session.storeSlug)
+        .maybeSingle();
+      if (biz?.id) {
+        session.businessId = biz.id;
       }
     }
   }
