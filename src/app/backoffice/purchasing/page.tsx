@@ -1,6 +1,8 @@
 'use client';
 import React, { useState, useEffect } from 'react';
 import { db } from '@/db/posDb';
+import { getSupabaseBrowserClient, isSupabaseConfigured } from '@/lib/supabase/client';
+import { resolveStoreBusinessId } from '@/utils/cloudSyncManager';
 import { Supplier, PurchaseOrder, Product } from '@/types/pos';
 import { usePosStore } from '@/store/usePosStore';
 import { useRoleAccess } from '@/hooks/useRoleAccess';
@@ -69,11 +71,74 @@ export default function PurchasingPage() {
   };
 
   const loadData = async () => {
-    const [sups, pos, prods] = await Promise.all([
-      db.suppliers.toArray(),
-      db.purchase_orders.reverse().sortBy('createdAt'),
-      db.products.toArray(),
-    ]);
+    let sups: Supplier[] = [];
+    let pos: PurchaseOrder[] = [];
+    let prods: Product[] = [];
+
+    if (isSupabaseConfigured) {
+      const supabase = getSupabaseBrowserClient();
+      const businessId = await resolveStoreBusinessId(activeBrandId);
+      if (supabase && businessId) {
+        const [supRes, poRes, prodRes] = await Promise.all([
+          supabase.from('suppliers').select('*').eq('business_id', businessId).order('created_at', { ascending: false }),
+          supabase.from('purchase_orders').select('*').eq('business_id', businessId).order('created_at', { ascending: false }),
+          supabase.from('products').select('*').eq('business_id', businessId),
+        ]);
+        if (!supRes.error && supRes.data) {
+          sups = supRes.data.map((s: any) => ({
+            id: s.id,
+            brandId: activeBrandId,
+            name: s.name || '',
+            contactPerson: s.contact_person || s.name || '',
+            phone: s.phone || '',
+            email: s.email || undefined,
+            address: s.address || undefined,
+            paymentTerms: s.payment_terms || 'Net 30',
+          }));
+          if (sups.length > 0) await db.suppliers.bulkPut(sups).catch(() => {});
+        }
+        if (!poRes.error && poRes.data) {
+          pos = poRes.data.map((p: any) => ({
+            id: p.id,
+            brandId: activeBrandId,
+            poNumber: p.po_number || '',
+            supplierId: p.supplier_id || '',
+            supplierName: p.supplier_name || '',
+            items: p.items || [],
+            totalCost: Number(p.total_cost || 0),
+            status: p.status || 'ORDERED',
+            createdAt: p.created_at || new Date().toISOString(),
+            receivedAt: p.received_at || undefined,
+          }));
+          if (pos.length > 0) await db.purchase_orders.bulkPut(pos).catch(() => {});
+        }
+        if (!prodRes.error && prodRes.data) {
+          prods = prodRes.data.map((p: any) => ({
+            id: p.id,
+            brandId: activeBrandId,
+            brand: p.brand || activeBrandId,
+            title: p.title || '',
+            sku: p.sku || '',
+            barcode: p.barcode || '',
+            category: p.category || 'General',
+            sellingPrice: Number(p.selling_price || 0),
+            costPrice: Number(p.cost_price || 0),
+            mrp: Number(p.mrp || p.selling_price || 0),
+            stock: Number(p.stock || 0),
+            lowStockThreshold: Number(p.low_stock_threshold || 5),
+            taxRate: Number(p.tax_rate || 0),
+            unit: p.unit || 'pcs',
+            isActive: p.is_active !== false,
+            imageUrl: p.image_url || undefined,
+            updatedAt: p.updated_at || new Date().toISOString(),
+          }));
+        }
+      }
+    }
+
+    if (sups.length === 0) sups = await db.suppliers.toArray();
+    if (pos.length === 0) pos = await db.purchase_orders.reverse().sortBy('createdAt');
+    if (prods.length === 0) prods = await db.products.toArray();
     setSuppliers(sups);
     setPurchaseOrders(pos);
     setProducts(prods);
@@ -143,6 +208,20 @@ export default function PurchasingPage() {
     };
 
     await db.suppliers.put(newSup);
+    if (isSupabaseConfigured) {
+      const supabase = getSupabaseBrowserClient();
+      const businessId = await resolveStoreBusinessId(activeBrandId);
+      if (supabase && businessId) {
+        await supabase.from('suppliers').upsert({
+          id: newSup.id,
+          business_id: businessId,
+          name: newSup.name,
+          phone: newSup.phone,
+          email: newSup.email || null,
+          address: newSup.address || null,
+        });
+      }
+    }
     setSuppliers((prev) => [newSup, ...prev]);
     setIsAddSupplierOpen(false);
     showNotification(`Supplier "${newSup.name}" added successfully.`);
@@ -167,6 +246,20 @@ export default function PurchasingPage() {
     };
 
     await db.suppliers.put(updatedSup);
+    if (isSupabaseConfigured) {
+      const supabase = getSupabaseBrowserClient();
+      const businessId = await resolveStoreBusinessId(activeBrandId);
+      if (supabase && businessId) {
+        await supabase.from('suppliers').upsert({
+          id: updatedSup.id,
+          business_id: businessId,
+          name: updatedSup.name,
+          phone: updatedSup.phone,
+          email: updatedSup.email || null,
+          address: updatedSup.address || null,
+        });
+      }
+    }
     setSuppliers((prev) => prev.map((s) => (s.id === updatedSup.id ? updatedSup : s)));
     setIsEditSupplierOpen(false);
     setEditingSupplier(null);
@@ -184,6 +277,10 @@ export default function PurchasingPage() {
     const supTitle = supplierToDelete.name;
 
     await db.suppliers.delete(supId);
+    if (isSupabaseConfigured) {
+      const supabase = getSupabaseBrowserClient();
+      if (supabase) await supabase.from('suppliers').delete().eq('id', supId);
+    }
     setSuppliers((prev) => prev.filter((s) => s.id !== supId));
     setSupplierToDelete(null);
     showNotification(`Supplier "${supTitle}" deleted.`);
@@ -200,6 +297,10 @@ export default function PurchasingPage() {
     const pNum = poToDelete.poNumber;
 
     await db.purchase_orders.delete(pId);
+    if (isSupabaseConfigured) {
+      const supabase = getSupabaseBrowserClient();
+      if (supabase) await supabase.from('purchase_orders').delete().eq('id', pId);
+    }
     setPurchaseOrders((prev) => prev.filter((p) => p.id !== pId));
     setPoToDelete(null);
     showNotification(`Purchase Order "${pNum}" removed.`);
@@ -239,6 +340,23 @@ export default function PurchasingPage() {
     };
 
     await db.purchase_orders.add(newPo);
+    if (isSupabaseConfigured) {
+      const supabase = getSupabaseBrowserClient();
+      const businessId = await resolveStoreBusinessId(activeBrandId);
+      if (supabase && businessId) {
+        await supabase.from('purchase_orders').upsert({
+          id: newPo.id,
+          business_id: businessId,
+          po_number: newPo.poNumber,
+          supplier_id: newPo.supplierId,
+          supplier_name: newPo.supplierName,
+          items: newPo.items as any,
+          total_cost: newPo.totalCost,
+          status: newPo.status,
+          created_at: newPo.createdAt,
+        });
+      }
+    }
     setIsCreatePoOpen(false);
     showNotification(`Purchase Order ${newPo.poNumber} created.`);
     loadData();

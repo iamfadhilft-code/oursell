@@ -1,6 +1,8 @@
 'use client';
 import React, { useState, useEffect } from 'react';
 import { db } from '@/db/posDb';
+import { getSupabaseBrowserClient, isSupabaseConfigured } from '@/lib/supabase/client';
+import { resolveStoreBusinessId } from '@/utils/cloudSyncManager';
 import { Order, OrderItem } from '@/types/pos';
 import { usePosStore } from '@/store/usePosStore';
 import { PosSidebar } from '@/components/layout/PosSidebar';
@@ -36,7 +38,47 @@ export default function OrdersPage() {
   const [actionNotice, setActionNotice] = useState<string | null>(null);
 
   const loadOrders = async () => {
-    const list = await db.orders.reverse().sortBy('createdAt');
+    let list: Order[] = [];
+    if (isSupabaseConfigured) {
+      const supabase = getSupabaseBrowserClient();
+      const businessId = await resolveStoreBusinessId(activeBrandId);
+      if (supabase && businessId) {
+        const { data, error } = await supabase
+          .from('invoices')
+          .select('*')
+          .eq('business_id', businessId)
+          .order('created_at', { ascending: false })
+          .limit(200);
+        if (!error && data) {
+          list = data.map((inv: any) => ({
+            id: inv.id,
+            brandId: activeBrandId,
+            orderNumber: inv.invoice_number || inv.id.slice(0, 8),
+            items: Array.isArray(inv.items) ? inv.items : [],
+            subtotal: Number(inv.subtotal || 0),
+            taxTotal: Number(inv.tax_total || 0),
+            taxAmount: Number(inv.tax_total || 0),
+            discountTotal: Number(inv.discount_total || 0),
+            discountAmount: Number(inv.discount_total || 0),
+            grandTotal: Number(inv.grand_total || 0),
+            paymentMethod: inv.payment_method || 'CASH',
+            status: inv.status || 'COMPLETED',
+            customerId: inv.customer_id || undefined,
+            customerName: inv.customer_name || undefined,
+            customerPhone: inv.customer_phone || undefined,
+            cashierId: inv.cashier_id || 'admin',
+            cashierName: inv.cashier_name || 'Admin',
+            createdAt: inv.created_at || new Date().toISOString(),
+          }));
+          if (list.length > 0) {
+            await db.orders.bulkPut(list).catch(() => {});
+          }
+        }
+      }
+    }
+    if (list.length === 0) {
+      list = await db.orders.reverse().sortBy('createdAt');
+    }
     setOrders(list);
   };
 

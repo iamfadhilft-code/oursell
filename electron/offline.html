@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>OURSELL POS — Connection Issue</title>
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        min-height: 100vh;
+        background: #080b0b;
+        color: #f8fafc;
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+      }
+      .card {
+        max-width: 460px;
+        width: 100%;
+        background: #0f1715;
+        border: 1px solid #1f2824;
+        border-radius: 24px;
+        padding: 32px;
+        text-align: center;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      }
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 56px;
+        height: 56px;
+        border-radius: 16px;
+        background: rgba(245, 158, 11, 0.14);
+        border: 1px solid rgba(245, 158, 11, 0.35);
+        color: #fbbf24;
+        font-size: 24px;
+        font-weight: 800;
+        margin-bottom: 18px;
+      }
+      h1 {
+        font-size: 20px;
+        font-weight: 800;
+        color: #ffffff;
+        margin-bottom: 10px;
+      }
+      p {
+        font-size: 13.5px;
+        line-height: 1.6;
+        color: #94a3b8;
+        margin-bottom: 24px;
+      }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 12px 24px;
+        border-radius: 12px;
+        border: none;
+        background: #10b981;
+        color: #080b0b;
+        font-size: 14px;
+        font-weight: 800;
+        cursor: pointer;
+        transition: background 0.15s ease;
+      }
+      .btn:hover {
+        background: #34d399;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <div class="badge">!</div>
+      <h1>Unable to connect to OURSELL</h1>
+      <p>
+        OURSELL POS could not reach the server. Please check your internet connection and try again.
+      </p>
+      <button class="btn" id="retryBtn">Retry Connection</button>
+    </div>
+    <script>
+      document.getElementById('retryBtn').addEventListener('click', function () {
+        if (window.oursellDesktop && typeof window.oursellDesktop.retryConnection === 'function') {
+          window.oursellDesktop.retryConnection();
+        } else {
+          window.location.reload();
+        }
+      });
+    </script>
+  </body>
+</html>

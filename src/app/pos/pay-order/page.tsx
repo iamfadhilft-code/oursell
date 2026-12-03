@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { PosSidebar } from '@/components/layout/PosSidebar';
 import { PosHeader } from '@/components/layout/PosHeader';
 import { useRoleAccess } from '@/hooks/useRoleAccess';
+import { useBrandAuthStore } from '@/store/useBrandAuthStore';
 import { CustomerOrderRecord } from '@/types/storefront';
 import { Product } from '@/types/pos';
 import {
@@ -49,10 +50,22 @@ export default function PosPayOrderPage() {
 
   const loadData = useCallback(async () => {
     try {
-      const [ordRes, prodRes] = await Promise.all([
+      let [ordRes, prodRes] = await Promise.all([
         fetch('/api/pos/orders?view=PAY_ORDER', { cache: 'no-store' }),
         fetch('/api/pos/products', { cache: 'no-store' }),
       ]);
+
+      if (ordRes.status === 401) {
+        const authState = useBrandAuthStore.getState();
+        if (authState.isAuthenticated && authState.currentBrand && authState.currentAccount) {
+          await authState.checkSession();
+          [ordRes, prodRes] = await Promise.all([
+            fetch('/api/pos/orders?view=PAY_ORDER', { cache: 'no-store' }),
+            fetch('/api/pos/products', { cache: 'no-store' }),
+          ]);
+        }
+      }
+
       const ordData = await ordRes.json();
       const prodData = await prodRes.json();
 

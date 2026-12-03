@@ -3,6 +3,9 @@ const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('oursellDesktop', {
   platform: process.platform,
   arch: process.arch,
+  getAppInfo: () => ipcRenderer.invoke('oursell:get-app-info'),
+  toggleFullScreen: () => ipcRenderer.invoke('oursell:toggle-fullscreen'),
+  retryConnection: () => ipcRenderer.invoke('oursell:retry-connection'),
   checkForUpdates: () => ipcRenderer.invoke('oursell:check-updates'),
   downloadUpdate: () => ipcRenderer.invoke('oursell:download-update'),
   installUpdate: () => ipcRenderer.invoke('oursell:install-update'),

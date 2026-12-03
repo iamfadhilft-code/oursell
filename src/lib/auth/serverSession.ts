@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { AuthSessionData } from './authService';
 import { StaffPermission } from '@/types/pos';
@@ -167,7 +168,29 @@ export async function requireStoreSession(
 
           if (biz) {
             const resolvedRole = (staff?.role || member?.role || 'STORE_STAFF') as ServerStoreSession['role'];
+            let mintedToken: string | undefined;
+            if (staff?.id) {
+              try {
+                const rawToken = crypto.randomBytes(32).toString('hex');
+                const tokenHash = crypto.createHash('sha256').update(rawToken).digest('hex');
+                const expiresIso = new Date(Date.now() + 1000 * 3600 * 12).toISOString();
+                const { error: sessErr } = await serverClient.from('staff_sessions').insert({
+                  business_id: biz.id,
+                  staff_id: staff.id,
+                  token_hash: tokenHash,
+                  role: resolvedRole,
+                  expires_at: expiresIso,
+                });
+                if (!sessErr) {
+                  mintedToken = rawToken;
+                }
+              } catch {
+                // Non-fatal if staff_sessions insert is blocked
+              }
+            }
+
             session = {
+              sessionToken: mintedToken,
               businessId: biz.id,
               outletId: staff?.outlet_id || member?.outlet_id || null,
               userId: user.id,

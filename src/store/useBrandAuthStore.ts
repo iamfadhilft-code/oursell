@@ -418,6 +418,38 @@ export const useBrandAuthStore = create<BrandAuthState>()(
                 ? 'ADMIN'
                 : 'STAFF',
           });
+
+          // Re-sync server session cookie & auto-create store in Supabase if missing
+          if (typeof window !== 'undefined') {
+            try {
+              await fetch('/api/store/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  storeSlug: state.currentBrand.brandId,
+                  rememberMe: true,
+                  localFallback: true,
+                  localSession: {
+                    storeSlug: state.currentBrand.brandId,
+                    storeName: state.currentBrand.brandName,
+                    businessCategory: state.currentBrand.businessCategory || 'Supermarket',
+                    planId: state.currentBrand.planTier || 'starter',
+                    accountId: state.currentAccount.id,
+                    name: state.currentAccount.name,
+                    username: state.currentAccount.username,
+                    email: state.currentBrand.email || state.currentAccount.username,
+                    role: state.currentRole || state.currentAccount.role || 'STORE_ADMIN',
+                    permissions: state.permissions?.length
+                      ? state.permissions
+                      : state.currentAccount.permissions || ['all'],
+                    currency: state.currentBrand.currency || '₹',
+                  },
+                }),
+              });
+            } catch {
+              // Offline mode: keep local client session
+            }
+          }
         } else {
           // If unauthenticated or fresh session, reset store auth cleanly (do not auto-inject mock stores)
           usePosStore.getState().setActiveBrand('', '');

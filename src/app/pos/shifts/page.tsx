@@ -1,6 +1,8 @@
 'use client';
 import React, { useState, useEffect } from 'react';
 import { db } from '@/db/posDb';
+import { getSupabaseBrowserClient, isSupabaseConfigured } from '@/lib/supabase/client';
+import { resolveStoreBusinessId } from '@/utils/cloudSyncManager';
 import { ShiftSession } from '@/types/pos';
 import { usePosStore } from '@/store/usePosStore';
 import { PosSidebar } from '@/components/layout/PosSidebar';
@@ -49,7 +51,47 @@ export default function ShiftsPage() {
   const [closedZReport, setClosedZReport] = useState<ShiftSession | null>(null);
 
   const loadShifts = async () => {
-    const list = await db.shifts.toArray();
+    let list: ShiftSession[] = [];
+    if (isSupabaseConfigured) {
+      const supabase = getSupabaseBrowserClient();
+      const businessId = await resolveStoreBusinessId(activeBrandId);
+      if (supabase && businessId) {
+        const { data, error } = await supabase
+          .from('shifts')
+          .select('*')
+          .eq('business_id', businessId)
+          .order('opened_at', { ascending: false });
+        if (!error && data) {
+          list = data.map((s: any) => ({
+            id: s.id,
+            brandId: activeBrandId,
+            shiftNumber: s.shift_number || `SH-${s.id.slice(0, 6)}`,
+            cashierId: s.cashier_id || 'admin',
+            cashierName: s.cashier_name || 'Admin',
+            openingFloat: Number(s.opening_float || 0),
+            actualCash: s.closing_cash !== null ? Number(s.closing_cash) : undefined,
+            expectedCash: Number(s.expected_cash || 0),
+            cashSales: Number(s.cash_sales_total || 0),
+            cardSales: Number(s.card_sales_total || 0),
+            upiSales: Number(s.upi_sales_total || 0),
+            khataSales: Number(s.khata_sales_total || 0),
+            totalSales: Number(s.total_sales || 0),
+            payIns: Number(s.pay_in_total || 0),
+            payOuts: Number(s.pay_out_total || 0),
+            variance: s.variance !== null ? Number(s.variance) : undefined,
+            status: s.status || 'OPEN',
+            openedAt: s.opened_at || new Date().toISOString(),
+            closedAt: s.closed_at || undefined,
+          }));
+          if (list.length > 0) {
+            await db.shifts.bulkPut(list).catch(() => {});
+          }
+        }
+      }
+    }
+    if (list.length === 0) {
+      list = await db.shifts.toArray();
+    }
     setShifts(list);
     const open = list.find((s) => s.status === 'OPEN');
     setActiveShift(open || null);
@@ -123,6 +165,20 @@ export default function ShiftsPage() {
     };
 
     await db.shifts.update(activeShift.id, updatedShift);
+    if (isSupabaseConfigured) {
+      const supabase = getSupabaseBrowserClient();
+      if (supabase) {
+        await supabase
+          .from('shifts')
+          .update({
+            closing_cash: (updatedShift as any).countedCash ?? null,
+            variance: updatedShift.variance ?? null,
+            status: updatedShift.status,
+            closed_at: updatedShift.closedAt ?? null,
+          } as any)
+          .eq('id', activeShift.id);
+      }
+    }
     setIsCloseShiftOpen(false);
     setClosedZReport(updatedShift);
     await loadShifts();
@@ -153,6 +209,27 @@ export default function ShiftsPage() {
     };
 
     await db.shifts.add(newShift);
+    if (isSupabaseConfigured) {
+      const supabase = getSupabaseBrowserClient();
+      const businessId = await resolveStoreBusinessId(activeBrandId);
+      if (supabase && businessId) {
+        await supabase.from('shifts').upsert({
+          id: newShift.id,
+          business_id: businessId,
+          cashier_id: newShift.cashierId,
+          cashier_name: newShift.cashierName,
+          opening_float: newShift.openingFloat,
+          expected_cash: newShift.expectedCash,
+          cash_sales_total: newShift.cashSales,
+          card_sales_total: newShift.cardSales,
+          upi_sales_total: newShift.upiSales,
+          pay_in_total: newShift.payIns,
+          pay_out_total: newShift.payOuts,
+          status: newShift.status,
+          opened_at: newShift.openedAt,
+        } as any);
+      }
+    }
     await loadShifts();
   };
 

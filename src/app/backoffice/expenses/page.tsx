@@ -1,6 +1,8 @@
 'use client';
 import React, { useState, useEffect } from 'react';
 import { db } from '@/db/posDb';
+import { getSupabaseBrowserClient, isSupabaseConfigured } from '@/lib/supabase/client';
+import { resolveStoreBusinessId } from '@/utils/cloudSyncManager';
 import { StoreExpense } from '@/types/pos';
 import { usePosStore } from '@/store/usePosStore';
 import { useRoleAccess } from '@/hooks/useRoleAccess';
@@ -48,7 +50,35 @@ export default function ExpensesPage() {
   };
 
   const loadExpenses = async () => {
-    const list = await db.store_expenses.reverse().sortBy('createdAt');
+    let list: StoreExpense[] = [];
+    if (isSupabaseConfigured) {
+      const supabase = getSupabaseBrowserClient();
+      const businessId = await resolveStoreBusinessId(activeBrandId);
+      if (supabase && businessId) {
+        const { data, error } = await supabase
+          .from('store_expenses')
+          .select('*')
+          .eq('business_id', businessId)
+          .order('created_at', { ascending: false });
+        if (!error && data) {
+          list = data.map((e: any) => ({
+            id: e.id,
+            brandId: activeBrandId,
+            category: e.category || 'OTHER',
+            amount: Number(e.amount || 0),
+            notes: e.notes || '',
+            paidByCashier: e.paid_by_cashier || 'Admin',
+            createdAt: e.created_at || new Date().toISOString(),
+          }));
+          if (list.length > 0) {
+            await db.store_expenses.bulkPut(list).catch(() => {});
+          }
+        }
+      }
+    }
+    if (list.length === 0) {
+      list = await db.store_expenses.reverse().sortBy('createdAt');
+    }
     setExpenses(list);
   };
 
@@ -98,6 +128,21 @@ export default function ExpensesPage() {
     };
 
     await db.store_expenses.put(newExp);
+    if (isSupabaseConfigured) {
+      const supabase = getSupabaseBrowserClient();
+      const businessId = await resolveStoreBusinessId(activeBrandId);
+      if (supabase && businessId) {
+        await supabase.from('store_expenses').upsert({
+          id: newExp.id,
+          business_id: businessId,
+          title: newExp.notes || newExp.category,
+          category: newExp.category,
+          amount: newExp.amount,
+          notes: newExp.notes,
+          created_at: newExp.createdAt,
+        });
+      }
+    }
     setExpenses((prev) => [newExp, ...prev]);
     setIsAddExpenseOpen(false);
     showNotification(`Petty expense of ${currency}${newExp.amount.toFixed(2)} logged.`);
@@ -119,6 +164,21 @@ export default function ExpensesPage() {
     };
 
     await db.store_expenses.put(updated);
+    if (isSupabaseConfigured) {
+      const supabase = getSupabaseBrowserClient();
+      const businessId = await resolveStoreBusinessId(activeBrandId);
+      if (supabase && businessId) {
+        await supabase.from('store_expenses').upsert({
+          id: updated.id,
+          business_id: businessId,
+          title: updated.notes || updated.category,
+          category: updated.category,
+          amount: updated.amount,
+          notes: updated.notes,
+          created_at: updated.createdAt,
+        });
+      }
+    }
     setExpenses((prev) => prev.map((exp) => (exp.id === updated.id ? updated : exp)));
     setIsEditExpenseOpen(false);
     setEditingExpense(null);
@@ -134,6 +194,12 @@ export default function ExpensesPage() {
     const delId = expenseToDelete.id;
 
     await db.store_expenses.delete(delId);
+    if (isSupabaseConfigured) {
+      const supabase = getSupabaseBrowserClient();
+      if (supabase) {
+        await supabase.from('store_expenses').delete().eq('id', delId);
+      }
+    }
     setExpenses((prev) => prev.filter((exp) => exp.id !== delId));
     setExpenseToDelete(null);
     showNotification(`Expense record deleted.`);
