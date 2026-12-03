@@ -11,6 +11,14 @@ on:
       - "package-lock.json"
       - "electron/**"
       - ".github/workflows/build-windows-exe.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "package.json"
+      - "package-lock.json"
+      - "electron/**"
+      - ".github/workflows/build-windows-exe.yml"
 
 permissions:
   contents: read
