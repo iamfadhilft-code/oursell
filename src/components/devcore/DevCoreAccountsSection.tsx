@@ -38,6 +38,7 @@ export function DevCoreAccountsSection() {
     rejectApplication,
     setActiveTab,
     openCreateStoreModal,
+    setActionNotice,
     theme,
   } = useDevCoreStore();
 
@@ -53,6 +54,8 @@ export function DevCoreAccountsSection() {
   const [selectedBrand, setSelectedBrand] = useState<Brand | null>(null);
   const [suspendingBrand, setSuspendingBrand] = useState<Brand | null>(null);
   const [suspendReason, setSuspendReason] = useState('');
+  const [deletingBrand, setDeletingBrand] = useState<Brand | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   // Pending Applications
   const pendingApps = applications.filter((a) => a.status === 'PENDING');
@@ -82,6 +85,29 @@ export function DevCoreAccountsSection() {
     await toggleStoreStatus(suspendingBrand.brandId, suspendReason);
     setSuspendingBrand(null);
     setSuspendReason('');
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deletingBrand || isDeleting) return;
+    setIsDeleting(true);
+    try {
+      const target = deletingBrand;
+      const res = await deleteStore(target.brandId);
+      if (res.success) {
+        setDeletingBrand(null);
+        setActionNotice({
+          message: `Store "${target.brandName}" (${target.brandId}) deleted permanently.`,
+          type: 'success',
+        });
+      } else {
+        setActionNotice({
+          message: res.error || `Failed to delete store "${target.brandName}".`,
+          type: 'error',
+        });
+      }
+    } finally {
+      setIsDeleting(false);
+    }
   };
 
   const handleApproveApp = async (appId: string) => {
@@ -429,11 +455,7 @@ export function DevCoreAccountsSection() {
 
                               {/* Delete Store */}
                               <button
-                                onClick={async () => {
-                                  if (confirm(`Permanently delete store "${brand.brandName}" (${brand.brandId}) and all associated records?`)) {
-                                    await deleteStore(brand.brandId);
-                                  }
-                                }}
+                                onClick={() => setDeletingBrand(brand)}
                                 title="Delete Store Permanently"
                                 className="p-1.5 rounded-xl text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition cursor-pointer"
                               >
@@ -696,6 +718,42 @@ export function DevCoreAccountsSection() {
                 className="px-5 py-2.5 rounded-full bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs uppercase cursor-pointer"
               >
                 Confirm Suspension
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL: DELETE STORE CONFIRMATION */}
+      {deletingBrand && (
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+          <div
+            className={`w-full max-w-md rounded-3xl p-6 border shadow-2xl space-y-4 ${
+              isDark ? 'bg-[#111717] border-[#232D2B] text-white' : 'bg-white border-slate-200 text-slate-900'
+            }`}
+          >
+            <div className="flex items-center gap-3 text-rose-500">
+              <Trash2 className="w-6 h-6" />
+              <h3 className="font-extrabold text-base">Delete Store Permanently?</h3>
+            </div>
+            <p className="text-xs text-slate-500 leading-relaxed">
+              This will permanently delete <strong className="text-slate-900 dark:text-white">{deletingBrand.brandName}</strong> (<span className="font-mono">/{deletingBrand.brandId}</span>) and all associated products, staff, orders, and records. This action cannot be undone.
+            </p>
+
+            <div className="flex gap-2 justify-end pt-2">
+              <button
+                onClick={() => setDeletingBrand(null)}
+                disabled={isDeleting}
+                className="px-4 py-2.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold text-xs uppercase cursor-pointer disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleConfirmDelete}
+                disabled={isDeleting}
+                className="px-5 py-2.5 rounded-full bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs uppercase cursor-pointer disabled:opacity-50"
+              >
+                {isDeleting ? 'Deleting...' : 'Delete Permanently'}
               </button>
             </div>
           </div>

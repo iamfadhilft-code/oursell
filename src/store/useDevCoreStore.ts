@@ -1533,12 +1533,20 @@ export const useDevCoreStore = create<DevCoreState>((set, get) => ({
       (await db.store_subscriptions.get(subId).catch(() => undefined));
 
     const targetStoreId = sub?.storeId || (subId.startsWith('sub-') ? subId.slice(4) : undefined);
+    const matchedBrand = targetStoreId
+      ? get().activeAccounts.find((b) => b.brandId === targetStoreId || b.id === targetStoreId)
+      : undefined;
+    const isUuid = (val?: string) =>
+      Boolean(val && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val));
+    const targetBusinessId =
+      (sub as any)?.businessId || (isUuid(matchedBrand?.id) ? matchedBrand?.id : undefined);
 
-    if (targetStoreId) {
+    if (targetStoreId || targetBusinessId) {
       const apiRes = await fetch('/api/devcore/subscriptions', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          businessId: targetBusinessId,
           storeId: targetStoreId,
           planId: planId.toLowerCase(),
           staffLimit,
@@ -1555,7 +1563,9 @@ export const useDevCoreStore = create<DevCoreState>((set, get) => ({
         return false;
       }
 
-      const brand = await db.brands.where('brandId').equals(targetStoreId).first().catch(() => undefined);
+      const brand = targetStoreId
+        ? await db.brands.where('brandId').equals(targetStoreId).first().catch(() => undefined)
+        : undefined;
       if (brand) {
         await db.brands.update(brand.id, { planTier: newPlan }).catch(() => {});
       }
@@ -1768,6 +1778,9 @@ export const useDevCoreStore = create<DevCoreState>((set, get) => ({
     const storeRecord = get().activeAccounts.find(
       (b) => b.brandId === brandId || b.id === brandId || b.username === brandId
     );
+    const isUuid = Boolean(
+      storeRecord?.id && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(storeRecord.id)
+    );
 
     try {
       const apiRes = await fetch('/api/devcore/data', {
@@ -1776,8 +1789,8 @@ export const useDevCoreStore = create<DevCoreState>((set, get) => ({
         body: JSON.stringify({
           action: 'delete_store',
           payload: {
-            businessId: storeRecord?.id,
-            storeId: brandId,
+            businessId: isUuid ? storeRecord?.id : undefined,
+            storeId: storeRecord?.brandId || brandId,
           },
         }),
       });

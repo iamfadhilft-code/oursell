@@ -122,7 +122,10 @@ export async function POST(request: NextRequest) {
     const { action, payload = {} } = body;
 
     if (action === 'delete_store') {
-      const storeIdentifier = String(payload.businessId || payload.storeId || '').trim();
+      const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+      const rawBizId = String(payload.businessId || '').trim();
+      const rawStoreId = String(payload.storeId || '').trim();
+      const storeIdentifier = (uuidRe.test(rawBizId) ? rawBizId : rawStoreId || rawBizId).trim();
       if (!storeIdentifier || storeIdentifier.toLowerCase() === 'devcore') {
         return NextResponse.json(
           { success: false, error: 'Invalid or protected store identifier.' },
@@ -144,7 +147,7 @@ export async function POST(request: NextRequest) {
       }
 
       // 2. Direct admin deletion in FK dependency order
-      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(storeIdentifier);
+      const isUuid = uuidRe.test(storeIdentifier);
       const bizQuery = supabase.from('businesses').select('id, slug, name, contact_email');
       const { data: biz } = isUuid
         ? await bizQuery.eq('id', storeIdentifier).maybeSingle()

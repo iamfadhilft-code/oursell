@@ -170,6 +170,7 @@ export async function PUT(request: NextRequest) {
           : Number(productLimit)
         : defaultLimits.products;
 
+    let updatedSub: any = null;
     const { data: rpcRes, error: rpcErr } = await (supabase as any).rpc('rpc_update_store_subscription', {
       p_store_identifier: targetBizId,
       p_plan_id: targetPlan,
@@ -183,14 +184,58 @@ export async function PUT(request: NextRequest) {
       p_reason: reason,
     });
 
-    if (rpcErr || !rpcRes?.success) {
-      return NextResponse.json(
-        { success: false, error: rpcErr?.message || rpcRes?.error || 'Failed to update subscription' },
-        { status: 400 }
-      );
-    }
+    if (!rpcErr && rpcRes?.success) {
+      updatedSub = rpcRes.subscription;
+    } else {
+      // Fallback: direct upsert on subscriptions table when RPC is unavailable or errors
+      const planTier = getPlanDisplayName(targetPlan);
+      const pricing = PLAN_PRICING[targetPlan];
+      const { data: upserted, error: upsertErr } = await (supabase as any)
+        .from('subscriptions')
+        .upsert(
+          {
+            business_id: targetBizId,
+            plan_tier: planTier,
+            plan_id: targetPlan,
+            status: status || 'ACTIVE',
+            billing_cycle: billingCycle || 'MONTHLY',
+            monthly_price: pricing.monthly,
+            annual_price: pricing.annual,
+            staff_limit: resolvedStaffLimit,
+            outlet_limit: resolvedOutletLimit,
+            terminal_limit: resolvedTerminalLimit,
+            product_limit: resolvedProductLimit,
+            updated_at: new Date().toISOString(),
+          },
+          { onConflict: 'business_id' }
+        )
+        .select('*')
+        .maybeSingle();
 
-    const updatedSub = rpcRes.subscription;
+      if (upsertErr) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: upsertErr.message || rpcErr?.message || rpcRes?.error || 'Failed to update subscription',
+          },
+          { status: 400 }
+        );
+      }
+
+      updatedSub = upserted;
+
+      try {
+        await (supabase as any).from('subscription_events').insert({
+          business_id: targetBizId,
+          event_type: 'PLAN_CHANGED',
+          new_plan: targetPlan,
+          actor,
+          reason,
+        });
+      } catch {
+        // Non-fatal
+      }
+    }
 
     // Best-effort audit in dev_core_audit_logs
     try {
