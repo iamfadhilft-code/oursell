@@ -220,6 +220,13 @@ export default function HomePage() {
       {/* 1. FLOATING PILL TOP NAVIGATION BAR (Exact match to Reference Screenshot 1) */}
       <div className="sticky top-3 sm:top-5 z-50 w-full px-3 sm:px-6 max-w-7xl mx-auto">
         <header className="bg-[#070908]/90 backdrop-blur-md border border-[#1f2824] shadow-[0_10px_35px_rgba(0,0,0,0.7)] rounded-full px-4 sm:px-6 py-2 sm:py-2.5 flex items-center justify-between gap-3">
+          <Link href="/" className="flex items-center gap-2 shrink-0" title="OURSELL">
+            <img
+              src="/logo.png"
+              alt="OURSELL"
+              className="w-8 h-8 rounded-full object-cover border border-[#1f2824]"
+            />
+          </Link>
           {/* Nav Links */}
           <nav className="flex items-center gap-5 sm:gap-7 text-xs font-bold tracking-wider overflow-x-auto py-1">
             <Link href="/downloads" className="text-emerald-400 hover:text-white transition uppercase whitespace-nowrap font-black">
@@ -1207,9 +1214,11 @@ export default function HomePage() {
         <div className="max-w-7xl mx-auto grid grid-cols-2 md:grid-cols-4 gap-8 mb-12 text-xs">
           <div>
             <div className="flex items-center gap-2 mb-3">
-              <div className="w-7 h-7 rounded-lg bg-[#10B981] text-slate-950 font-black flex items-center justify-center text-sm">
-                O
-              </div>
+              <img
+                src="/logo.png"
+                alt="OURSELL"
+                className="w-7 h-7 rounded-full object-cover border border-[#1f2824]"
+              />
               <span className="font-black text-sm text-[#F8FAFC]">OURSELL POS</span>
             </div>
             <p className="text-[#94A3B8] leading-relaxed">

@@ -8,6 +8,14 @@ export const metadata: Metadata = {
   description:
     'A unified SaaS platform for high-speed sales, offline billing, multi-store inventory, Khata credit, and intelligent business analytics.',
   manifest: '/manifest.json',
+  icons: {
+    icon: [
+      { url: '/favicon-32x32.png', sizes: '32x32', type: 'image/png' },
+      { url: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+    ],
+    shortcut: '/favicon-32x32.png',
+    apple: '/apple-icon.png',
+  },
   appleWebApp: {
     capable: true,
     statusBarStyle: 'black-translucent',

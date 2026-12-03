@@ -168,10 +168,10 @@ export function PosSidebar() {
         <div className="flex flex-col items-center gap-2">
           <Link
             href={`/shop/${activeBrandId}`}
-            className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-teal-700 to-emerald-500 flex items-center justify-center text-white font-black text-xl shadow-md hover:scale-105 transition"
+            className="w-10 h-10 rounded-full overflow-hidden shadow-md hover:scale-105 transition shrink-0"
             title="Store Overview"
           >
-            O
+            <img src="/logo.png" alt="OURSELL" className="w-full h-full object-cover" />
           </Link>
 
           {/* Admin Console Shortcut if Admin */}

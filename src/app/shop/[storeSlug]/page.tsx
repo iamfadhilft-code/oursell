@@ -148,10 +148,10 @@ export default function StoreHomePage() {
         <div className="flex items-center gap-3.5">
           <Link
             href="/"
-            className="w-9 h-9 rounded-xl bg-teal-700 text-white flex items-center justify-center font-black text-lg shadow-sm"
+            className="w-9 h-9 rounded-full overflow-hidden shadow-sm shrink-0"
             title="Oursell Home"
           >
-            O
+            <img src="/logo.png" alt="OURSELL" className="w-full h-full object-cover" />
           </Link>
           <div>
             <div className="flex items-center gap-2">
