@@ -283,38 +283,43 @@ export const useDevCoreStore = create<DevCoreState>((set, get) => ({
 
     set({ isLoading: true });
 
-    // Step A: Attempt server-side API authentication
     try {
-      const res = await fetch('/api/devcore/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username: trimmedUser, password: trimmedPass }),
-      });
-
-      const data = await res.json().catch(() => ({}));
-
-      if (res.ok && data.success && data.user) {
-        set({
-          currentUser: { ...data.user, mustChangePassword: false },
-          isAuthenticated: true,
-          mustChangePassword: false,
-          isFirstLoginModalOpen: false,
-          isLoading: false,
+      // Step A: Attempt server-side API authentication with timeout
+      try {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 8000);
+        const res = await fetch('/api/devcore/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username: trimmedUser, password: trimmedPass }),
+          signal: controller.signal,
         });
-        void get().loadAllData();
-        return { success: true, mustChangePassword: false };
-      }
+        clearTimeout(timeoutId);
 
-      if (res.status === 400 || res.status === 401 || res.status === 403) {
-        set({ isLoading: false });
-        return {
-          success: false,
-          error: data.error || 'Access Denied: Invalid administrator credentials.',
-        };
+        const data = await res.json().catch(() => ({}));
+
+        if (res.ok && data.success && data.user) {
+          set({
+            currentUser: { ...data.user, mustChangePassword: false },
+            isAuthenticated: true,
+            mustChangePassword: false,
+            isFirstLoginModalOpen: false,
+            isLoading: false,
+          });
+          void get().loadAllData();
+          return { success: true, mustChangePassword: false };
+        }
+
+        if (res.status === 400 || res.status === 401 || res.status === 403) {
+          set({ isLoading: false });
+          return {
+            success: false,
+            error: data.error || 'Access Denied: Invalid administrator credentials.',
+          };
+        }
+      } catch {
+        console.warn('API login error or timeout, trying local secure verification fallback...');
       }
-    } catch {
-      console.warn('API login error, trying local secure verification fallback...');
-    }
 
     // Step B: Direct local DB authentication with cryptographic SHA-256 verification
     try {
@@ -390,6 +395,9 @@ export const useDevCoreStore = create<DevCoreState>((set, get) => ({
       set({ isLoading: false });
       const errorMsg = err instanceof Error ? err.message : 'Authentication failed';
       return { success: false, error: errorMsg };
+    }
+    } finally {
+      set({ isLoading: false });
     }
   },
 
