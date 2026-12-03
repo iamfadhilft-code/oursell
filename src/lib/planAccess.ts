@@ -35,7 +35,8 @@ export type FeatureKey =
   | 'franchise_management'
   | 'enterprise_api'
   | 'custom_integrations'
-  | 'on_premise_support';
+  | 'on_premise_support'
+  | 'order_alarm';
 
 export interface FeatureDefinition {
   key: FeatureKey;
@@ -253,6 +254,13 @@ export const FEATURE_REGISTRY: Record<FeatureKey, FeatureDefinition> = {
     category: 'Enterprise',
     minPlan: 'Enterprise',
     description: '24/7 round-the-clock telephone and on-premise technician support.',
+  },
+  order_alarm: {
+    key: 'order_alarm',
+    name: 'Enterprise Order Alarm',
+    category: 'Enterprise',
+    minPlan: 'Enterprise',
+    description: 'Notify waiting customers with instant sound, push, and live alerts when their order is ready.',
   },
 };
 

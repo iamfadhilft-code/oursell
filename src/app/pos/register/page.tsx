@@ -10,6 +10,9 @@ import { PosHeader } from '@/components/layout/PosHeader';
 import { PaymentModal } from '@/components/register/PaymentModal';
 import { ThermalReceipt } from '@/components/receipts/ThermalReceipt';
 import { CustomerModal } from '@/components/register/CustomerModal';
+import { BarcodeUnknownProductModal } from '@/components/register/BarcodeUnknownProductModal';
+import { KioskCameraScannerModal } from '@/components/kiosk/KioskCameraScannerModal';
+import { useRoleAccess } from '@/hooks/useRoleAccess';
 import {
   Search,
   Plus,
@@ -26,6 +29,7 @@ import {
   Tag,
   User,
   Heart,
+  Camera,
 } from 'lucide-react';
 
 export default function PosRegisterPage() {
@@ -52,6 +56,7 @@ export default function PosRegisterPage() {
   } = usePosStore();
 
   const t = translations[language];
+  const { canManageBarcodeProducts } = useRoleAccess();
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   // Local state
@@ -64,6 +69,12 @@ export default function PosRegisterPage() {
   // Modals state
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
   const [isCustomerModalOpen, setIsCustomerModalOpen] = useState(false);
+  const [isCameraScannerOpen, setIsCameraScannerOpen] = useState(false);
+  const [unknownBarcodeState, setUnknownBarcodeState] = useState<{
+    isOpen: boolean;
+    barcode: string;
+    externalMetadata?: any;
+  }>({ isOpen: false, barcode: '' });
   const [completedOrder, setCompletedOrder] = useState<Order | null>(null);
   const [cartFlash, setCartFlash] = useState(false);
   const [activeShiftInfo, setActiveShiftInfo] = useState<{ id: string; openingFloat: number; shiftSales: number }>({
@@ -72,9 +83,41 @@ export default function PosRegisterPage() {
     shiftSales: 0,
   });
 
-  // Load products from IndexedDB
+  // Load products from Supabase store session + IndexedDB
   const loadProducts = async () => {
-    const prods = await db.products.toArray();
+    let prods = await db.products.toArray();
+    try {
+      const apiRes = await fetch('/api/pos/products', { cache: 'no-store' });
+      if (apiRes.ok) {
+        const apiData = await apiRes.json();
+        if (apiData?.success && Array.isArray(apiData.products)) {
+          const remoteProds: Product[] = apiData.products.map((p: any) => ({
+            id: p.id,
+            brandId: p.brandId || activeBrandId,
+            barcode: p.barcode,
+            sku: p.sku || '',
+            title: p.title,
+            brand: p.brand || '',
+            category: p.category || 'General',
+            unit: p.unit || 'Pcs',
+            costPrice: Number(p.costPrice || 0),
+            mrp: Number(p.mrp || p.sellingPrice || 0),
+            sellingPrice: Number(p.sellingPrice || 0),
+            taxRate: Number(p.taxRate || 5),
+            stock: Number(p.stock || 0),
+            lowStockThreshold: Number(p.lowStockThreshold || 10),
+            image: p.image || undefined,
+            isActive: p.isActive !== false,
+          }));
+          if (remoteProds.length > 0) {
+            prods = remoteProds;
+            await db.products.bulkPut(remoteProds).catch(() => {});
+          }
+        }
+      }
+    } catch {
+      // Offline Dexie fallback preserved
+    }
     setProducts(prods);
 
     const [shifts, orders] = await Promise.all([
@@ -102,16 +145,73 @@ export default function PosRegisterPage() {
     });
   }, [activeBrandId]);
 
+  const handleResolvedBarcode = async (rawBarcode: string) => {
+    const clean = rawBarcode.trim();
+    if (!clean) return;
+
+    // 1. Check current loaded store catalog
+    const localMatch = products.find((p) => p.barcode === clean);
+    if (localMatch) {
+      const added = addItem(localMatch);
+      if (added) triggerCartFlash();
+      return;
+    }
+
+    // 2. Query backend + optional external metadata lookup
+    try {
+      const res = await fetch(`/api/pos/barcode?barcode=${encodeURIComponent(clean)}`, {
+        cache: 'no-store',
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data?.found && data?.product) {
+          const synced: Product = {
+            id: data.product.id,
+            brandId: activeBrandId,
+            barcode: data.product.barcode,
+            sku: data.product.sku || '',
+            title: data.product.title,
+            brand: '',
+            category: data.product.category || 'General',
+            unit: data.product.unit || 'Pcs',
+            costPrice: Number(data.product.costPrice || 0),
+            mrp: Number(data.product.mrp || data.product.sellingPrice || 0),
+            sellingPrice: Number(data.product.sellingPrice || 0),
+            taxRate: Number(data.product.taxRate || 5),
+            stock: Number(data.product.stock || 0),
+            lowStockThreshold: Number(data.product.lowStockThreshold || 10),
+            image: data.product.image || undefined,
+            isActive: true,
+          };
+          await db.products.put(synced).catch(() => {});
+          setProducts((prev) => [synced, ...prev]);
+          const added = addItem(synced);
+          if (added) triggerCartFlash();
+          return;
+        }
+
+        if (canManageBarcodeProducts) {
+          setUnknownBarcodeState({
+            isOpen: true,
+            barcode: clean,
+            externalMetadata: data?.externalMetadata || null,
+          });
+          return;
+        }
+      }
+    } catch {
+      // Offline fallback to modal if allowed
+    }
+
+    if (canManageBarcodeProducts) {
+      setUnknownBarcodeState({ isOpen: true, barcode: clean, externalMetadata: null });
+    }
+  };
+
   // Barcode Scanner Listener
   useBarcodeScanner({
     onScan: (barcode) => {
-      const match = products.find((p) => p.barcode === barcode);
-      if (match) {
-        const added = addItem(match);
-        if (added) {
-          triggerCartFlash();
-        }
-      }
+      handleResolvedBarcode(barcode);
     },
   });
 
@@ -141,8 +241,10 @@ export default function PosRegisterPage() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [cart, isPaymentModalOpen, isCustomerModalOpen]);
 
-  // Categories list with item counts
-  const categories = ['All', 'Snacks', 'Beverages', 'Dairy', 'Bakery', 'Apparel', 'Restaurant'];
+  // Categories list dynamically generated from products
+  const categories = Array.from(
+    new Set(['All', ...products.map((p) => p.category || 'General')])
+  );
   const categoryCounts = categories.reduce<Record<string, number>>((acc, cat) => {
     if (cat === 'All') acc[cat] = products.length;
     else acc[cat] = products.filter((p) => p.category === cat).length;
@@ -279,7 +381,16 @@ export default function PosRegisterPage() {
                   )}
                 </div>
 
-                {/* Quick Add Custom Item button / Hotkey hint */}
+                {/* Quick Add Custom Item button / Camera Barcode Scanner / Hotkey hint */}
+                <button
+                  type="button"
+                  onClick={() => setIsCameraScannerOpen(true)}
+                  className="px-3.5 py-2 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs transition shrink-0"
+                  title="Scan Barcode via Camera"
+                >
+                  <Camera className="w-3.5 h-3.5 text-emerald-400" />
+                  <span>Scan</span>
+                </button>
                 <div className="hidden lg:flex items-center gap-1.5 text-[11px] font-mono text-slate-400 bg-white px-3 py-2 rounded-2xl border border-slate-200 shadow-xs">
                   <span className="bg-slate-100 px-1.5 py-0.5 rounded font-bold text-slate-600">[Space]</span> Pay
                   <span className="bg-slate-100 px-1.5 py-0.5 rounded font-bold text-slate-600 ml-1">[F1]</span> Scan
@@ -701,6 +812,29 @@ export default function PosRegisterPage() {
           onClose={() => setCompletedOrder(null)}
         />
       )}
+
+      <KioskCameraScannerModal
+        isOpen={isCameraScannerOpen}
+        onClose={() => setIsCameraScannerOpen(false)}
+        onScan={(barcode) => {
+          setIsCameraScannerOpen(false);
+          handleResolvedBarcode(barcode);
+        }}
+      />
+
+      <BarcodeUnknownProductModal
+        isOpen={unknownBarcodeState.isOpen}
+        barcode={unknownBarcodeState.barcode}
+        externalMetadata={unknownBarcodeState.externalMetadata}
+        onClose={() => setUnknownBarcodeState({ isOpen: false, barcode: '' })}
+        onRegistered={async (registeredProd) => {
+          await db.products.put(registeredProd).catch(() => {});
+          setProducts((prev) => [registeredProd, ...prev]);
+          const added = addItem(registeredProd);
+          if (added) triggerCartFlash();
+          setUnknownBarcodeState({ isOpen: false, barcode: '' });
+        }}
+      />
     </div>
   );
 }

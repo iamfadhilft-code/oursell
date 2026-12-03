@@ -1,11 +1,20 @@
 'use client';
 
 import React, { useRef, useState } from 'react';
-import { Upload, X, Link as LinkIcon, Image as ImageIcon, Check } from 'lucide-react';
+import { Upload, X, Link as LinkIcon, Cloud } from 'lucide-react';
+import {
+  uploadImageViaApi,
+  type MediaEntityType,
+  type StorageBucketId,
+} from '@/lib/supabase/storage';
 
 interface ImageFileInputProps {
   value: string;
   onChange: (value: string) => void;
+  onStoragePath?: (storagePath: string) => void;
+  bucketId?: StorageBucketId;
+  entityType?: MediaEntityType;
+  entityId?: string;
   label?: string;
   className?: string;
 }
@@ -13,6 +22,10 @@ interface ImageFileInputProps {
 export function ImageFileInput({
   value,
   onChange,
+  onStoragePath,
+  bucketId = 'product-images',
+  entityType = 'PRODUCT',
+  entityId,
   label = 'Product Image',
   className = '',
 }: ImageFileInputProps) {
@@ -20,15 +33,42 @@ export function ImageFileInput({
   const [isDragging, setIsDragging] = useState(false);
   const [showUrlInput, setShowUrlInput] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
   const [urlInput, setUrlInput] = useState('');
 
-  // Resize and compress image file to lightweight DataURL (<100KB)
+  const uploadCompressedDataUrl = async (dataUrl: string, fileName: string) => {
+    try {
+      const asset = await uploadImageViaApi(dataUrl, {
+        bucketId,
+        entityType,
+        entityId,
+        fileName,
+      });
+      onChange(asset.publicUrl);
+      if (onStoragePath) onStoragePath(asset.storagePath);
+      setUploadError(null);
+    } catch (err: any) {
+      // If user is offline, preserve compressed local data URL so offline queue can still function
+      if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        onChange(dataUrl);
+        setUploadError('Saved locally (offline). Upload will sync when online.');
+      } else {
+        onChange(dataUrl);
+        setUploadError(err?.message || 'Cloud storage upload failed; keeping compressed preview.');
+      }
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  // Resize and compress image file, then upload to Supabase Storage
   const processImageFile = (file: File) => {
     if (!file.type.startsWith('image/')) {
-      alert('Please upload a valid image file (PNG, JPG, WebP, etc.).');
+      setUploadError('Please upload a valid image file (PNG, JPG, WebP, etc.).');
       return;
     }
 
+    setUploadError(null);
     setIsProcessing(true);
     const reader = new FileReader();
     reader.onload = (e) => {
@@ -38,7 +78,6 @@ export function ImageFileInput({
         return;
       }
 
-      // Create an image to check dimensions and resize if needed
       const img = new Image();
       img.onload = () => {
         const maxDim = 800;
@@ -61,23 +100,20 @@ export function ImageFileInput({
         const ctx = canvas.getContext('2d');
         if (ctx) {
           ctx.drawImage(img, 0, 0, width, height);
-          // 85% JPEG gives great fidelity while reducing 5MB+ phone photos to ~40-80KB
           const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.85);
-          onChange(compressedDataUrl);
+          void uploadCompressedDataUrl(compressedDataUrl, file.name);
         } else {
-          onChange(result);
+          void uploadCompressedDataUrl(result, file.name);
         }
-        setIsProcessing(false);
       };
       img.onerror = () => {
-        onChange(result);
-        setIsProcessing(false);
+        void uploadCompressedDataUrl(result, file.name);
       };
       img.src = result;
     };
     reader.onerror = () => {
       setIsProcessing(false);
-      alert('Failed to read image file.');
+      setUploadError('Failed to read image file.');
     };
     reader.readAsDataURL(file);
   };
@@ -108,7 +144,9 @@ export function ImageFileInput({
 
   const handleClear = () => {
     onChange('');
+    if (onStoragePath) onStoragePath('');
     setUrlInput('');
+    setUploadError(null);
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
@@ -118,8 +156,11 @@ export function ImageFileInput({
     if (urlInput.trim()) {
       onChange(urlInput.trim());
       setShowUrlInput(false);
+      setUploadError(null);
     }
   };
+
+  const isCloudUrl = value.includes('supabase.co/storage/');
 
   return (
     <div className={`space-y-1.5 ${className}`}>
@@ -185,12 +226,15 @@ export function ImageFileInput({
         <div className="relative flex items-center gap-3 p-2.5 bg-slate-50 border border-slate-200 rounded-xl">
           <div className="w-14 h-14 rounded-lg bg-white border border-slate-200 overflow-hidden shrink-0 flex items-center justify-center">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={value} alt="Product preview" className="w-full h-full object-cover" />
+            <img src={value} alt="Asset preview" className="w-full h-full object-cover" />
           </div>
           <div className="flex-1 min-w-0 text-xs">
-            <p className="font-semibold text-slate-800 truncate">Image selected</p>
+            <p className="font-semibold text-slate-800 truncate flex items-center gap-1.5">
+              {isProcessing ? 'Uploading to Supabase Storage...' : 'Image ready'}
+              {isCloudUrl && <Cloud className="w-3.5 h-3.5 text-teal-600 shrink-0" />}
+            </p>
             <p className="text-[11px] text-slate-400">
-              {value.startsWith('data:') ? 'Local file uploaded' : 'Web URL'}
+              {isCloudUrl ? 'Stored in Supabase Storage' : value.startsWith('data:') ? 'Local compressed preview' : 'External Web URL'}
             </p>
             <div className="flex items-center gap-3 mt-1">
               <button
@@ -232,11 +276,15 @@ export function ImageFileInput({
           </div>
           <div>
             <p className="text-xs font-bold text-slate-700">
-              {isProcessing ? 'Processing image...' : 'Click to select image from files'}
+              {isProcessing ? 'Uploading to Supabase Storage...' : 'Click to select image from files'}
             </p>
             <p className="text-[11px] text-slate-400">or drag and drop file here (PNG, JPG, WebP)</p>
           </div>
         </div>
+      )}
+
+      {uploadError && (
+        <p className="text-[11px] text-amber-600 font-medium">{uploadError}</p>
       )}
     </div>
   );

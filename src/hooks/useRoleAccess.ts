@@ -28,7 +28,10 @@ export function useRoleAccess() {
 
   const checkPerm = (perm: StaffPermission): boolean => {
     if (isAdmin) return true;
-    return false; // Staff cannot have permissions to add/delete master data
+    const permList = Array.isArray(permissions) ? permissions : [];
+    if (permList.includes('all')) return true;
+    if (permList.includes(perm)) return true;
+    return typeof hasPermission === 'function' ? hasPermission(perm) : false;
   };
 
   return {
@@ -47,33 +50,47 @@ export function useRoleAccess() {
     hasPermission: checkPerm,
     switchToRole,
 
-    // Master entity permissions: Strictly restricted to Admin (Staff cannot add or delete anything)
-    canManageSuppliers: isAdmin,
-    canAddProduct: isAdmin,
-    canEditProduct: isAdmin,
-    canDeleteProduct: isAdmin,
-    canAdjustStock: isAdmin,
-    canManageStaff: isAdmin,
-    canManageSettings: isAdmin,
-    canManageCustomers: isAdmin,
-    canAddCustomer: isAdmin,
+    // Master entity permissions + Granular staff permissions
+    canManageSuppliers: isAdmin || checkPerm('supplier_manage'),
+    canAddProduct: isAdmin || checkPerm('manage_inventory') || checkPerm('inventory_edit') || checkPerm('manage_barcode_products'),
+    canEditProduct: isAdmin || checkPerm('manage_inventory') || checkPerm('inventory_edit'),
+    canDeleteProduct: isAdmin || checkPerm('manage_inventory'),
+    canAdjustStock: isAdmin || checkPerm('manage_inventory') || checkPerm('inventory_edit'),
+    canManageStaff: isAdmin || checkPerm('staff_manage'),
+    canManageSettings: isAdmin || checkPerm('settings_manage'),
+    canManageCustomers: isAdmin || checkPerm('customer_manage'),
+    canAddCustomer: isAdmin || checkPerm('customer_manage'),
     canDeleteCustomer: isAdmin,
     canManageExpenses: isAdmin,
     canAddExpense: isAdmin,
     canDeleteExpense: isAdmin,
     canDeleteOrders: false,
-    canAddSuppliers: isAdmin,
+    canAddSuppliers: isAdmin || checkPerm('supplier_manage'),
     canDeleteSuppliers: isAdmin,
-    canCreatePO: isAdmin,
+    canCreatePO: isAdmin || checkPerm('supplier_manage'),
     canDeletePO: isAdmin,
 
-    // Operational staff duties ("staff can do works")
-    canProcessSales: true, // Billing register, cart scanning, taking payments
-    canOpenCloseShifts: true, // Opening float and cash drawer count
-    canReceiveGoods: true, // Inward Goods Received Note (GRN)
-    canCollectKhata: true, // Customer credit repayments
-    canPrintBarcodes: true, // Printing thermal barcode labels
-    canLookupInventory: true, // Checking price and stock in catalog
-    canLookupCustomers: true, // Searching customers for Khata billing
+    // New Ecosystem 12 granular permissions
+    canViewOrders: isAdmin || checkPerm('view_orders') || checkPerm('manage_orders') || checkPerm('pos_billing'),
+    canManageOrders: isAdmin || checkPerm('manage_orders'),
+    canViewPayOrder: isAdmin || checkPerm('view_pay_order') || checkPerm('process_payments') || checkPerm('pos_billing'),
+    canProcessPayments: isAdmin || checkPerm('process_payments') || checkPerm('pos_billing'),
+    canCompleteOrders: isAdmin || checkPerm('complete_orders') || checkPerm('manage_orders'),
+    canViewOrderHistory: isAdmin || checkPerm('view_order_history') || checkPerm('view_orders'),
+    canManageTables: isAdmin || checkPerm('manage_tables'),
+    canGenerateTableQr: isAdmin || checkPerm('generate_table_qr') || checkPerm('manage_tables'),
+    canManageStoreCustomization: isAdmin || checkPerm('manage_store_customization'),
+    canManageBarcodeProducts: isAdmin || checkPerm('manage_barcode_products') || checkPerm('manage_inventory') || checkPerm('inventory_edit'),
+    canManageInventory: isAdmin || checkPerm('manage_inventory') || checkPerm('inventory_edit'),
+    canUseOrderAlarm: isAdmin || checkPerm('use_order_alarm'),
+
+    // Operational staff duties
+    canProcessSales: true,
+    canOpenCloseShifts: true,
+    canReceiveGoods: true,
+    canCollectKhata: true,
+    canPrintBarcodes: true,
+    canLookupInventory: true,
+    canLookupCustomers: true,
   };
 }

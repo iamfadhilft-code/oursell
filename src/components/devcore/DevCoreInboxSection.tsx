@@ -664,6 +664,14 @@ export function DevCoreInboxSection() {
                         {selectedApp.status === 'APPROVED' && (
                           <div className="flex items-center gap-2">
                             <Link
+                              href={`/store/${(selectedApp.brandId || selectedApp.requestedUsername).toLowerCase()}`}
+                              target="_blank"
+                              className="px-3.5 py-2 bg-[#FF6B1A] text-white font-bold text-xs rounded-xl shadow-sm hover:bg-orange-500 transition flex items-center gap-1.5"
+                            >
+                              <ExternalLink className="w-3.5 h-3.5" />
+                              <span>Public Storefront</span>
+                            </Link>
+                            <Link
                               href={`/shop/${selectedApp.brandId || selectedApp.requestedUsername}`}
                               target="_blank"
                               className="px-3.5 py-2 bg-emerald-600 text-white font-bold text-xs rounded-xl shadow-sm hover:bg-emerald-500 transition flex items-center gap-1.5"
@@ -909,6 +917,14 @@ export function DevCoreInboxSection() {
                           >
                             Suspend / Toggle Status
                           </button>
+                          <Link
+                            href={`/store/${(selectedApp.brandId || selectedApp.requestedUsername).toLowerCase()}`}
+                            target="_blank"
+                            className="px-4 py-2.5 rounded-xl bg-[#FF6B1A] hover:bg-orange-500 text-white font-bold text-xs transition shadow-sm flex items-center gap-1.5"
+                          >
+                            <span>Open Public Store</span>
+                            <ArrowUpRight className="w-3.5 h-3.5" />
+                          </Link>
                           <Link
                             href={`/shop/${selectedApp.brandId || selectedApp.requestedUsername}`}
                             target="_blank"

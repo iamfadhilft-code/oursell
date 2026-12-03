@@ -1,13 +1,19 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { db } from '@/db/posDb';
-import { hashPassword, verifyPassword } from '@/utils/cryptoUtils';
+import { requireDevCoreSession } from '@/lib/auth/serverSession';
+import { getSupabaseServerClient } from '@/lib/supabase/server';
+import { hashPassword } from '@/utils/cryptoUtils';
 
 export async function POST(request: NextRequest) {
   try {
+    const guard = await requireDevCoreSession(request);
+    if (!guard.authorized || !guard.user) {
+      return guard.response || NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
+    }
+
     const body = await request.json();
     const { username, currentPassword, newPassword } = body;
 
-    const trimmedUser = (username || '').trim().toLowerCase();
+    const trimmedUser = (username || guard.user.username || '').trim().toLowerCase();
     const trimmedCurrent = (currentPassword || '').trim();
     const trimmedNew = (newPassword || '').trim();
 
@@ -25,61 +31,30 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Find Dev Core User
-    const user = await db.dev_core_users
-      .where('username')
-      .equalsIgnoreCase(trimmedUser)
-      .first()
-      .catch(() => null);
-
-    if (!user) {
-      return NextResponse.json(
-        { success: false, error: 'Administrator user not found.' },
-        { status: 404 }
-      );
+    const supabase = getSupabaseServerClient();
+    if (!supabase) {
+      return NextResponse.json({ success: false, error: 'Database unavailable.' }, { status: 503 });
     }
 
-    // Verify current password
-    const isCurrentValid = await verifyPassword(trimmedCurrent, user.passwordHash, user.salt);
-    if (!isCurrentValid) {
-      return NextResponse.json(
-        { success: false, error: 'Current password verification failed.' },
-        { status: 401 }
-      );
-    }
-
-    // Hash new password securely with new salt
     const { hash: newHash, salt: newSalt } = await hashPassword(trimmedNew);
-
-    // Update DB
-    await db.dev_core_users.update(user.id, {
-      passwordHash: newHash,
-      salt: newSalt,
-      mustChangePassword: false,
+    const { data: rpcData, error: rpcErr } = await (supabase as any).rpc('rpc_devcore_change_password', {
+      p_username: trimmedUser,
+      p_current_password: trimmedCurrent,
+      p_new_password_hash: newHash,
+      p_new_salt: newSalt,
     });
 
-    // Mirror update to accounts table if present
-    const acc = await db.accounts.where('username').equals(trimmedUser).first().catch(() => null);
-    if (acc) {
-      await db.accounts.update(acc.id, {
-        passwordHash: newHash,
-        pin: trimmedNew,
-      }).catch(() => {});
+    if (rpcErr) {
+      return NextResponse.json({ success: false, error: rpcErr.message }, { status: 500 });
     }
 
-    // Audit Log
-    await db.dev_core_audit_logs.add({
-      id: `audit-${Date.now()}`,
-      actor: user.username,
-      actorRole: user.role,
-      action: 'PASSWORD_CHANGED',
-      targetEntity: 'USER',
-      targetId: user.id,
-      details: `Password securely updated with fresh SHA-256 hash. First-login password requirement cleared.`,
-      ipAddress: request.headers.get('x-forwarded-for') || '127.0.0.1',
-      severity: 'INFO',
-      timestamp: new Date().toISOString(),
-    }).catch(() => {});
+    const result = (rpcData || {}) as { success?: boolean; status?: number; error?: string };
+    if (!result.success) {
+      return NextResponse.json(
+        { success: false, error: result.error || 'Failed to change password.' },
+        { status: result.status || 400 }
+      );
+    }
 
     return NextResponse.json({
       success: true,
@@ -87,9 +62,6 @@ export async function POST(request: NextRequest) {
     });
   } catch (err: unknown) {
     const errorMsg = err instanceof Error ? err.message : 'Failed to change password';
-    return NextResponse.json(
-      { success: false, error: errorMsg },
-      { status: 500 }
-    );
+    return NextResponse.json({ success: false, error: errorMsg }, { status: 500 });
   }
 }

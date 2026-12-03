@@ -29,16 +29,10 @@ export default function RegisterBrandPage() {
   const [submittedRef, setSubmittedRef] = useState<string | null>(null);
 
   const categories: BusinessCategory[] = [
-    'Grocery',
-    'Supermarket',
-    'Fashion',
-    'Electronics',
-    'Pharmacy',
-    'Bakery',
-    'Restaurant',
     'Cafe',
-    'General Retail',
-    'Specialty Gift',
+    'Restaurant',
+    'Supermarket',
+    'Hypermarket',
   ];
 
   const handleSubmit = async (e: React.FormEvent) => {

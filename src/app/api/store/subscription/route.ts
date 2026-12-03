@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getSupabaseServerClient } from '@/lib/supabase/server';
 import { normalizePlanId, DEFAULT_PLAN_LIMITS, PLAN_PRICING, getPlanDisplayName } from '@/lib/planAccess';
 import { resolveStoreBusiness } from '@/lib/supabase/storeResolver';
+import { readStoreSessionFromRequest } from '@/lib/auth/serverSession';
 
 /**
  * GET: Retrieve store subscription details and history
@@ -20,6 +21,17 @@ export async function GET(request: NextRequest) {
     const business = await resolveStoreBusiness(supabase, storeId, storeSlugParam);
 
     if (!business) {
+      const localSess = readStoreSessionFromRequest(request);
+      if (localSess && !localSess.sessionToken && localSess.storeSlug.toLowerCase() === storeId.trim().toLowerCase()) {
+        const planId = normalizePlanId(localSess.planId);
+        return NextResponse.json({
+          success: true,
+          isLocalOnly: true,
+          store: { id: localSess.accountId, slug: localSess.storeSlug, name: localSess.storeName, currency: localSess.currency || '₹' },
+          subscription: { plan_id: planId, plan_name: getPlanDisplayName(planId), status: 'ACTIVE' },
+          events: [],
+        });
+      }
       return NextResponse.json({ success: false, error: `Store "${storeId}" not found` }, { status: 404 });
     }
 

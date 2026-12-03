@@ -1,0 +1,260 @@
+'use client';
+
+import React, { useCallback, useEffect, useState } from 'react';
+import { PosSidebar } from '@/components/layout/PosSidebar';
+import { PosHeader } from '@/components/layout/PosHeader';
+import { useRoleAccess } from '@/hooks/useRoleAccess';
+import { usePlanAccess } from '@/hooks/usePlanAccess';
+import { usePosStore } from '@/store/usePosStore';
+import { LockedFeatureScreen } from '@/components/pricing/LockedFeatureScreen';
+import { CustomerOrderRecord } from '@/types/storefront';
+import {
+  BellRing,
+  RefreshCw,
+  CheckCircle2,
+  AlertCircle,
+  Loader2,
+  UtensilsCrossed,
+  ShoppingBag,
+  Radio,
+} from 'lucide-react';
+
+export default function PosOrderAlarmPage() {
+  const { activeBrandId } = usePosStore();
+  const { canUseOrderAlarm } = useRoleAccess();
+  const { checkFeature, isLoading: planLoading } = usePlanAccess(activeBrandId);
+
+  const [orders, setOrders] = useState<CustomerOrderRecord[]>([]);
+  const [customMessages, setCustomMessages] = useState<Record<string, string>>({});
+  const [loading, setLoading] = useState(true);
+  const [ringingId, setRingingId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+
+  const featureCheck = checkFeature('order_alarm');
+
+  const loadAlarmOrders = useCallback(async () => {
+    try {
+      const res = await fetch('/api/pos/orders?view=ALARM', { cache: 'no-store' });
+      const data = await res.json();
+      if (!res.ok || !data?.success) {
+        setError(data?.error || 'Could not load Enterprise alarm queue');
+      } else {
+        setOrders(data.orders || []);
+        setError(null);
+      }
+    } catch (err: any) {
+      setError(err?.message || 'Network error');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!planLoading && featureCheck.allowed) {
+      loadAlarmOrders();
+      const interval = setInterval(loadAlarmOrders, 6000);
+      return () => clearInterval(interval);
+    }
+    setLoading(false);
+  }, [planLoading, featureCheck.allowed, loadAlarmOrders]);
+
+  const handleRingAlarm = async (order: CustomerOrderRecord) => {
+    setRingingId(order.id);
+    setError(null);
+    try {
+      const msg = customMessages[order.id]?.trim() || 'Your order is ready!';
+      const res = await fetch(`/api/pos/orders/${order.id}/alarm`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: msg }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data?.success) {
+        setError(data?.error || 'Failed to ring order alarm');
+      } else {
+        setToast(
+          `Alarm sent for ${order.orderNumber} via ${data.alarm?.deliveryChannel || 'Realtime Alert'}! Order remains active until explicitly completed.`
+        );
+        setTimeout(() => setToast(null), 5000);
+        await loadAlarmOrders();
+      }
+    } catch (err: any) {
+      setError(err?.message || 'Failed to send alarm');
+    } finally {
+      setRingingId(null);
+    }
+  };
+
+  if (!planLoading && !featureCheck.allowed) {
+    return (
+      <div className="flex h-screen bg-[#f4f7f8]">
+        <PosSidebar />
+        <div className="flex-1 flex flex-col">
+          <PosHeader />
+          <div className="flex-1 overflow-y-auto p-6">
+            <LockedFeatureScreen
+              featureName="Enterprise Order Alarm"
+              featureDescription="Notify waiting customers instantaneously with sound, push, and live alert banners when their order is ready."
+              requiredPlan="Enterprise"
+              currentPlan="Starter / Professional"
+              storeSlug={activeBrandId}
+              featureBenefits={[
+                'Instant Ring Alarm from POS Queue',
+                'Live Web Push + Browser Audio Chime + Screen Banner',
+                'Delivery & Customer Acknowledgment Tracking',
+              ]}
+            />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!canUseOrderAlarm) {
+    return (
+      <div className="flex h-screen bg-[#f4f7f8]">
+        <PosSidebar />
+        <div className="flex-1 flex flex-col">
+          <PosHeader />
+          <div className="flex-1 flex items-center justify-center p-6">
+            <div className="bg-white rounded-3xl p-8 border border-slate-200 max-w-md text-center space-y-2">
+              <AlertCircle className="w-10 h-10 text-red-500 mx-auto" />
+              <h2 className="text-lg font-black">Permission Required</h2>
+              <p className="text-xs text-slate-600">
+                You need the &quot;use_order_alarm&quot; staff permission to trigger customer alarms.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex h-screen bg-[#f4f7f8] text-slate-900 overflow-hidden">
+      <PosSidebar />
+      <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
+        <PosHeader />
+
+        <main className="flex-1 overflow-y-auto p-6 space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <div className="flex items-center gap-2 text-emerald-700 font-bold text-xs uppercase tracking-wider">
+                <BellRing className="w-4 h-4" />
+                <span>Multi-Chain Enterprise Exclusive (₹3,299/mo)</span>
+              </div>
+              <h1 className="text-2xl font-black tracking-tight mt-0.5">Enterprise Order Alarm</h1>
+              <p className="text-xs text-slate-500">
+                Notify waiting customers instantaneously when their order is ready without prematurely closing the order.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={loadAlarmOrders}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold hover:bg-slate-50"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              <span>Refresh</span>
+            </button>
+          </div>
+
+          {toast && (
+            <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+              <span>{toast}</span>
+            </div>
+          )}
+
+          {error && (
+            <div className="p-3.5 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-xs font-bold">
+              {error}
+            </div>
+          )}
+
+          {loading ? (
+            <div className="py-20 text-center text-slate-500">
+              <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2 text-emerald-600" />
+              <span className="text-xs font-semibold">Loading active orders for alarm dispatch...</span>
+            </div>
+          ) : orders.length === 0 ? (
+            <div className="bg-white rounded-3xl border border-slate-200 p-12 text-center space-y-2">
+              <BellRing className="w-10 h-10 text-slate-300 mx-auto" />
+              <h2 className="text-lg font-extrabold">No Active Orders to Alert</h2>
+              <p className="text-xs text-slate-500">
+                Pending and preparing orders will appear here with instant Ring Alarm controls.
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              {orders.map((ord) => {
+                const lastAlarm = ord.alarms?.[0];
+                return (
+                  <div
+                    key={ord.id}
+                    className="bg-white rounded-3xl border border-slate-200 p-5 flex flex-col justify-between space-y-4 shadow-xs"
+                  >
+                    <div className="space-y-2.5">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[11px] font-mono font-bold text-slate-400">
+                          {ord.orderNumber}
+                        </span>
+                        <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-sky-100 text-sky-700">
+                          {ord.orderStatus}
+                        </span>
+                      </div>
+
+                      <h3 className="text-lg font-black flex items-center gap-2">
+                        {ord.tableNumber ? (
+                          <>
+                            <UtensilsCrossed className="w-4 h-4 text-orange-500" />
+                            <span>Table {ord.tableNumber}</span>
+                          </>
+                        ) : (
+                          <>
+                            <ShoppingBag className="w-4 h-4 text-teal-600" />
+                            <span>{ord.customerName || ord.customerPhone || ord.fulfilmentMethod}</span>
+                          </>
+                        )}
+                      </h3>
+
+                      <input
+                        type="text"
+                        value={customMessages[ord.id] ?? 'Your order is ready!'}
+                        onChange={(e) =>
+                          setCustomMessages((prev) => ({ ...prev, [ord.id]: e.target.value }))
+                        }
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold outline-none focus:border-emerald-600"
+                      />
+
+                      {lastAlarm && (
+                        <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-[11px] flex items-center justify-between text-emerald-900">
+                          <span className="inline-flex items-center gap-1 font-bold">
+                            <Radio className="w-3.5 h-3.5 text-emerald-600" />
+                            {lastAlarm.deliveryStatus}
+                          </span>
+                          <span>{new Date(lastAlarm.createdAt).toLocaleTimeString()}</span>
+                        </div>
+                      )}
+                    </div>
+
+                    <button
+                      type="button"
+                      disabled={ringingId === ord.id}
+                      onClick={() => handleRingAlarm(ord)}
+                      className="w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black uppercase tracking-wider inline-flex items-center justify-center gap-2 shadow-sm disabled:opacity-50"
+                    >
+                      <BellRing className="w-4 h-4" />
+                      <span>{ringingId === ord.id ? 'Ringing...' : 'RING ALARM'}</span>
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </main>
+      </div>
+    </div>
+  );
+}

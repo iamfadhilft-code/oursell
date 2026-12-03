@@ -6,6 +6,7 @@ import { usePosStore } from '@/store/usePosStore';
 import { useRoleAccess } from '@/hooks/useRoleAccess';
 import { usePlanAccess } from '@/hooks/usePlanAccess';
 import { FeatureKey } from '@/lib/planAccess';
+import { StaffPermission } from '@/types/pos';
 import { translations } from '@/lib/i18n';
 import { PlanGateModal } from '@/components/pricing/PlanGateModal';
 import {
@@ -26,6 +27,15 @@ import {
   Barcode,
   Lock,
   Building,
+  ClipboardList,
+  CreditCard,
+  History,
+  UtensilsCrossed,
+  Palette,
+  BellRing,
+  MessageSquare,
+  Phone,
+  FolderOpen,
 } from 'lucide-react';
 
 interface NavItemConfig {
@@ -34,12 +44,14 @@ interface NavItemConfig {
   icon: any;
   adminOnly: boolean;
   featureKey?: FeatureKey;
+  requiredPermissions?: StaffPermission[];
+  hideIfPlanLocked?: boolean;
 }
 
 export function PosSidebar() {
   const pathname = usePathname();
   const { language, setLanguage, activeCashier, activeBrandId } = usePosStore();
-  const { isAdmin, isStaff } = useRoleAccess();
+  const { isAdmin, isStaff, hasPermission } = useRoleAccess();
   const { planId, planName, checkFeature, checkLanguage } = usePlanAccess(activeBrandId);
   const t = translations[language];
 
@@ -79,6 +91,20 @@ export function PosSidebar() {
 
   const navItems: NavItemConfig[] = [
     { label: t.register, href: '/pos/register', icon: ShoppingCart, adminOnly: false },
+    { label: 'Orders', href: '/pos/orders', icon: ClipboardList, adminOnly: false, requiredPermissions: ['view_orders', 'manage_orders', 'pos_billing'] },
+    { label: 'Pay Order', href: '/pos/pay-order', icon: CreditCard, adminOnly: false, requiredPermissions: ['view_pay_order', 'process_payments', 'pos_billing'] },
+    { label: 'Order History', href: '/pos/order-history', icon: History, adminOnly: false, requiredPermissions: ['view_order_history', 'view_orders'] },
+    { label: 'Tables', href: '/pos/tables', icon: UtensilsCrossed, adminOnly: false, requiredPermissions: ['manage_tables', 'generate_table_qr'] },
+    { label: 'Store Customization', href: '/pos/customization', icon: Palette, adminOnly: false, requiredPermissions: ['manage_store_customization'] },
+    {
+      label: 'Order Alarm (Enterprise)',
+      href: '/pos/order-alarm',
+      icon: BellRing,
+      adminOnly: false,
+      featureKey: 'order_alarm',
+      hideIfPlanLocked: true,
+      requiredPermissions: ['use_order_alarm'],
+    },
     { label: t.inventory, href: '/backoffice/inventory', icon: Package, adminOnly: false },
     { label: t.barcodes, href: '/backoffice/barcodes', icon: Barcode, adminOnly: false },
     {
@@ -104,10 +130,17 @@ export function PosSidebar() {
     { label: t.kioskMode, href: '/pos/kiosk', icon: MonitorPlay, adminOnly: false },
   ];
 
+  const hasNavPermission = (item: NavItemConfig): boolean => {
+    if (isAdmin) return true;
+    if (item.adminOnly) return false;
+    if (!item.requiredPermissions || item.requiredPermissions.length === 0) return true;
+    return item.requiredPermissions.some((p) => hasPermission(p));
+  };
+
   const handleNavClick = (e: React.MouseEvent, item: NavItemConfig) => {
-    if (item.adminOnly && isStaff) {
+    if (!hasNavPermission(item)) {
       e.preventDefault();
-      alert(`Access Restricted: "${item.label}" is restricted to Store Administrators.`);
+      alert(`Access Restricted: You do not have permission to open "${item.label}".`);
       return;
     }
     if (item.featureKey) {
@@ -128,9 +161,9 @@ export function PosSidebar() {
 
   return (
     <>
-      <aside className="no-print w-16 bg-white border-r border-slate-200 flex flex-col justify-between items-center py-4 z-20 shrink-0">
+      <aside className="no-print w-16 bg-white border-r border-slate-200 flex flex-col justify-between items-center py-4 z-20 shrink-0 h-screen overflow-y-auto overflow-x-hidden">
         {/* Brand Icon at Top */}
-        <div className="flex flex-col items-center gap-3">
+        <div className="flex flex-col items-center gap-2">
           <Link
             href={`/shop/${activeBrandId}`}
             className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-teal-700 to-emerald-500 flex items-center justify-center text-white font-black text-xl shadow-md hover:scale-105 transition"
@@ -158,7 +191,7 @@ export function PosSidebar() {
             {navItems.map((item) => {
               const Icon = item.icon;
               const isActive = pathname === item.href;
-              const isItemRestrictedRole = item.adminOnly && isStaff;
+              const isItemRestrictedRole = !hasNavPermission(item);
 
               let isPlanLocked = false;
               let minPlan = 'Starter';
@@ -166,6 +199,10 @@ export function PosSidebar() {
                 const check = checkFeature(item.featureKey);
                 isPlanLocked = !check.allowed;
                 minPlan = check.minPlan;
+              }
+
+              if (item.hideIfPlanLocked && isPlanLocked) {
+                return null;
               }
 
               return (
@@ -206,6 +243,43 @@ export function PosSidebar() {
                     {item.label}
                     {isPlanLocked && ` (Requires ${minPlan})`}
                     {isItemRestrictedRole && !isPlanLocked && ' — Admin Only'}
+                  </span>
+                </Link>
+              );
+            })}
+          </nav>
+
+          {/* Separate COMMUNICATION Section */}
+          <div className="w-8 border-t border-slate-200 my-1.5" />
+          <span className="text-[8px] font-black tracking-wider text-slate-400 uppercase">
+            COMM
+          </span>
+          <nav className="flex flex-col items-center gap-1" aria-label="Communication">
+            {[
+              { label: 'Chats', href: '/communication', icon: MessageSquare },
+              { label: 'Groups', href: '/communication?tab=groups', icon: Users },
+              { label: 'Calls', href: '/communication?tab=calls', icon: Phone },
+              { label: 'Shared Files', href: '/communication?tab=files', icon: FolderOpen },
+            ].map((comm) => {
+              const Icon = comm.icon;
+              const isCommActive =
+                pathname === '/communication' &&
+                (comm.href === '/communication' ||
+                  (typeof window !== 'undefined' && window.location.search.includes(comm.href.split('?')[1] || '')));
+              return (
+                <Link
+                  key={comm.href}
+                  href={comm.href}
+                  title={`COMMUNICATION — ${comm.label}`}
+                  className={`relative group p-2 rounded-2xl transition flex items-center justify-center ${
+                    isCommActive
+                      ? 'bg-teal-50 text-teal-700 shadow-sm'
+                      : 'text-slate-400 hover:text-teal-700 hover:bg-teal-50/60'
+                  }`}
+                >
+                  <Icon className="w-4 h-4 stroke-2" />
+                  <span className="absolute left-16 px-2.5 py-1 bg-slate-900 text-white text-xs font-semibold rounded-lg shadow-lg opacity-0 pointer-events-none group-hover:opacity-100 transition whitespace-nowrap z-50">
+                    {comm.label}
                   </span>
                 </Link>
               );

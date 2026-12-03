@@ -3,6 +3,7 @@ export type Language = 'en' | 'ml' | 'ar';
 export type BusinessCategory = 
   | 'Grocery'
   | 'Supermarket'
+  | 'Hypermarket'
   | 'Fashion'
   | 'Electronics'
   | 'Pharmacy'
@@ -12,6 +13,10 @@ export type BusinessCategory =
   | 'General Retail'
   | 'Specialty Gift'
   | 'Administration';
+
+export type PublicStoreCategory = 'Cafe' | 'Restaurant' | 'Supermarket' | 'Hypermarket';
+export const PUBLIC_STORE_CATEGORIES: PublicStoreCategory[] = ['Cafe', 'Restaurant', 'Supermarket', 'Hypermarket'];
+export type StoreType = 'FOOD' | 'RETAIL';
 
 export type ApplicationStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'UNDER_REVIEW' | 'SUSPENDED';
 
@@ -290,7 +295,19 @@ export type StaffPermission =
   | 'discount_approve'
   | 'staff_manage'
   | 'supplier_manage'
-  | 'settings_manage';
+  | 'settings_manage'
+  | 'view_orders'
+  | 'manage_orders'
+  | 'view_pay_order'
+  | 'process_payments'
+  | 'complete_orders'
+  | 'view_order_history'
+  | 'manage_tables'
+  | 'generate_table_qr'
+  | 'manage_store_customization'
+  | 'manage_barcode_products'
+  | 'manage_inventory'
+  | 'use_order_alarm';
 
 export interface StoreAccount {
   id: string;

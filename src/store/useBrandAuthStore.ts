@@ -16,7 +16,12 @@ interface BrandAuthState {
 
   login: (
     username: string,
-    password: string
+    password: string,
+    options?: {
+      storeSlug?: string;
+      roleIntent?: 'ADMIN' | 'STAFF';
+      rememberMe?: boolean;
+    }
   ) => Promise<{ success: boolean; redirectUrl?: string; role?: string; error?: string }>;
   logout: () => void;
   checkSession: () => Promise<void>;
@@ -35,8 +40,17 @@ export const useBrandAuthStore = create<BrandAuthState>()(
       isLoading: false,
       loginError: null,
 
-      login: async (username: string, password: string) => {
+      login: async (
+        username: string,
+        password: string,
+        options?: {
+          storeSlug?: string;
+          roleIntent?: 'ADMIN' | 'STAFF';
+          rememberMe?: boolean;
+        }
+      ) => {
         set({ isLoading: true, loginError: null });
+        try {
         const trimmedUser = username.trim().toLowerCase();
         const trimmedPass = password.trim();
 
@@ -65,7 +79,88 @@ export const useBrandAuthStore = create<BrandAuthState>()(
           }
         }
 
-        // 2. Check accounts table for Store Accounts
+        // 2. Server-side Supabase + Cookie authentication when storeSlug is provided
+        if (options?.storeSlug && typeof window !== 'undefined') {
+          try {
+            const apiRes = await fetch('/api/store/login', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                storeSlug: options.storeSlug,
+                identifier: trimmedUser,
+                secret: trimmedPass,
+                roleIntent: options.roleIntent || 'STAFF',
+                rememberMe: options.rememberMe ?? true,
+              }),
+            });
+            const apiData = await apiRes.json().catch(() => null);
+
+            if (apiRes.ok && apiData?.success && apiData?.session) {
+              const s = apiData.session;
+              const hydratedBrand: Brand = {
+                id: s.businessId || s.storeSlug,
+                brandId: s.storeSlug,
+                brandName: s.storeName,
+                ownerName: s.name,
+                username: s.username,
+                email: s.username,
+                phone: '',
+                businessCategory: 'Supermarket',
+                planTier: 'Starter',
+                outletCount: 1,
+                terminalCount: 1,
+                currency: s.currency || '₹',
+                taxRateDefault: 5,
+                passwordHash: '',
+                status: 'ACTIVE',
+                createdAt: s.authenticatedAt || new Date().toISOString(),
+              };
+              const hydratedAcc: StoreAccount = {
+                id: s.accountId,
+                storeId: s.storeSlug,
+                username: s.username,
+                name: s.name,
+                passwordHash: '',
+                role: s.role,
+                permissions: s.permissions || ['pos_billing'],
+                isActive: true,
+                createdAt: s.authenticatedAt || new Date().toISOString(),
+              };
+
+              usePosStore.getState().setActiveBrand(s.storeSlug, s.storeName);
+              usePosStore.getState().setCashier({
+                id: s.accountId,
+                name: s.name,
+                role: s.role === 'STORE_ADMIN' || s.role === 'SUPER_ADMIN' ? 'ADMIN' : 'STAFF',
+              });
+
+              set({
+                isAuthenticated: true,
+                currentAccount: hydratedAcc,
+                currentBrand: hydratedBrand,
+                currentRole: s.role,
+                permissions: s.permissions || ['pos_billing'],
+                isLoading: false,
+                loginError: null,
+              });
+
+              return {
+                success: true,
+                redirectUrl: apiData.redirectUrl || (s.role === 'STORE_ADMIN' ? `/shop/${s.storeSlug}/admin` : '/pos/register'),
+                role: s.role,
+              };
+            }
+
+            if (apiRes.status === 401 && apiData?.error && !String(apiData.error).includes('not found')) {
+              set({ isLoading: false, loginError: apiData.error });
+              return { success: false, error: apiData.error };
+            }
+          } catch {
+            // Fall through to local offline Dexie store authentication
+          }
+        }
+
+        // 3. Fallback: Check local Dexie accounts table (offline POS mode)
         const account = await db.accounts
           .where('username')
           .equalsIgnoreCase(trimmedUser)
@@ -117,6 +212,28 @@ export const useBrandAuthStore = create<BrandAuthState>()(
             account.role === 'STORE_ADMIN'
               ? `/shop/${storeSlug}/admin`
               : `/pos/register`;
+
+          if (typeof window !== 'undefined') {
+            await fetch('/api/store/login', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                storeSlug,
+                rememberMe: options?.rememberMe ?? true,
+                localFallback: true,
+                localSession: {
+                  storeSlug,
+                  storeName: store?.brandName || 'Oursell Demo Store',
+                  accountId: account.id,
+                  name: account.name,
+                  username: account.username,
+                  role: account.role,
+                  permissions: account.permissions || [],
+                  currency: store?.currency || '₹',
+                },
+              }),
+            }).catch(() => {});
+          }
 
           return { success: true, redirectUrl, role: account.role };
         }
@@ -182,10 +299,41 @@ export const useBrandAuthStore = create<BrandAuthState>()(
         });
 
         const redirectUrl = `/shop/${brand.brandId}/admin`;
+        if (typeof window !== 'undefined') {
+          await fetch('/api/store/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              storeSlug: brand.brandId,
+              rememberMe: options?.rememberMe ?? true,
+              localFallback: true,
+              localSession: {
+                storeSlug: brand.brandId,
+                storeName: brand.brandName,
+                accountId: `owner-${brand.id}`,
+                name: brand.ownerName,
+                username: brand.username,
+                role: 'STORE_ADMIN',
+                permissions: ['all'],
+                currency: brand.currency || '₹',
+              },
+            }),
+          }).catch(() => {});
+        }
         return { success: true, redirectUrl, role: 'STORE_ADMIN' };
+        } catch (err: unknown) {
+          const msg = err instanceof Error ? err.message : 'Authentication failed. Please try again.';
+          set({ isLoading: false, loginError: msg });
+          return { success: false, error: msg };
+        } finally {
+          set({ isLoading: false });
+        }
       },
 
       logout: () => {
+        if (typeof window !== 'undefined') {
+          fetch('/api/store/logout', { method: 'POST' }).catch(() => {});
+        }
         set({
           isAuthenticated: false,
           currentBrand: null,
@@ -201,6 +349,64 @@ export const useBrandAuthStore = create<BrandAuthState>()(
       },
 
       checkSession: async () => {
+        if (typeof window !== 'undefined') {
+          try {
+            const res = await fetch('/api/store/session', { cache: 'no-store' });
+            if (res.ok) {
+              const data = await res.json();
+              if (data?.authenticated && data?.session) {
+                const s = data.session;
+                usePosStore.getState().setActiveBrand(s.storeSlug, s.storeName);
+                usePosStore.getState().setCashier({
+                  id: s.accountId,
+                  name: s.name,
+                  role: s.role === 'STORE_ADMIN' || s.role === 'SUPER_ADMIN' ? 'ADMIN' : 'STAFF',
+                });
+                set((prev) => ({
+                  isAuthenticated: true,
+                  currentRole: s.role,
+                  permissions: s.permissions || prev.permissions,
+                  currentBrand: prev.currentBrand?.brandId === s.storeSlug
+                    ? prev.currentBrand
+                    : {
+                        id: s.businessId || s.storeSlug,
+                        brandId: s.storeSlug,
+                        brandName: s.storeName,
+                        ownerName: s.name,
+                        username: s.username,
+                        email: s.username,
+                        phone: '',
+                        businessCategory: 'Supermarket',
+                        planTier: 'Starter',
+                        outletCount: 1,
+                        terminalCount: 1,
+                        currency: s.currency || '₹',
+                        taxRateDefault: 5,
+                        passwordHash: '',
+                        status: 'ACTIVE',
+                        createdAt: s.authenticatedAt || new Date().toISOString(),
+                      },
+                  currentAccount: (prev.currentAccount?.id === s.accountId
+                    ? { ...prev.currentAccount, role: s.role, permissions: s.permissions || [] }
+                    : {
+                        id: s.accountId,
+                        storeId: s.storeSlug,
+                        username: s.username,
+                        name: s.name,
+                        passwordHash: '',
+                        role: s.role,
+                        permissions: s.permissions || [],
+                        isActive: true,
+                        createdAt: s.authenticatedAt || new Date().toISOString(),
+                      }) as StoreAccount,
+                }));
+                return;
+              }
+            }
+          } catch {
+            // Fall back to persisted client state if offline
+          }
+        }
         const state = get();
         if (state.isAuthenticated && state.currentBrand && state.currentAccount) {
           usePosStore.getState().setActiveBrand(state.currentBrand.brandId, state.currentBrand.brandName);

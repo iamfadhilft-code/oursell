@@ -1,0 +1,50 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { getSupabaseServerClient } from '@/lib/supabase/server';
+
+export async function GET(request: NextRequest) {
+  try {
+    const { searchParams } = new URL(request.url);
+    const q = searchParams.get('q') || '';
+    const category = searchParams.get('category') || 'ALL';
+
+    const supabase = getSupabaseServerClient();
+    if (!supabase) {
+      return NextResponse.json(
+        { success: false, stores: [], error: 'Database unavailable' },
+        { status: 503 }
+      );
+    }
+
+    const { data, error } = await (supabase as any).rpc('rpc_list_public_stores', {
+      p_query: q,
+      p_category: category,
+    });
+
+    if (error) {
+      return NextResponse.json(
+        { success: false, stores: [], error: error.message },
+        { status: 500 }
+      );
+    }
+
+    const stores = (Array.isArray(data) ? data : []).map((row: any) => ({
+      id: row.id,
+      slug: row.slug,
+      name: row.name,
+      logoUrl: row.logo_url || '',
+      coverImageUrl: row.cover_image_url || '',
+      category: row.business_category || 'Supermarket',
+      storeType: row.store_type === 'FOOD' ? 'FOOD' : 'RETAIL',
+      shortDescription: row.short_description || '',
+      currency: row.currency || 'â‚¹',
+      publicQrToken: row.public_qr_token || '',
+    }));
+
+    return NextResponse.json({ success: true, stores });
+  } catch (err: any) {
+    return NextResponse.json(
+      { success: false, stores: [], error: err?.message || 'Failed to load public stores' },
+      { status: 500 }
+    );
+  }
+}

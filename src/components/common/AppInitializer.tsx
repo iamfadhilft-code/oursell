@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { useInitializeDb } from '@/hooks/useInitializeDb';
 import { useBrandAuthStore } from '@/store/useBrandAuthStore';
 import { usePosStore } from '@/store/usePosStore';
+import { GlobalConnectProvider } from '@/components/connect/GlobalConnectProvider';
 
 export function AppInitializer({ children }: { children: React.ReactNode }) {
   const { isReady, error } = useInitializeDb();
@@ -63,5 +64,5 @@ export function AppInitializer({ children }: { children: React.ReactNode }) {
     console.warn('Database note:', error);
   }
 
-  return <>{children}</>;
+  return <GlobalConnectProvider>{children}</GlobalConnectProvider>;
 }

@@ -1,38 +1,25 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { db } from '@/db/posDb';
+import { DEVCORE_SESSION_COOKIE, requireDevCoreSession } from '@/lib/auth/serverSession';
 
 export async function GET(request: NextRequest) {
-  try {
-    const sessionCookie = request.cookies.get('devcore_session')?.value;
-    if (!sessionCookie) {
-      return NextResponse.json({ authenticated: false }, { status: 401 });
-    }
-
-    const parsed = JSON.parse(sessionCookie);
-    const user = await db.dev_core_users
-      .where('username')
-      .equalsIgnoreCase(parsed.username)
-      .first()
-      .catch(() => null);
-
-    if (!user || !user.isActive) {
-      return NextResponse.json({ authenticated: false }, { status: 401 });
-    }
-
-    return NextResponse.json({
-      authenticated: true,
-      user: {
-        id: user.id,
-        name: user.name,
-        username: user.username,
-        email: user.email,
-        role: user.role,
-        permissions: user.permissions,
-        mustChangePassword: Boolean(user.mustChangePassword),
-        isPermanent: Boolean(user.isPermanent),
-      },
-    });
-  } catch {
-    return NextResponse.json({ authenticated: false }, { status: 401 });
+  const guard = await requireDevCoreSession(request);
+  if (!guard.authorized || !guard.user) {
+    const res = NextResponse.json({ authenticated: false }, { status: 401 });
+    res.cookies.delete(DEVCORE_SESSION_COOKIE);
+    return res;
   }
+
+  return NextResponse.json({
+    authenticated: true,
+    user: {
+      id: guard.user.id,
+      name: guard.user.name,
+      username: guard.user.username,
+      email: guard.user.email,
+      role: guard.user.role,
+      permissions: guard.user.permissions,
+      mustChangePassword: false,
+      isPermanent: guard.user.isPermanent,
+    },
+  });
 }

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSupabaseServerClient } from '@/lib/supabase/server';
 import { resolveStoreBusinessAndSubscription } from '@/lib/supabase/storeResolver';
+import { readStoreSessionFromRequest } from '@/lib/auth/serverSession';
 
 /**
  * GET: Retrieve store staff with current usage vs subscription limit.
@@ -23,6 +24,16 @@ export async function GET(request: NextRequest) {
       fallbackSlug: storeSlugParam,
     });
     if (!subInfo) {
+      const localSess = readStoreSessionFromRequest(request);
+      if (localSess && !localSess.sessionToken && localSess.storeSlug.toLowerCase() === storeId.trim().toLowerCase()) {
+        return NextResponse.json({
+          success: true,
+          isLocalOnly: true,
+          planTier: localSess.planId || 'Starter',
+          staffLimit: 3,
+          staff: [],
+        });
+      }
       return NextResponse.json({ success: false, error: `Store "${storeId}" not found` }, { status: 404 });
     }
 
@@ -95,6 +106,16 @@ export async function POST(request: NextRequest) {
       fallbackName: businessName,
     });
     if (!subInfo) {
+      const localSess = readStoreSessionFromRequest(request);
+      if (localSess && !localSess.sessionToken && localSess.storeSlug.toLowerCase() === storeId.trim().toLowerCase()) {
+        return NextResponse.json({
+          success: true,
+          isLocalOnly: true,
+          planTier: localSess.planId || 'Starter',
+          staffLimit: 3,
+          staff: [],
+        });
+      }
       return NextResponse.json({ success: false, error: `Store "${storeId}" not found` }, { status: 404 });
     }
 
@@ -217,6 +238,16 @@ export async function PUT(request: NextRequest) {
       fallbackSlug: storeSlug,
     });
     if (!subInfo) {
+      const localSess = readStoreSessionFromRequest(request);
+      if (localSess && !localSess.sessionToken && localSess.storeSlug.toLowerCase() === storeId.trim().toLowerCase()) {
+        return NextResponse.json({
+          success: true,
+          isLocalOnly: true,
+          planTier: localSess.planId || 'Starter',
+          staffLimit: 3,
+          staff: [],
+        });
+      }
       return NextResponse.json({ success: false, error: `Store "${storeId}" not found` }, { status: 404 });
     }
 

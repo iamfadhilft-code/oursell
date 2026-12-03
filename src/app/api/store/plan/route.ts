@@ -9,6 +9,7 @@ import {
   FeatureKey,
 } from '@/lib/planAccess';
 import { isUuid } from '@/lib/supabase/storeResolver';
+import { readStoreSessionFromRequest } from '@/lib/auth/serverSession';
 
 export async function GET(request: NextRequest) {
   try {
@@ -55,6 +56,21 @@ export async function GET(request: NextRequest) {
     }
 
     if (!business) {
+      const localSess = readStoreSessionFromRequest(request);
+      if (localSess && !localSess.sessionToken && localSess.storeSlug.toLowerCase() === clean.toLowerCase()) {
+        const planId = normalizePlanId(localSess.planId);
+        return NextResponse.json({
+          success: true,
+          isLocalOnly: true,
+          store: { id: localSess.accountId, slug: localSess.storeSlug, name: localSess.storeName, currency: localSess.currency || '₹' },
+          plan: {
+            id: planId,
+            tier: getPlanDisplayName(planId),
+            status: 'ACTIVE',
+            limits: DEFAULT_PLAN_LIMITS[planId],
+          },
+        });
+      }
       return NextResponse.json({ success: false, error: `Store "${storeId}" not found` }, { status: 404 });
     }
 

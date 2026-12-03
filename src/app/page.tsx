@@ -35,6 +35,7 @@ import {
   ChevronDown,
   Building2,
   Sparkles,
+  Store,
 } from 'lucide-react';
 
 const DEFAULT_PRICING_PLANS: PricingPlan[] = [
@@ -221,6 +222,9 @@ export default function HomePage() {
         <header className="bg-[#070908]/90 backdrop-blur-md border border-[#1f2824] shadow-[0_10px_35px_rgba(0,0,0,0.7)] rounded-full px-4 sm:px-6 py-2 sm:py-2.5 flex items-center justify-between gap-3">
           {/* Nav Links */}
           <nav className="flex items-center gap-5 sm:gap-7 text-xs font-bold tracking-wider overflow-x-auto py-1">
+            <Link href="/downloads" className="text-emerald-400 hover:text-white transition uppercase whitespace-nowrap font-black">
+              DOWNLOADS
+            </Link>
             <a href="#features" className="text-neutral-300 hover:text-white transition uppercase whitespace-nowrap">
               FEATURES
             </a>
@@ -334,6 +338,13 @@ export default function HomePage() {
             <Search className="w-4 h-4 text-[#00c957]" />
             <span>Connect to Your Store</span>
           </button>
+          <Link
+            href="/stores"
+            className="px-6 py-3.5 rounded-full bg-[#080B0B] hover:bg-[#111717] text-amber-300 hover:text-amber-200 border border-[#252F2D] hover:border-amber-300/40 transition flex items-center gap-2 cursor-pointer"
+          >
+            <Store className="w-4 h-4 text-amber-300" />
+            <span>Store</span>
+          </Link>
         </div>
 
         {/* Hero KPI Stats Bar */}

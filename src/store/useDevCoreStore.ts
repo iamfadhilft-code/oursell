@@ -151,6 +151,74 @@ interface DevCoreState {
   recordAuditLog: (action: string, targetEntity: string, targetId: string, details: string, severity?: 'INFO' | 'WARNING' | 'CRITICAL') => Promise<void>;
 }
 
+function normalizeStoreCategory(category?: string): 'Cafe' | 'Restaurant' | 'Supermarket' | 'Hypermarket' {
+  const lower = String(category || '').trim().toLowerCase();
+  if (lower === 'cafe' || lower === 'bakery') return 'Cafe';
+  if (lower === 'restaurant') return 'Restaurant';
+  if (lower === 'hypermarket') return 'Hypermarket';
+  return 'Supermarket';
+}
+
+async function provisionStoreInCloud(params: {
+  name: string;
+  slug: string;
+  category?: string;
+  adminEmail: string;
+  adminPassword: string;
+  adminName: string;
+  planId?: string;
+  shortDescription?: string;
+  phone?: string;
+  currency?: string;
+  legalName?: string;
+  gstin?: string;
+  address?: string;
+  outletCount?: number;
+  terminalCount?: number;
+  taxRateDefault?: number;
+}): Promise<string | null> {
+  try {
+    const res = await fetch('/api/stores/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: params.name,
+        slug: params.slug.toLowerCase(),
+        category: normalizeStoreCategory(params.category),
+        adminEmail: params.adminEmail,
+        adminPassword: params.adminPassword,
+        adminName: params.adminName,
+        planId: params.planId || 'starter',
+        shortDescription: params.shortDescription || `${normalizeStoreCategory(params.category)} Store`,
+        phone: params.phone || null,
+        currency: params.currency || '₹',
+      }),
+    });
+    const data = await res.json().catch(() => null);
+    const bizId: string | null = data?.business?.id || null;
+    if (res.ok && data?.success && bizId) {
+      const supabase = getSupabaseBrowserClient();
+      if (supabase) {
+        await supabase
+          .from('businesses')
+          .update({
+            legal_name: params.legalName || params.name,
+            gstin: params.gstin || null,
+            address: params.address || null,
+            outlet_count: params.outletCount || 1,
+            terminal_count: params.terminalCount || 2,
+            tax_rate_default: params.taxRateDefault ?? 5.0,
+          })
+          .eq('id', bizId);
+      }
+      return bizId;
+    }
+  } catch (err) {
+    console.warn('Could not auto-provision store in cloud:', err);
+  }
+  return null;
+}
+
 export const useDevCoreStore = create<DevCoreState>((set, get) => ({
   currentUser: null,
   isAuthenticated: false,
@@ -223,19 +291,26 @@ export const useDevCoreStore = create<DevCoreState>((set, get) => ({
         body: JSON.stringify({ username: trimmedUser, password: trimmedPass }),
       });
 
-      if (res.ok) {
-        const data = await res.json();
-        if (data.success && data.user) {
-          set({
-            currentUser: { ...data.user, mustChangePassword: false },
-            isAuthenticated: true,
-            mustChangePassword: false,
-            isFirstLoginModalOpen: false,
-            isLoading: false,
-          });
-          await get().loadAllData();
-          return { success: true, mustChangePassword: false };
-        }
+      const data = await res.json().catch(() => ({}));
+
+      if (res.ok && data.success && data.user) {
+        set({
+          currentUser: { ...data.user, mustChangePassword: false },
+          isAuthenticated: true,
+          mustChangePassword: false,
+          isFirstLoginModalOpen: false,
+          isLoading: false,
+        });
+        void get().loadAllData();
+        return { success: true, mustChangePassword: false };
+      }
+
+      if (res.status === 400 || res.status === 401 || res.status === 403) {
+        set({ isLoading: false });
+        return {
+          success: false,
+          error: data.error || 'Access Denied: Invalid administrator credentials.',
+        };
       }
     } catch {
       console.warn('API login error, trying local secure verification fallback...');
@@ -676,7 +751,47 @@ export const useDevCoreStore = create<DevCoreState>((set, get) => ({
     if (!brand) return false;
 
     const newStatus = brand.status === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE';
+    const isActive = newStatus === 'ACTIVE';
     await db.brands.update(brand.id, { status: newStatus });
+
+    // Sync status to Supabase and auto-build store when activated
+    try {
+      const supabase = getSupabaseBrowserClient();
+      if (supabase) {
+        const slugCandidates = [brand.brandId.toLowerCase(), (brand.username || '').toLowerCase()].filter(Boolean);
+        const { data: biz } = await supabase
+          .from('businesses')
+          .select('id, slug')
+          .in('slug', slugCandidates)
+          .limit(1)
+          .maybeSingle();
+
+        if (biz?.id) {
+          await fetch('/api/devcore/data', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              action: 'toggle_store_status',
+              payload: { businessId: biz.id, status: newStatus },
+            }),
+          }).catch(async () => {
+            await supabase
+              .from('businesses')
+              .update({
+                is_active: isActive,
+                registration_status: newStatus,
+                ...(isActive ? { is_public: true } : {}),
+              })
+              .eq('id', biz.id);
+            if (isActive) {
+              await (supabase as any).rpc('rpc_ensure_store_built', { p_business_id: biz.id }).catch(() => null);
+            }
+          });
+        }
+      }
+    } catch (cloudErr) {
+      console.warn('Could not sync store status to Supabase:', cloudErr);
+    }
 
     await get().recordAuditLog(
       newStatus === 'SUSPENDED' ? 'ACCOUNT_SUSPENDED' : 'ACCOUNT_REACTIVATED',
@@ -687,7 +802,9 @@ export const useDevCoreStore = create<DevCoreState>((set, get) => ({
     );
 
     get().setActionNotice({
-      message: `Store ${brand.brandName} is now ${newStatus}.`,
+      message: isActive
+        ? `Store ${brand.brandName} is now ACTIVE and auto-built at /store/${brand.brandId.toLowerCase()}.`
+        : `Store ${brand.brandName} is now ${newStatus}.`,
       type: 'success',
     });
 
@@ -745,50 +862,35 @@ export const useDevCoreStore = create<DevCoreState>((set, get) => ({
       reviewedBy: get().currentUser?.name || 'Dev Core Admin',
     });
 
-    // Mirror newly approved business to Supabase Cloud if online
+    // Auto-build & mirror newly approved store to Supabase Cloud
     try {
+      const assignedBizId = await provisionStoreInCloud({
+        name: app.brandName,
+        slug: newBrandId.toLowerCase(),
+        category: app.businessCategory,
+        adminEmail: app.email,
+        adminPassword: app.passwordHash || 'Oursell@2026',
+        adminName: app.ownerName,
+        planId: 'starter',
+        shortDescription: app.businessAddress || `${app.businessCategory || 'Retail'} Store`,
+        phone: app.phone || undefined,
+        currency: '₹',
+        legalName: app.legalName || app.brandName,
+        gstin: app.gstin,
+        address: app.businessAddress,
+        outletCount: app.outletCount || 1,
+        terminalCount: app.terminalCount || 2,
+      });
+
       const supabase = getSupabaseBrowserClient();
       if (supabase) {
-        const { data: bData } = await supabase
-          .from('businesses')
-          .insert({
-            slug: newBrandId.toLowerCase(),
-            name: app.brandName,
-            business_category: app.businessCategory,
-            owner_name: app.ownerName,
-            contact_email: app.email,
-            contact_phone: app.phone || null,
-            currency: '₹',
-            tax_rate_default: 5.0,
-            outlet_count: app.outletCount || 1,
-            terminal_count: app.terminalCount || 1,
-            is_active: true,
-            registration_status: 'ACTIVE',
-          })
-          .select('id')
-          .maybeSingle();
-
-        if (bData) {
-          await supabase.from('subscriptions').insert({
-            business_id: bData.id,
-            plan_tier: 'Starter',
-            plan_id: 'starter',
-            status: 'ACTIVE',
-            billing_cycle: 'MONTHLY',
-            monthly_price: 0,
-            staff_limit: 3,
-            outlet_limit: app.outletCount || 1,
-            terminal_limit: app.terminalCount || 2,
-            product_limit: 1000,
-          });
-        }
-
         await supabase
           .from('brand_applications')
           .update({
             status: 'APPROVED',
             reviewed_at: new Date().toISOString(),
             reviewed_by: get().currentUser?.name || 'Dev Core Admin',
+            ...(assignedBizId ? { assigned_business_id: assignedBizId } : {}),
           })
           .eq('requested_username', app.requestedUsername.toLowerCase());
       }
@@ -841,7 +943,7 @@ export const useDevCoreStore = create<DevCoreState>((set, get) => ({
         id: `rep-${Date.now()}`,
         sender: get().currentUser?.name || 'Dev Core Administration',
         senderRole: 'Super Admin',
-        message: `🎉 Shop registration has been APPROVED & ACTIVATED! Assigned Store ID: ${newBrandId}. Store admin login username: "${app.requestedUsername}". Store workspace is now live at /shop/${newBrandId}.`,
+        message: `🎉 Shop registration has been APPROVED & ACTIVATED! Assigned Store ID: ${newBrandId}. Store admin login username: "${app.requestedUsername}". Public store auto-built at /store/${newBrandId.toLowerCase()} and workspace live at /shop/${newBrandId}.`,
         createdAt: new Date().toISOString(),
       };
       await db.support_inbox.update(relatedTicket.id, {
@@ -859,7 +961,7 @@ export const useDevCoreStore = create<DevCoreState>((set, get) => ({
     );
 
     get().setActionNotice({
-      message: `Shop "${app.brandName}" is now ACTIVE! Assigned Store ID: ${newBrandId}.`,
+      message: `Shop "${app.brandName}" is now ACTIVE & store auto-built! Store ID: ${newBrandId} (/store/${newBrandId.toLowerCase()})`,
       type: 'success',
     });
 
@@ -1171,44 +1273,29 @@ export const useDevCoreStore = create<DevCoreState>((set, get) => ({
       updatedAt: nowIso,
     });
 
-    // 7. Mirror to Supabase Cloud if online
+    // 7. Auto-build & mirror to Supabase Cloud if online
     try {
+      const assignedBizId = await provisionStoreInCloud({
+        name: brandName,
+        slug: newBrandId.toLowerCase(),
+        category: input.businessCategory,
+        adminEmail: input.email.trim().toLowerCase(),
+        adminPassword: pass,
+        adminName: input.ownerName.trim(),
+        planId: subscriptionPlan.toLowerCase(),
+        shortDescription: input.businessAddress?.trim() || `${input.businessCategory} Store`,
+        phone: input.phone?.trim() || undefined,
+        currency,
+        legalName: input.legalName?.trim() || brandName,
+        gstin: input.gstin?.trim() || undefined,
+        address: input.businessAddress?.trim() || undefined,
+        outletCount,
+        terminalCount,
+        taxRateDefault: taxRate,
+      });
+
       const supabase = getSupabaseBrowserClient();
       if (supabase) {
-        const { data: bData } = await supabase
-          .from('businesses')
-          .insert({
-            slug: newBrandId.toLowerCase(),
-            name: brandName,
-            business_category: input.businessCategory,
-            owner_name: input.ownerName.trim(),
-            contact_email: input.email.trim().toLowerCase(),
-            contact_phone: input.phone?.trim() || null,
-            currency,
-            tax_rate_default: taxRate,
-            outlet_count: outletCount,
-            terminal_count: terminalCount,
-            is_active: true,
-            registration_status: 'ACTIVE',
-          })
-          .select('id')
-          .maybeSingle();
-
-        if (bData) {
-          await supabase.from('subscriptions').insert({
-            business_id: bData.id,
-            plan_tier: plan,
-            plan_id: plan.toLowerCase(),
-            status: 'ACTIVE',
-            billing_cycle: 'MONTHLY',
-            monthly_price: planPrice,
-            staff_limit: plan === 'Enterprise' ? 15 : plan === 'Professional' ? 6 : 3,
-            outlet_limit: outletCount,
-            terminal_limit: terminalCount,
-            product_limit: plan === 'Enterprise' ? null : 1000,
-          });
-        }
-
         await supabase.from('brand_applications').insert({
           brand_name: brandName,
           requested_username: username,
@@ -1219,6 +1306,7 @@ export const useDevCoreStore = create<DevCoreState>((set, get) => ({
           status: 'APPROVED',
           reviewed_at: nowIso,
           reviewed_by: get().currentUser?.name || 'Dev Core Super Admin',
+          ...(assignedBizId ? { assigned_business_id: assignedBizId } : {}),
         });
       }
     } catch (cloudErr) {

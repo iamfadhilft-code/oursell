@@ -32,7 +32,14 @@ import {
 export default function InventoryPage() {
   const { activeBrandId, currency, language } = usePosStore();
   const { planName, limits } = usePlanAccess(activeBrandId);
-  const { isAdmin, isStaff } = useRoleAccess();
+  const {
+    isAdmin,
+    isStaff,
+    canAddProduct,
+    canEditProduct,
+    canDeleteProduct,
+    canAdjustStock,
+  } = useRoleAccess();
   const t = translations[language];
 
   const [products, setProducts] = useState<Product[]>([]);
@@ -64,7 +71,39 @@ export default function InventoryPage() {
   const [adjustReason, setAdjustReason] = useState<'RESTOCK' | 'DAMAGE' | 'EXPIRY'>('RESTOCK');
 
   const loadProducts = async () => {
-    const list = await db.products.toArray();
+    let list = await db.products.toArray();
+    try {
+      const res = await fetch('/api/pos/products', { cache: 'no-store' });
+      if (res.ok) {
+        const data = await res.json();
+        if (data?.success && Array.isArray(data.products)) {
+          const remote: Product[] = data.products.map((p: any) => ({
+            id: p.id,
+            brandId: p.brandId || activeBrandId,
+            barcode: p.barcode,
+            sku: p.sku || '',
+            title: p.title,
+            brand: p.brand || '',
+            category: p.category || 'General',
+            unit: p.unit || 'Pcs',
+            costPrice: Number(p.costPrice || 0),
+            mrp: Number(p.mrp || p.sellingPrice || 0),
+            sellingPrice: Number(p.sellingPrice || 0),
+            taxRate: Number(p.taxRate || 5),
+            stock: Number(p.stock || 0),
+            lowStockThreshold: Number(p.lowStockThreshold || 10),
+            image: p.image || undefined,
+            isActive: p.isActive !== false,
+          }));
+          if (remote.length > 0) {
+            list = remote;
+            await db.products.bulkPut(remote).catch(() => {});
+          }
+        }
+      }
+    } catch {
+      // Offline Dexie fallback preserved
+    }
     setProducts(list);
   };
 
@@ -79,8 +118,8 @@ export default function InventoryPage() {
   const isLimitReached = limits.products !== null && products.length >= limits.products;
 
   const handleOpenAdd = () => {
-    if (!isAdmin) {
-      alert('Permission Denied: Staff accounts cannot add products. Contact your Store Administrator.');
+    if (!canAddProduct) {
+      alert('Permission Denied: You do not have permission to add products. Contact your Store Administrator.');
       return;
     }
     if (isLimitReached) {
@@ -103,8 +142,8 @@ export default function InventoryPage() {
   };
 
   const handleOpenEdit = (p: Product) => {
-    if (!isAdmin) {
-      alert('Permission Denied: Staff accounts cannot edit products. Contact your Store Administrator.');
+    if (!canEditProduct) {
+      alert('Permission Denied: You do not have permission to edit products. Contact your Store Administrator.');
       return;
     }
     setEditingProduct(p);
@@ -124,25 +163,58 @@ export default function InventoryPage() {
 
   const handleSaveProduct = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!isAdmin) {
-      alert('Permission Denied: Staff accounts cannot add or edit products.');
+    if (editingProduct ? !canEditProduct : !canAddProduct) {
+      alert('Permission Denied: You do not have permission to add or edit products.');
       return;
     }
     if (!formTitle.trim() || !formBarcode.trim()) return;
 
+    const payload = {
+      id: editingProduct?.id,
+      title: formTitle.trim(),
+      barcode: formBarcode.trim(),
+      sku: formSku.trim(),
+      category: formCategory,
+      costPrice: Number(formCost),
+      mrp: Number(formMrp),
+      sellingPrice: Number(formPrice),
+      taxRate: Number(formTax),
+      stock: Number(formStock),
+      lowStockThreshold: Number(formLowThreshold),
+      image: formImage.trim() || undefined,
+      isActive: true,
+    };
+
+    // Persist to Supabase store catalog when signed in
+    try {
+      const apiRes = await fetch('/api/pos/products', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'UPSERT', product: payload }),
+      });
+      if (apiRes.ok) {
+        const apiData = await apiRes.json();
+        if (apiData?.success && apiData?.product) {
+          payload.id = apiData.product.id;
+        }
+      }
+    } catch {
+      // Offline Dexie fallback
+    }
+
     if (editingProduct) {
       await db.products.update(editingProduct.id, {
-        title: formTitle.trim(),
-        barcode: formBarcode.trim(),
-        sku: formSku.trim(),
-        category: formCategory,
-        costPrice: Number(formCost),
-        mrp: Number(formMrp),
-        sellingPrice: Number(formPrice),
-        taxRate: Number(formTax),
-        stock: Number(formStock),
-        lowStockThreshold: Number(formLowThreshold),
-        image: formImage.trim() || undefined,
+        title: payload.title,
+        barcode: payload.barcode,
+        sku: payload.sku,
+        category: payload.category,
+        costPrice: payload.costPrice,
+        mrp: payload.mrp,
+        sellingPrice: payload.sellingPrice,
+        taxRate: payload.taxRate,
+        stock: payload.stock,
+        lowStockThreshold: payload.lowStockThreshold,
+        image: payload.image,
       });
     } else {
       if (isLimitReached) {
@@ -150,24 +222,24 @@ export default function InventoryPage() {
         return;
       }
       const newProd: Product = {
-        id: `prod-${Date.now()}`,
+        id: payload.id || `prod-${Date.now()}`,
         brandId: activeBrandId,
-        barcode: formBarcode.trim(),
-        sku: formSku.trim(),
-        title: formTitle.trim(),
+        barcode: payload.barcode,
+        sku: payload.sku,
+        title: payload.title,
         brand: 'Store Brand',
-        category: formCategory,
+        category: payload.category,
         unit: 'Pcs',
-        costPrice: Number(formCost),
-        mrp: Number(formMrp),
-        sellingPrice: Number(formPrice),
-        taxRate: Number(formTax),
-        stock: Number(formStock),
-        lowStockThreshold: Number(formLowThreshold),
-        image: formImage.trim() || undefined,
+        costPrice: payload.costPrice,
+        mrp: payload.mrp,
+        sellingPrice: payload.sellingPrice,
+        taxRate: payload.taxRate,
+        stock: payload.stock,
+        lowStockThreshold: payload.lowStockThreshold,
+        image: payload.image,
         isActive: true,
       };
-      await db.products.add(newProd);
+      await db.products.put(newProd);
     }
 
     setIsModalOpen(false);
@@ -175,11 +247,16 @@ export default function InventoryPage() {
   };
 
   const handleDeleteProduct = async (id: string) => {
-    if (!isAdmin) {
-      alert('Permission Denied: Staff accounts cannot delete products.');
+    if (!canDeleteProduct) {
+      alert('Permission Denied: You do not have permission to delete products.');
       return;
     }
     if (confirm('Are you sure you want to delete this product?')) {
+      await fetch('/api/pos/products', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'DELETE', productId: id }),
+      }).catch(() => {});
       await db.products.delete(id);
       loadProducts();
     }
@@ -187,17 +264,35 @@ export default function InventoryPage() {
 
   const handleStockAdjust = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!isAdmin) {
-      alert('Permission Denied: Staff accounts cannot adjust stock. Contact your Store Administrator.');
+    if (!canAdjustStock) {
+      alert('Permission Denied: You do not have permission to adjust stock.');
       return;
     }
     if (!adjustingProduct) return;
 
-    let newStock = adjustingProduct.stock;
-    if (adjustReason === 'RESTOCK') {
-      newStock += Number(adjustQty);
-    } else {
-      newStock = Math.max(0, newStock - Number(adjustQty));
+    const delta = adjustReason === 'RESTOCK' ? Number(adjustQty) : -Number(adjustQty);
+    let newStock = Math.max(0, adjustingProduct.stock + delta);
+
+    try {
+      const res = await fetch('/api/pos/products', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'ADJUST_STOCK',
+          productId: adjustingProduct.id,
+          stockDelta: delta,
+          movementType: adjustReason,
+          notes: `Inventory ${adjustReason} adjustment`,
+        }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data?.success && typeof data.stock === 'number') {
+          newStock = data.stock;
+        }
+      }
+    } catch {
+      // Offline fallback
     }
 
     await db.products.update(adjustingProduct.id, { stock: newStock });
@@ -205,7 +300,9 @@ export default function InventoryPage() {
     loadProducts();
   };
 
-  const categories = ['All', 'Snacks', 'Beverages', 'Dairy', 'Bakery', 'Apparel', 'Restaurant'];
+  const categories = Array.from(
+    new Set(['All', ...products.map((p) => p.category || 'General')])
+  );
 
   const filtered = products.filter((p) => {
     const matchesCategory = selectedCategory === 'All' || p.category === selectedCategory;

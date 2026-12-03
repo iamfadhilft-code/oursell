@@ -1,5 +1,5 @@
 'use client';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePosStore } from '@/store/usePosStore';
 import { useRoleAccess } from '@/hooks/useRoleAccess';
@@ -16,6 +16,7 @@ import {
   CheckCircle2,
   Lock,
   ArrowRight,
+  CreditCard,
 } from 'lucide-react';
 
 export default function SettingsPage() {
@@ -33,9 +34,25 @@ export default function SettingsPage() {
   const [paperSize, setPaperSize] = useState<'80mm' | '58mm'>('80mm');
   const [gstin, setGstin] = useState('29ABCDE1234F1Z5');
   const [address, setAddress] = useState('102 Brigade Road, Commercial Hub, Bangalore');
+  const [paymentMode, setPaymentMode] = useState<'BEFORE_PAY' | 'AFTER_PAY'>('AFTER_PAY');
+  const [liveCartMessage, setLiveCartMessage] = useState('Please wait a few minutes while your order is prepared.');
+  const [pickMessage, setPickMessage] = useState('Your order will be ready for collection. Please come after approximately 30 minutes.');
   const [savedNotice, setSavedNotice] = useState(false);
 
-  const handleSave = (e: React.FormEvent) => {
+  useEffect(() => {
+    fetch('/api/pos/customization', { cache: 'no-store' })
+      .then((r) => r.json())
+      .then((data) => {
+        if (data?.success && data?.settings) {
+          setPaymentMode(data.settings.paymentMode === 'BEFORE_PAY' ? 'BEFORE_PAY' : 'AFTER_PAY');
+          if (data.settings.liveCartMessage) setLiveCartMessage(data.settings.liveCartMessage);
+          if (data.settings.pickMessage) setPickMessage(data.settings.pickMessage);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!isAdmin) {
       alert('Restricted: Only Store Administrators can save store settings.');
@@ -45,6 +62,18 @@ export default function SettingsPage() {
       brandName: storeName,
       currency: storeCurrency,
     });
+    await fetch('/api/pos/customization', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'SAVE_SETTINGS',
+        settings: {
+          paymentMode,
+          liveCartMessage,
+          pickMessage,
+        },
+      }),
+    }).catch(() => {});
     setSavedNotice(true);
     setTimeout(() => setSavedNotice(false), 3000);
   };
@@ -170,6 +199,68 @@ export default function SettingsPage() {
                   onChange={(e) => setAddress(e.target.value)}
                   className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl"
                 />
+              </div>
+            </div>
+
+            {/* Order Payment Mode (Before Pay / After Pay) */}
+            <div className="bg-white border border-slate-200/80 rounded-3xl p-6 shadow-xs space-y-4">
+              <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
+                <CreditCard className="w-4 h-4 text-teal-600" />
+                <h3 className="font-extrabold text-sm text-slate-900">
+                  Customer Order Payment Mode (Before Pay / After Pay)
+                </h3>
+              </div>
+
+              <div className="grid sm:grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onClick={() => setPaymentMode('BEFORE_PAY')}
+                  className={`p-4 rounded-2xl border text-left transition ${
+                    paymentMode === 'BEFORE_PAY'
+                      ? 'border-teal-500 bg-teal-50/60 ring-1 ring-teal-500 shadow-xs'
+                      : 'border-slate-200 hover:border-slate-300'
+                  }`}
+                >
+                  <span className="font-extrabold text-xs text-slate-900 block">Before Pay</span>
+                  <span className="text-[10px] text-slate-500 mt-0.5 block">
+                    Order enters Pay Order first. Moves to Orders only after payment is settled.
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPaymentMode('AFTER_PAY')}
+                  className={`p-4 rounded-2xl border text-left transition ${
+                    paymentMode === 'AFTER_PAY'
+                      ? 'border-teal-500 bg-teal-50/60 ring-1 ring-teal-500 shadow-xs'
+                      : 'border-slate-200 hover:border-slate-300'
+                  }`}
+                >
+                  <span className="font-extrabold text-xs text-slate-900 block">After Pay</span>
+                  <span className="text-[10px] text-slate-500 mt-0.5 block">
+                    Order enters Orders immediately for preparation, then moves to Pay Order for settlement.
+                  </span>
+                </button>
+              </div>
+
+              <div className="grid sm:grid-cols-2 gap-3 pt-1">
+                <div>
+                  <label className="block font-bold text-slate-600 mb-1">Live Cart Fulfilment Message</label>
+                  <input
+                    type="text"
+                    value={liveCartMessage}
+                    onChange={(e) => setLiveCartMessage(e.target.value)}
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-600 mb-1">Pick Fulfilment Message</label>
+                  <input
+                    type="text"
+                    value={pickMessage}
+                    onChange={(e) => setPickMessage(e.target.value)}
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl"
+                  />
+                </div>
               </div>
             </div>
 

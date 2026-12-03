@@ -1,55 +1,41 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { verifyEnterpriseApiKey } from '@/lib/auth/enterpriseAuth';
 
 export async function GET(request: NextRequest) {
   const startTime = Date.now();
-  const authHeader = request.headers.get('authorization') || '';
-  const token = authHeader.replace(/^Bearer\s+/i, '').trim();
+  const auth = await verifyEnterpriseApiKey(request);
+  if (!auth.authorized) return auth.response;
 
-  const { searchParams } = new URL(request.url);
-  const storeId = searchParams.get('storeId') || searchParams.get('storeSlug') || 'oursell';
+  const { data: products, error } = await auth.supabase
+    .from('products')
+    .select('id, sku, barcode, title, stock, low_stock_threshold, updated_at')
+    .eq('business_id', auth.businessId)
+    .eq('is_active', true)
+    .order('stock', { ascending: true })
+    .limit(500);
 
-  const isKeyValid = token.startsWith('sk_ent_live_') || token.length >= 16;
-  if (!authHeader || !isKeyValid) {
-    return NextResponse.json(
-      {
-        error: 'Unauthorized',
-        message: 'Valid Enterprise Bearer token required (format: Authorization: Bearer sk_ent_live_...)',
-      },
-      { status: 401 }
-    );
+  if (error) {
+    return NextResponse.json({ error: error.message }, { status: 500 });
   }
 
-  const sampleInventory = [
-    {
-      sku: 'MILK-100',
-      name: 'Whole Milk 1L',
-      stock_on_hand: 142,
-      reorder_level: 25,
-      status: 'OPTIMAL',
-    },
-    {
-      sku: 'BREAD-400',
-      name: 'Whole Wheat Bread 400g',
-      stock_on_hand: 12,
-      reorder_level: 20,
-      status: 'LOW_STOCK',
-    },
-    {
-      sku: 'COFFEE-250',
-      name: 'Arabica Coffee Beans 250g',
-      stock_on_hand: 56,
-      reorder_level: 15,
-      status: 'OPTIMAL',
-    },
-  ];
+  const inventory = (products || []).map((p) => ({
+    id: p.id,
+    sku: p.sku,
+    barcode: p.barcode,
+    name: p.title,
+    stock_on_hand: p.stock,
+    reorder_level: p.low_stock_threshold ?? 10,
+    status: p.stock <= 0 ? 'OUT_OF_STOCK' : p.stock <= (p.low_stock_threshold ?? 10) ? 'LOW_STOCK' : 'OPTIMAL',
+    updated_at: p.updated_at,
+  }));
 
   return NextResponse.json({
     status: 'success',
     timestamp: new Date().toISOString(),
     latency_ms: Date.now() - startTime,
-    store_id: storeId,
+    store_id: auth.storeSlug,
     endpoint: '/api/v1/inventory',
-    total_items: sampleInventory.length,
-    data: sampleInventory,
+    total_items: inventory.length,
+    data: inventory,
   });
 }

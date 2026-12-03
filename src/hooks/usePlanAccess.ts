@@ -66,25 +66,27 @@ export function usePlanAccess(targetStoreSlug?: string) {
         .first()
         .catch(() => null);
 
+      let resolvedLimits = DEFAULT_PLAN_LIMITS.starter;
       if (localSub) {
         const localNorm = normalizePlanId(localSub.plan);
         const lLimits = DEFAULT_PLAN_LIMITS[localNorm];
-        setPlanId(localNorm);
-        setPlanName(getPlanDisplayName(localNorm));
-        setMonthlyPrice(localSub.amount || PLAN_PRICING[localNorm].monthly);
-        setLimits({
+        resolvedLimits = {
           staff: localSub.staffLimit ?? lLimits.staff,
           outlets: localSub.outletLimit !== undefined ? localSub.outletLimit : lLimits.outlets,
           terminals: localSub.terminalLimit !== undefined ? localSub.terminalLimit : lLimits.terminals,
           products: localSub.productLimit !== undefined ? localSub.productLimit : lLimits.products,
-        });
+        };
+        setPlanId(localNorm);
+        setPlanName(getPlanDisplayName(localNorm));
+        setMonthlyPrice(localSub.amount || PLAN_PRICING[localNorm].monthly);
+        setLimits(resolvedLimits);
       }
 
       // 2. Fetch authoritative live verified plan & usage from API
       const res = await fetch(`/api/store/plan?storeId=${encodeURIComponent(storeSlug)}`);
-      const data = await res.json();
+      const data = await res.json().catch(() => null);
 
-      if (data.success && data.plan) {
+      if (data?.success && data?.plan && !data?.isLocalOnly) {
         const livePlanId = normalizePlanId(data.plan.id);
         setPlanId(livePlanId);
         setPlanName(data.plan.tier || getPlanDisplayName(livePlanId));
@@ -126,6 +128,42 @@ export function usePlanAccess(targetStoreSlug?: string) {
             productLimit: data.plan.limits.products,
           }).catch(() => {});
         }
+      } else {
+        // Compute local Dexie usage for offline or local-only stores
+        const [allAccs, prodCount] = await Promise.all([
+          db.accounts.toArray().catch(() => []),
+          db.products.count().catch(() => 0),
+        ]);
+        const targetLower = storeSlug.trim().toLowerCase();
+        const staffUsed = allAccs.filter(
+          (a) => a.storeId?.toLowerCase() === targetLower || a.storeId === 'oursell'
+        ).length;
+        setUsage({
+          staff: {
+            used: staffUsed,
+            limit: resolvedLimits.staff,
+            remaining: Math.max(0, resolvedLimits.staff - staffUsed),
+            isExceeded: staffUsed >= resolvedLimits.staff,
+          },
+          outlets: {
+            used: 0,
+            limit: resolvedLimits.outlets,
+            remaining: resolvedLimits.outlets,
+            isExceeded: false,
+          },
+          terminals: {
+            used: 0,
+            limit: resolvedLimits.terminals,
+            remaining: resolvedLimits.terminals,
+            isExceeded: false,
+          },
+          products: {
+            used: prodCount,
+            limit: resolvedLimits.products,
+            remaining: resolvedLimits.products === null ? null : Math.max(0, resolvedLimits.products - prodCount),
+            isExceeded: resolvedLimits.products !== null && prodCount >= resolvedLimits.products,
+          },
+        });
       }
     } catch (err) {
       console.warn('Failed to fetch verified store plan from API, using defaults:', err);

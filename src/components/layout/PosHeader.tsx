@@ -5,6 +5,7 @@ import { useRoleAccess } from '@/hooks/useRoleAccess';
 import { usePlanAccess } from '@/hooks/usePlanAccess';
 import { translations } from '@/lib/i18n';
 import { PlanGateModal } from '@/components/pricing/PlanGateModal';
+import { NotificationBellPopover } from '@/components/connect/NotificationBellPopover';
 import {
   Wifi,
   WifiOff,
@@ -344,13 +345,7 @@ export function PosHeader() {
           </div>
 
           {/* Notification Bell */}
-          <button
-            className="relative p-1.5 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100 transition"
-            title="Notifications"
-          >
-            <Bell className="w-4 h-4" />
-            <span className="absolute top-1 right-1 w-1.5 h-1.5 bg-teal-500 rounded-full" />
-          </button>
+          <NotificationBellPopover />
 
           <div className="w-[1px] h-5 bg-slate-200" />
 

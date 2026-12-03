@@ -11,6 +11,7 @@ import {
   Users,
   CreditCard,
   HardDrive,
+  Download,
   Activity,
   Settings,
   HelpCircle,
@@ -47,6 +48,7 @@ export function DevCoreSidebar({ isMobileOpen = false, onCloseMobile }: DevCoreS
     { id: 'user-management', label: 'User Management', icon: Users },
     { id: 'subscription-management', label: 'Subscriptions', icon: CreditCard },
     { id: 'storage-management', label: 'Storage & Backups', icon: HardDrive },
+    { id: 'software-management', label: 'Software Management', icon: Download },
     { id: 'activity-logs', label: 'Activity Logs', icon: Activity },
     { id: 'system-settings', label: 'System Settings', icon: Settings },
   ];

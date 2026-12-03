@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getSupabaseServerClient } from '@/lib/supabase/server';
 import { normalizePlanId, DEFAULT_PLAN_LIMITS, getPlanDisplayName } from '@/lib/planAccess';
 import { resolveStoreBusiness } from '@/lib/supabase/storeResolver';
+import { readStoreSessionFromRequest } from '@/lib/auth/serverSession';
 
 /**
  * Resolves business and active subscription limits for outlets
@@ -47,6 +48,10 @@ export async function GET(request: NextRequest) {
 
     const storeInfo = await resolveStore(supabase, storeId, storeSlugParam);
     if (!storeInfo) {
+      const localSess = readStoreSessionFromRequest(request);
+      if (localSess && !localSess.sessionToken && localSess.storeSlug.toLowerCase() === storeId.trim().toLowerCase()) {
+        return NextResponse.json({ success: true, isLocalOnly: true, outlets: [] });
+      }
       return NextResponse.json({ success: false, error: `Store "${storeId}" not found` }, { status: 404 });
     }
 

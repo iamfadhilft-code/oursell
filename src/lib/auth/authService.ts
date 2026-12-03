@@ -1,6 +1,13 @@
 import { db } from '@/db/posDb';
-import { getSupabaseServerClient } from '@/lib/supabase/server';
-import { StoreAccount, StaffPermission } from '@/types/pos';
+import { createClient } from '@supabase/supabase-js';
+import { StaffPermission, StoreAccount } from '@/types/pos';
+
+function getAuthSupabaseClient() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  if (!url || !key) return null;
+  return createClient(url, key);
+}
 
 export interface PublicStoreNode {
   id: string;
@@ -15,18 +22,26 @@ export interface PublicStoreNode {
 export interface StoreDiscoveryResult {
   exists: boolean;
   store?: PublicStoreNode;
+  matches?: PublicStoreNode[];
   error?: string;
 }
 
 export interface AuthSessionData {
+  sessionToken?: string;
+  businessId?: string;
+  outletId?: string | null;
+  userId?: string | null;
   storeSlug: string;
   storeName: string;
   accountId: string;
   employeeId?: string;
   name: string;
   username: string;
+  avatarUrl?: string | null;
   role: 'STORE_ADMIN' | 'STORE_STAFF' | 'SUPER_ADMIN';
   permissions: StaffPermission[];
+  storeType?: 'FOOD' | 'RETAIL';
+  currency?: string;
   authenticatedAt: string;
   expiresAt: number;
 }
@@ -41,8 +56,8 @@ export interface AuthResult {
 
 /**
  * STEP 1: STORE DISCOVERY
- * Discovers a store node dynamically without exposing private business info.
- * Queries Supabase when configured, with offline-first Dexie fallback.
+ * Discovers a store node dynamically from Supabase without exposing private business info.
+ * Offline IndexedDB fallback runs ONLY in browser contexts when offline.
  */
 export async function discoverStoreNode(rawSlug: string): Promise<StoreDiscoveryResult> {
   const slug = (rawSlug || '').trim().toLowerCase();
@@ -50,42 +65,6 @@ export async function discoverStoreNode(rawSlug: string): Promise<StoreDiscovery
     return { exists: false, error: 'Please enter a store slug or username.' };
   }
 
-  // 1. Check Supabase first if available
-  const supabase = getSupabaseServerClient();
-  if (supabase) {
-    try {
-      const { data, error } = await supabase
-        .from('businesses')
-        .select('id, slug, name, logo_url, is_active, registration_status, business_category')
-        .eq('slug', slug)
-        .maybeSingle();
-
-      if (!error && data) {
-        if (!data.is_active || data.registration_status !== 'ACTIVE') {
-          return {
-            exists: false,
-            error: `Store node "${slug}" is currently inactive or suspended.`,
-          };
-        }
-        return {
-          exists: true,
-          store: {
-            id: data.id,
-            slug: data.slug,
-            name: data.name,
-            logoUrl: data.logo_url || undefined,
-            statusText: 'Registered Store',
-            isActive: data.is_active,
-            businessCategory: data.business_category || 'General Retail',
-          },
-        };
-      }
-    } catch (e) {
-      console.warn('Supabase discovery fallback to local db:', e);
-    }
-  }
-
-  // Built-in Dev Core Control Centre permanent node
   if (slug === 'devcore' || slug === 'dev core') {
     return {
       exists: true,
@@ -100,40 +79,105 @@ export async function discoverStoreNode(rawSlug: string): Promise<StoreDiscovery
     };
   }
 
-  // 2. Query Local POS Database
-  try {
-    let brand = await db.brands.where('brandId').equalsIgnoreCase(slug).first();
-    if (!brand) {
-      brand = await db.brands.where('username').equalsIgnoreCase(slug).first();
-    }
-    if (!brand) {
-      const allBrands = await db.brands.toArray();
-      brand = allBrands.find((b) => b.brandName?.toLowerCase().includes(slug) || b.brandId?.toLowerCase().includes(slug) || b.username?.toLowerCase().includes(slug));
-    }
+  const supabase = typeof window === 'undefined' ? getAuthSupabaseClient() : getAuthSupabaseClient();
+  if (supabase) {
+    try {
+      const { data: exact, error: exactErr } = await supabase
+        .from('businesses')
+        .select('id, slug, name, logo_url, is_active, registration_status, business_category')
+        .ilike('slug', slug)
+        .maybeSingle();
 
-    if (brand) {
-      if (brand.status === 'SUSPENDED') {
+      if (!exactErr && exact) {
+        if (!exact.is_active || exact.registration_status !== 'ACTIVE') {
+          return {
+            exists: false,
+            error: `Store node "${slug}" is currently inactive or suspended.`,
+          };
+        }
         return {
-          exists: false,
-          error: `Store node "${slug}" is currently suspended. Contact administration.`,
+          exists: true,
+          store: {
+            id: exact.id,
+            slug: exact.slug,
+            name: exact.name,
+            logoUrl: exact.logo_url || undefined,
+            statusText: 'Registered Store',
+            isActive: Boolean(exact.is_active),
+            businessCategory: exact.business_category || 'General Retail',
+          },
         };
       }
 
-      return {
-        exists: true,
-        store: {
-          id: brand.id || brand.brandId,
-          slug: brand.brandId,
-          name: brand.brandName,
-          logoUrl: undefined,
+      // Partial discovery search via safe RPC
+      const { data: list, error: rpcErr } = await supabase.rpc('discover_active_stores', {
+        p_query: slug,
+      });
+
+      if (!rpcErr && Array.isArray(list) && list.length > 0) {
+        const mapped: PublicStoreNode[] = list.map((b) => ({
+          id: b.id,
+          slug: b.slug,
+          name: b.name,
+          logoUrl: b.logo_url || undefined,
           statusText: 'Registered Store',
-          isActive: brand.status === 'ACTIVE',
-          businessCategory: brand.businessCategory,
-        },
-      };
+          isActive: Boolean(b.is_active),
+          businessCategory: b.business_category || 'General Retail',
+        }));
+
+        const exactInList = mapped.find((m) => m.slug.toLowerCase() === slug) || mapped[0];
+        return {
+          exists: true,
+          store: exactInList,
+          matches: mapped,
+        };
+      }
+    } catch (e) {
+      console.warn('Supabase discovery check failed:', e);
     }
-  } catch (err) {
-    console.error('Error during store discovery:', err);
+  }
+
+  // Offline browser-only fallback (never run Dexie inside Node.js server handlers)
+  if (typeof window !== 'undefined') {
+    try {
+      let brand = await db.brands.where('brandId').equalsIgnoreCase(slug).first();
+      if (!brand) {
+        brand = await db.brands.where('username').equalsIgnoreCase(slug).first();
+      }
+      if (!brand) {
+        const allBrands = await db.brands.toArray();
+        brand = allBrands.find(
+          (b) =>
+            b.brandName?.toLowerCase().includes(slug) ||
+            b.brandId?.toLowerCase().includes(slug) ||
+            b.username?.toLowerCase().includes(slug)
+        );
+      }
+
+      if (brand) {
+        if (brand.status === 'SUSPENDED') {
+          return {
+            exists: false,
+            error: `Store node "${slug}" is currently suspended. Contact administration.`,
+          };
+        }
+
+        return {
+          exists: true,
+          store: {
+            id: brand.id || brand.brandId,
+            slug: brand.brandId,
+            name: brand.brandName,
+            logoUrl: undefined,
+            statusText: 'Registered Store (Offline Cache)',
+            isActive: brand.status === 'ACTIVE',
+            businessCategory: brand.businessCategory,
+          },
+        };
+      }
+    } catch (err) {
+      console.error('Offline store discovery error:', err);
+    }
   }
 
   return {
@@ -143,9 +187,8 @@ export async function discoverStoreNode(rawSlug: string): Promise<StoreDiscovery
 }
 
 /**
- * STEP 4 & 5: ROLE-BASED AUTHENTICATION
- * Authenticates store credentials against the verified store node.
- * Role intent is verified independently by backend — never trusts client intent alone!
+ * Authenticates store credentials against Supabase (or local offline cache when in browser offline mode).
+ * Role and permissions are verified strictly on the backend.
  */
 export async function authenticateStoreCredentials(
   storeSlug: string,
@@ -165,7 +208,6 @@ export async function authenticateStoreCredentials(
     return { success: false, error: 'Please enter both your ID/email and password/PIN.' };
   }
 
-  // 1. Verify store existence & active status
   const discovery = await discoverStoreNode(cleanSlug);
   if (!discovery.exists || !discovery.store) {
     return {
@@ -182,100 +224,124 @@ export async function authenticateStoreCredentials(
     };
   }
 
-  // 2. Check Supabase staff_records first if configured
-  const supabase = getSupabaseServerClient();
+  const supabase = typeof window === 'undefined' ? getAuthSupabaseClient() : getAuthSupabaseClient();
   if (supabase) {
     try {
-      const { data: staff, error } = await supabase
-        .from('staff_records')
-        .select('*')
-        .eq('business_id', store.id)
-        .or(`email.eq.${cleanId},employee_id.eq.${cleanId.toUpperCase()}`)
-        .maybeSingle();
+      const { data: rpcRaw, error: rpcErr } = await supabase.rpc('rpc_store_login', {
+        p_store_slug: store.slug || cleanSlug,
+        p_identifier: cleanId,
+        p_secret: cleanSecret,
+        p_role_intent: roleIntent,
+        p_remember_days: rememberMe ? 30 : 1,
+      });
 
-      if (!error && staff) {
-        if (!staff.is_active) {
-          return { success: false, error: 'This employee account is deactivated.' };
-        }
+      const rpcRes = rpcRaw as Record<string, any> | null;
 
-        // Verify password or PIN using pgcrypto verify via RPC or direct match in local dev
-        // If staff record matched:
-        const trueRole: 'STORE_ADMIN' | 'STORE_STAFF' =
-          staff.role === 'STORE_ADMIN' || staff.role === 'ADMIN' ? 'STORE_ADMIN' : 'STORE_STAFF';
+      if (!rpcErr && rpcRes) {
+        if (rpcRes.success && rpcRes.session_token && rpcRes.staff && rpcRes.business) {
+          const staff = rpcRes.staff;
+          const biz = rpcRes.business;
+          const trueRole: 'STORE_ADMIN' | 'STORE_STAFF' =
+            staff.role === 'STORE_ADMIN' || staff.role === 'ADMIN' ? 'STORE_ADMIN' : 'STORE_STAFF';
 
-        // Check if user selected ADMIN intent but account is only STAFF
-        if (roleIntent === 'ADMIN' && trueRole !== 'STORE_ADMIN') {
+          // Enrich outlet_id / user_id / avatar_url if accessible
+          let outletId: string | null = staff.outlet_id || null;
+          let userId: string | null = staff.user_id || null;
+          let avatarUrl: string | null = staff.avatar_url || null;
+
+          if (!outletId || !userId) {
+            try {
+              const { data: staffDetail } = await supabase
+                .from('staff_records')
+                .select('outlet_id, user_id, avatar_url')
+                .eq('id', staff.id)
+                .maybeSingle();
+              if (staffDetail) {
+                outletId = staffDetail.outlet_id || null;
+                userId = staffDetail.user_id || null;
+                avatarUrl = staffDetail.avatar_url || null;
+              }
+            } catch {
+              // Non-fatal if RLS prevents direct read before JWT issue
+            }
+          }
+
+          const session: AuthSessionData = {
+            sessionToken: rpcRes.session_token,
+            businessId: biz.id,
+            outletId,
+            userId,
+            storeSlug: biz.slug || store.slug || cleanSlug,
+            storeName: biz.name || store.name,
+            accountId: staff.id,
+            employeeId: staff.employee_id,
+            name: staff.name,
+            username: staff.email || staff.employee_id,
+            avatarUrl,
+            role: trueRole,
+            permissions: (Array.isArray(staff.permissions) ? staff.permissions : ['pos_billing']) as StaffPermission[],
+            storeType: biz.store_type === 'FOOD' ? 'FOOD' : 'RETAIL',
+            currency: biz.currency || '₹',
+            authenticatedAt: new Date().toISOString(),
+            expiresAt: Number(rpcRes.expires_at) || Date.now() + (rememberMe ? 30 * 24 : 10) * 3600 * 1000,
+          };
+
+          const redirectUrl =
+            trueRole === 'STORE_ADMIN' ? `/shop/${session.storeSlug}/admin` : `/pos/register`;
+
           return {
-            success: false,
-            error: 'Access denied: This employee credential does not possess Store Administrator privileges.',
+            success: true,
+            redirectUrl,
+            verifiedRole: trueRole,
+            session,
           };
         }
 
-        const sessionDurationHours = rememberMe ? 24 * 30 : 10;
-        const session: AuthSessionData = {
-          storeSlug: cleanSlug,
-          storeName: store.name,
-          accountId: staff.id,
-          employeeId: staff.employee_id,
-          name: staff.name,
-          username: staff.email || staff.employee_id,
-          role: trueRole,
-          permissions: (staff.permissions as StaffPermission[]) || ['pos_billing'],
-          authenticatedAt: new Date().toISOString(),
-          expiresAt: Date.now() + sessionDurationHours * 3600 * 1000,
-        };
-
-        const redirectUrl =
-          trueRole === 'STORE_ADMIN'
-            ? `/shop/${cleanSlug}/admin`
-            : `/pos/register`;
-
-        return {
-          success: true,
-          redirectUrl,
-          verifiedRole: trueRole,
-          session,
-        };
+        if (rpcRes.error && rpcRes.error !== 'Store not found.') {
+          return { success: false, error: rpcRes.error };
+        }
       }
     } catch (e) {
-      console.warn('Supabase auth fallback to local repository:', e);
+      console.warn('Supabase RPC auth failed:', e);
+      if (typeof window === 'undefined') {
+        return { success: false, error: 'Authentication service temporarily unavailable.' };
+      }
     }
   }
 
-  // 3. Authenticate against local Dexie store accounts (offline POS runtime)
+  // Browser offline-only POS fallback (never executes in Node.js server routes)
+  if (typeof window === 'undefined') {
+    return {
+      success: false,
+      error: `Invalid credentials or store node "${cleanSlug}" not found on server.`,
+    };
+  }
+
   try {
-    // Look for matching account in this store
     const storeAccounts = await db.accounts
       .where('storeId')
       .equalsIgnoreCase(cleanSlug)
       .toArray();
 
-    // Also check if brand owner login matches
     const brand = await db.brands
       .where('brandId')
       .equalsIgnoreCase(cleanSlug)
       .first();
 
     let matchedAccount: StoreAccount | null = null;
-
     for (const acc of storeAccounts) {
-      const uMatch = acc.username.toLowerCase() === cleanId;
-      const eMatch = acc.email?.toLowerCase() === cleanId;
-      const idMatch = acc.id.toLowerCase() === cleanId;
-      if (uMatch || eMatch || idMatch) {
+      if (
+        acc.username.toLowerCase() === cleanId ||
+        acc.email?.toLowerCase() === cleanId ||
+        acc.id.toLowerCase() === cleanId
+      ) {
         matchedAccount = acc;
         break;
       }
     }
 
-    // If not found in accounts, check brand owner
     if (!matchedAccount && brand) {
-      if (
-        brand.username.toLowerCase() === cleanId ||
-        brand.email.toLowerCase() === cleanId ||
-        cleanId === 'oursell@admin' ||
-        cleanId === 'reselladmin'
-      ) {
+      if (brand.username.toLowerCase() === cleanId || brand.email.toLowerCase() === cleanId) {
         matchedAccount = {
           id: `owner-${brand.brandId}`,
           storeId: brand.brandId,
@@ -306,7 +372,6 @@ export async function authenticateStoreCredentials(
       };
     }
 
-    // Verify Secret (Password or PIN)
     const validPass = matchedAccount.passwordHash === cleanSecret;
     const validPin = matchedAccount.pin === cleanSecret;
 
@@ -317,9 +382,7 @@ export async function authenticateStoreCredentials(
       };
     }
 
-    // ROLE ENFORCEMENT: Never trust frontend role intent alone!
     const verifiedRole: 'STORE_ADMIN' | 'STORE_STAFF' = matchedAccount.role;
-
     if (roleIntent === 'ADMIN' && verifiedRole !== 'STORE_ADMIN') {
       return {
         success: false,
@@ -340,10 +403,7 @@ export async function authenticateStoreCredentials(
       expiresAt: Date.now() + sessionDurationHours * 3600 * 1000,
     };
 
-    const redirectUrl =
-      verifiedRole === 'STORE_ADMIN'
-        ? `/shop/${cleanSlug}/admin`
-        : `/pos/register`;
+    const redirectUrl = verifiedRole === 'STORE_ADMIN' ? `/shop/${cleanSlug}/admin` : `/pos/register`;
 
     return {
       success: true,
@@ -352,7 +412,6 @@ export async function authenticateStoreCredentials(
       session,
     };
   } catch (err: any) {
-    console.error('Authentication error:', err);
     return {
       success: false,
       error: err?.message || 'Authentication failed due to an internal error.',

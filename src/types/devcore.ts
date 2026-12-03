@@ -123,5 +123,6 @@ export type DevCoreTab =
   | 'user-management'
   | 'subscription-management'
   | 'storage-management'
+  | 'software-management'
   | 'activity-logs'
   | 'system-settings';

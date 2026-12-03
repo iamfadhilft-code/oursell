@@ -101,7 +101,11 @@ export default function StoreLoginPage() {
       return;
     }
 
-    const res = await login(trimmedUser, trimmedPass);
+    const res = await login(trimmedUser, trimmedPass, {
+      storeSlug,
+      roleIntent: loginIntent,
+      rememberMe,
+    });
 
     if (res.success && res.redirectUrl) {
       router.push(res.redirectUrl);

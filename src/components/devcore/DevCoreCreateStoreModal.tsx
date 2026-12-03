@@ -35,31 +35,25 @@ interface DevCoreCreateStoreModalProps {
 }
 
 const CATEGORIES: BusinessCategory[] = [
-  'Supermarket',
-  'Grocery',
-  'Fashion',
-  'Electronics',
-  'Pharmacy',
-  'Bakery',
-  'Restaurant',
   'Cafe',
-  'General Retail',
-  'Specialty Gift',
+  'Restaurant',
+  'Supermarket',
+  'Hypermarket',
 ];
 
 const SAMPLE_PRESETS = [
   {
-    brandName: 'Apex Electronics & Smart Gadgets',
-    category: 'Electronics' as BusinessCategory,
+    brandName: 'Roast & Crumb Artisan Cafe',
+    category: 'Cafe' as BusinessCategory,
     ownerName: 'Kiran Verma',
-    city: 'MG Road Tech Hub, Kochi',
+    city: 'MG Road Hub, Kochi',
     planTier: 'Professional' as PlanTier,
     outlets: 1,
     terminals: 3,
   },
   {
     brandName: 'Bloom Organic Supermarket',
-    category: 'Grocery' as BusinessCategory,
+    category: 'Supermarket' as BusinessCategory,
     ownerName: 'Sara Abraham',
     city: 'Green Square, Marine Drive, Kochi',
     planTier: 'Professional' as PlanTier,
@@ -257,6 +251,29 @@ export function DevCoreCreateStoreModal({
         setIsSubmitting(false);
         return;
       }
+
+      // Mirror active store to Supabase multi-tenant ecosystem
+      await fetch('/api/stores/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: cleanBrand,
+          slug: res.brandId || cleanUser,
+          category,
+          adminEmail: cleanEmail || `${cleanUser}@retailnet.in`,
+          adminPassword: password.trim(),
+          adminName: cleanOwner,
+          planId:
+            planTier === 'Enterprise' || planTier === 'Multi-Chain Enterprise'
+              ? 'enterprise'
+              : planTier === 'Professional'
+              ? 'professional'
+              : 'starter',
+          shortDescription: `${category} store in ${businessAddress.trim() || 'Oursell Network'}`,
+          phone: phone.trim() || '+91 9800000000',
+          currency,
+        }),
+      }).catch(() => null);
 
       setCreationResult({
         brandId: res.brandId || '',
@@ -790,9 +807,9 @@ export function DevCoreCreateStoreModal({
                           : 'bg-slate-50 border-slate-200 text-slate-900 focus:border-emerald-600'
                       }`}
                     >
-                      <option value="Starter">Starter (₹999/mo)</option>
-                      <option value="Professional">Professional (₹1,999/mo)</option>
-                      <option value="Enterprise">Enterprise (₹4,999/mo)</option>
+                      <option value="Starter">Starter (₹0/mo)</option>
+                      <option value="Professional">Professional (₹799/mo)</option>
+                      <option value="Enterprise">Multi-Chain Enterprise (₹3,299/mo)</option>
                     </select>
                   </div>
 

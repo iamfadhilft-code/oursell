@@ -46,18 +46,8 @@ export function RegisterConnectionModal({ isOpen, onClose }: RegisterConnectionM
 
   if (!isOpen) return null;
 
-  const categories: BusinessCategory[] = [
-    'Supermarket',
-    'Grocery',
-    'Fashion',
-    'Electronics',
-    'Pharmacy',
-    'Bakery',
-    'Restaurant',
-    'Cafe',
-    'General Retail',
-    'Specialty Gift',
-  ];
+  const foodCategories: BusinessCategory[] = ['Cafe', 'Restaurant'];
+  const retailCategories: BusinessCategory[] = ['Supermarket', 'Hypermarket'];
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -323,11 +313,20 @@ export function RegisterConnectionModal({ isOpen, onClose }: RegisterConnectionM
                     onChange={(e) => setCategory(e.target.value as BusinessCategory)}
                     className="w-full bg-[#131B2E] border border-[#24324D] focus:border-[#00c957] rounded-xl px-3.5 py-3 text-sm text-white outline-none transition appearance-none cursor-pointer pr-10"
                   >
-                    {categories.map((c) => (
-                      <option key={c} value={c}>
-                        {c}
-                      </option>
-                    ))}
+                    <optgroup label="TYPE 1 – FOOD STORES">
+                      {foodCategories.map((c) => (
+                        <option key={c} value={c}>
+                          {c}
+                        </option>
+                      ))}
+                    </optgroup>
+                    <optgroup label="TYPE 2 – RETAIL STORES">
+                      {retailCategories.map((c) => (
+                        <option key={c} value={c}>
+                          {c}
+                        </option>
+                      ))}
+                    </optgroup>
                   </select>
                   <ChevronDown className="w-4 h-4 absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
                 </div>

@@ -2,7 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { db } from '@/db/posDb';
-import { StaffUser, PricingPlan } from '@/types/pos';
+import { StaffUser, PricingPlan, StaffPermission } from '@/types/pos';
 import { usePosStore } from '@/store/usePosStore';
 import { useRoleAccess } from '@/hooks/useRoleAccess';
 import { PosSidebar } from '@/components/layout/PosSidebar';
@@ -74,6 +74,33 @@ export default function StaffPage() {
   const [role, setRole] = useState<'ADMIN' | 'MANAGER' | 'CASHIER'>('CASHIER');
   const [commissionRate, setCommissionRate] = useState(0.02);
   const [canGiveDiscount, setCanGiveDiscount] = useState(true);
+  const [selectedPermissions, setSelectedPermissions] = useState<StaffPermission[]>([
+    'pos_billing',
+    'view_orders',
+    'view_pay_order',
+    'process_payments',
+  ]);
+
+  const GRANULAR_PERMISSIONS: Array<{ key: StaffPermission; label: string }> = [
+    { key: 'view_orders', label: 'View Orders' },
+    { key: 'manage_orders', label: 'Manage Orders' },
+    { key: 'view_pay_order', label: 'View Pay Order' },
+    { key: 'process_payments', label: 'Process Payments' },
+    { key: 'complete_orders', label: 'Complete Orders' },
+    { key: 'view_order_history', label: 'View Order History' },
+    { key: 'manage_tables', label: 'Manage Tables' },
+    { key: 'generate_table_qr', label: 'Generate Table QR' },
+    { key: 'manage_store_customization', label: 'Store Customization' },
+    { key: 'manage_barcode_products', label: 'Barcode Products' },
+    { key: 'manage_inventory', label: 'Manage Inventory' },
+    { key: 'use_order_alarm', label: 'Order Alarm (Enterprise)' },
+  ];
+
+  const togglePermission = (perm: StaffPermission) => {
+    setSelectedPermissions((prev) =>
+      prev.includes(perm) ? prev.filter((p) => p !== perm) : [...prev, perm]
+    );
+  };
 
   const showNotification = (msg: string) => {
     setNotice(msg);
@@ -204,6 +231,24 @@ export default function StaffPage() {
       canGiveDiscount: role !== 'CASHIER' || canGiveDiscount,
       isActive: true,
     });
+
+    // 3. Persist granular permissions to Supabase store staff_records
+    await fetch('/api/pos/staff', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'CREATE',
+        payload: {
+          employeeId: `EMP-${Math.floor(1000 + Math.random() * 9000)}`,
+          name: name.trim(),
+          role: role === 'ADMIN' ? 'STORE_ADMIN' : 'STORE_STAFF',
+          pin: pin.trim(),
+          permissions: role === 'ADMIN' ? ['all'] : selectedPermissions,
+          canGiveDiscount: role !== 'CASHIER' || canGiveDiscount,
+          isActive: true,
+        },
+      }),
+    }).catch(() => {});
 
     setStaff((prev) => [staffUser, ...prev]);
     setIsAddStaffOpen(false);
@@ -604,6 +649,25 @@ export default function StaffPage() {
                 <span className="font-semibold text-slate-700">Authorize Register Line Discounts</span>
               </label>
 
+              {role !== 'ADMIN' && (
+                <div className="pt-2 space-y-1.5">
+                  <span className="block font-bold text-slate-600">Granular POS Permissions</span>
+                  <div className="grid grid-cols-2 gap-1.5 max-h-36 overflow-y-auto bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+                    {GRANULAR_PERMISSIONS.map((perm) => (
+                      <label key={perm.key} className="flex items-center gap-1.5 cursor-pointer text-[11px]">
+                        <input
+                          type="checkbox"
+                          checked={selectedPermissions.includes(perm.key)}
+                          onChange={() => togglePermission(perm.key)}
+                          className="rounded text-teal-600"
+                        />
+                        <span className="truncate font-medium text-slate-700">{perm.label}</span>
+                      </label>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               <div className="pt-2 flex gap-2">
                 <button
                   type="button"
@@ -708,6 +772,25 @@ export default function StaffPage() {
                 />
                 <span className="font-semibold text-slate-700">Authorize Register Line Discounts</span>
               </label>
+
+              {role !== 'ADMIN' && (
+                <div className="pt-2 space-y-1.5">
+                  <span className="block font-bold text-slate-600">Granular POS Permissions</span>
+                  <div className="grid grid-cols-2 gap-1.5 max-h-36 overflow-y-auto bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+                    {GRANULAR_PERMISSIONS.map((perm) => (
+                      <label key={perm.key} className="flex items-center gap-1.5 cursor-pointer text-[11px]">
+                        <input
+                          type="checkbox"
+                          checked={selectedPermissions.includes(perm.key)}
+                          onChange={() => togglePermission(perm.key)}
+                          className="rounded text-teal-600"
+                        />
+                        <span className="truncate font-medium text-slate-700">{perm.label}</span>
+                      </label>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               <div className="pt-2 flex gap-2">
                 <button
