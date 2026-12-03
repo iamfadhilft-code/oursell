@@ -19,6 +19,10 @@ export function DevCoreLoginCard() {
     const res = await login(username, password);
     if (!res.success) {
       setErrorMessage(res.error || 'Authentication denied. Invalid credentials.');
+    } else if (typeof window !== 'undefined' && window.location.pathname.startsWith('/devcore/login')) {
+      const params = new URLSearchParams(window.location.search);
+      const target = params.get('redirect') || '/devcore';
+      window.location.href = target;
     }
   };
 
