@@ -25,6 +25,7 @@ interface PosState {
   lastSyncAt: string | null;
   syncError: string | null;
   isKioskMode: boolean;
+  isMobileNavOpen: boolean;
 
   // Active Register State
   cart: OrderItem[];
@@ -44,6 +45,8 @@ interface PosState {
   refreshPendingSyncCount: () => Promise<number>;
   syncNow: () => Promise<{ success: boolean; syncedCount: number; message: string }>;
   toggleKioskMode: (kiosk?: boolean) => void;
+  setMobileNavOpen: (open: boolean) => void;
+  toggleMobileNav: () => void;
   setCashier: (cashier: { id: string; name: string; role: string }) => void;
   setActiveShift: (shift: ShiftSession | null) => void;
 
@@ -92,6 +95,7 @@ export const usePosStore = create<PosState>((set, get) => ({
   lastSyncAt: null,
   syncError: null,
   isKioskMode: false,
+  isMobileNavOpen: false,
 
   cart: [],
   heldCarts: [],
@@ -188,6 +192,10 @@ export const usePosStore = create<PosState>((set, get) => ({
 
   toggleKioskMode: (kiosk?: boolean) =>
     set((state) => ({ isKioskMode: kiosk !== undefined ? kiosk : !state.isKioskMode })),
+
+  setMobileNavOpen: (open: boolean) => set({ isMobileNavOpen: open }),
+
+  toggleMobileNav: () => set((state) => ({ isMobileNavOpen: !state.isMobileNavOpen })),
 
   setCashier: (cashier) => set({ activeCashier: cashier }),
 

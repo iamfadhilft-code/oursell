@@ -8,6 +8,14 @@ import { GlobalConnectProvider } from '@/components/connect/GlobalConnectProvide
 export function AppInitializer({ children }: { children: React.ReactNode }) {
   const { isReady, error } = useInitializeDb();
   const checkSession = useBrandAuthStore((s) => s.checkSession);
+  const language = usePosStore((s) => s.language);
+
+  // Sync document direction & lang for English, Malayalam, and Arabic (RTL)
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    document.documentElement.dir = language === 'ar' ? 'rtl' : 'ltr';
+    document.documentElement.lang = language;
+  }, [language]);
 
   // Global physical network connectivity listener
   useEffect(() => {

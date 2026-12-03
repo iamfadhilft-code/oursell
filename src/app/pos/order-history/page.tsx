@@ -119,7 +119,7 @@ export default function PosOrderHistoryPage() {
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
         <PosHeader />
 
-        <main className="flex-1 overflow-y-auto p-6 space-y-6">
+        <main className="flex-1 overflow-y-auto p-3 sm:p-6 pb-24 md:pb-6 space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
               <div className="flex items-center gap-2 text-teal-700 font-bold text-xs uppercase tracking-wider">
@@ -164,7 +164,7 @@ export default function PosOrderHistoryPage() {
             </div>
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-              <div className="lg:col-span-7 bg-white rounded-3xl border border-slate-200 overflow-hidden">
+              <div className="lg:col-span-7 bg-white rounded-3xl border border-slate-200 overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase font-bold">
                     <tr>

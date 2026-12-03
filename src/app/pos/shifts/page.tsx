@@ -234,13 +234,13 @@ export default function ShiftsPage() {
   };
 
   return (
-    <div className="flex h-screen w-screen bg-[#F8FAFC] text-slate-800 font-sans overflow-hidden select-none">
+    <div className="flex h-screen w-full bg-[#F8FAFC] text-slate-800 font-sans overflow-hidden select-none">
       <PosSidebar />
 
       <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
         <PosHeader />
 
-        <main className="flex-1 overflow-y-auto p-6 space-y-6">
+        <main className="flex-1 overflow-y-auto p-3 sm:p-6 pb-24 md:pb-6 space-y-6">
           {/* Top Title & Quick Actions */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
@@ -357,7 +357,7 @@ export default function ShiftsPage() {
               Previous Shift Reconciliation History
             </h2>
 
-            <div className="bg-white border border-slate-200/80 rounded-3xl overflow-hidden shadow-xs">
+            <div className="bg-white border border-slate-200/80 rounded-3xl overflow-x-auto shadow-xs">
               <table className="w-full text-left text-xs">
                 <thead className="bg-slate-50 text-slate-400 uppercase font-mono text-[10px] border-b border-slate-200">
                   <tr>

@@ -316,13 +316,13 @@ export default function InventoryPage() {
   });
 
   return (
-    <div className="flex h-screen w-screen bg-[#F8FAFC] text-slate-800 font-sans overflow-hidden select-none">
+    <div className="flex h-screen w-full bg-[#F8FAFC] text-slate-800 font-sans overflow-hidden select-none">
       <PosSidebar />
 
       <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
         <PosHeader />
 
-        <main className="flex-1 overflow-y-auto p-6 space-y-5">
+        <main className="flex-1 overflow-y-auto p-3 sm:p-6 pb-24 md:pb-6 space-y-5">
           {/* Limit Reached Warning Alert */}
           {isLimitReached && (
             <div className="p-4 bg-amber-50 border border-amber-200 rounded-2xl flex items-center justify-between text-xs text-amber-900">

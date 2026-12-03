@@ -163,7 +163,7 @@ export default function StoreBarcodeStudioPage() {
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-slate-800 font-sans select-none flex flex-col">
       {/* Top Header */}
-      <header className="h-16 bg-white border-b border-slate-200 px-6 flex items-center justify-between sticky top-0 z-30 shadow-xs">
+      <header className="h-16 bg-white border-b border-slate-200 px-3 sm:px-6 flex items-center justify-between gap-2 sticky top-0 z-30 shadow-xs">
         <div className="flex items-center gap-3">
           <Link
             href={`/shop/${storeSlug}`}

@@ -221,9 +221,9 @@ export default function PosPayOrderPage() {
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
         <PosHeader />
 
-        <div className="flex-1 flex overflow-hidden">
+        <div className="flex-1 flex flex-col md:flex-row overflow-y-auto md:overflow-hidden pb-20 md:pb-0">
           {/* LEFT PANE: Unpaid Orders List */}
-          <div className="w-80 bg-white border-r border-slate-200 flex flex-col shrink-0">
+          <div className="w-full md:w-80 max-h-[42vh] md:max-h-none bg-white border-b md:border-b-0 md:border-r border-slate-200 flex flex-col shrink-0">
             <div className="p-4 border-b border-slate-200 flex items-center justify-between">
               <div>
                 <h1 className="text-base font-black flex items-center gap-1.5">

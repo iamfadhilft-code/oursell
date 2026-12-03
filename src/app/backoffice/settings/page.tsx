@@ -81,7 +81,7 @@ export default function SettingsPage() {
 
   if (!canManageSettings) {
     return (
-      <div className="flex h-screen w-screen bg-[#F8FAFC] text-slate-800 font-sans overflow-hidden select-none">
+      <div className="flex h-screen w-full bg-[#F8FAFC] text-slate-800 font-sans overflow-hidden select-none">
         <PosSidebar />
         <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
           <PosHeader />
@@ -111,13 +111,13 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="flex h-screen w-screen bg-[#F8FAFC] text-slate-800 font-sans overflow-hidden select-none">
+    <div className="flex h-screen w-full bg-[#F8FAFC] text-slate-800 font-sans overflow-hidden select-none">
       <PosSidebar />
 
       <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
         <PosHeader />
 
-        <main className="flex-1 overflow-y-auto p-6 space-y-6 max-w-4xl">
+        <main className="flex-1 overflow-y-auto p-3 sm:p-6 pb-24 md:pb-6 space-y-6 max-w-4xl">
           <div className="bg-white border border-slate-200 rounded-3xl p-5 shadow-xs flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-2xl bg-teal-50 text-teal-700 flex items-center justify-center">

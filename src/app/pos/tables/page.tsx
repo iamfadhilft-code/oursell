@@ -229,7 +229,7 @@ export default function PosTablesPage() {
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
         <PosHeader />
 
-        <main className="flex-1 overflow-y-auto p-6 space-y-6">
+        <main className="flex-1 overflow-y-auto p-3 sm:p-6 pb-24 md:pb-6 space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-4 no-print">
             <div>
               <div className="flex items-center gap-2 text-orange-600 font-bold text-xs uppercase tracking-wider">

@@ -313,7 +313,7 @@ export default function CrmPage() {
   );
 
   return (
-    <div className="flex h-screen w-screen bg-[#F8FAFC] text-slate-800 font-sans overflow-hidden select-none">
+    <div className="flex h-screen w-full bg-[#F8FAFC] text-slate-800 font-sans overflow-hidden select-none">
       <PosSidebar />
 
       <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
@@ -327,7 +327,7 @@ export default function CrmPage() {
           </div>
         )}
 
-        <main className="flex-1 overflow-hidden p-6 flex flex-col space-y-4">
+        <main className="flex-1 overflow-y-auto lg:overflow-hidden p-3 sm:p-6 pb-24 md:pb-6 flex flex-col space-y-4">
           {/* Top Title Bar */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 shrink-0">
             <div>

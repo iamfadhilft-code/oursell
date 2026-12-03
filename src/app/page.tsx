@@ -228,7 +228,7 @@ export default function HomePage() {
             />
           </Link>
           {/* Nav Links */}
-          <nav className="flex items-center gap-5 sm:gap-7 text-xs font-bold tracking-wider overflow-x-auto py-1">
+          <nav className="hidden lg:flex items-center gap-5 xl:gap-7 text-xs font-bold tracking-wider py-1">
             <Link href="/downloads" className="text-emerald-400 hover:text-white transition uppercase whitespace-nowrap font-black">
               DOWNLOADS
             </Link>

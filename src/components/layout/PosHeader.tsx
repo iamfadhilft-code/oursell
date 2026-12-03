@@ -20,6 +20,7 @@ import {
   AlertCircle,
   CheckCircle2,
   X,
+  Menu,
 } from 'lucide-react';
 
 export function PosHeader() {
@@ -37,6 +38,7 @@ export function PosHeader() {
     syncNow,
     language,
     setLanguage,
+    setMobileNavOpen,
   } = usePosStore();
   const { isAdmin, roleBadge } = useRoleAccess();
   const { planId, planName, checkLanguage } = usePlanAccess(activeBrandId);
@@ -125,22 +127,32 @@ export function PosHeader() {
 
   return (
     <>
-      <header className="no-print h-14 bg-white border-b border-slate-200 px-6 flex items-center justify-between z-10 shrink-0">
-        {/* Left: Brand, Outlet Info & Active Plan Badge */}
-        <div className="flex items-center gap-3">
-          <span className="font-extrabold text-slate-900 tracking-tight text-sm">
+      <header className="no-print h-14 bg-white border-b border-slate-200 px-3 sm:px-6 flex items-center justify-between gap-2 z-10 shrink-0 min-w-0">
+        {/* Left: Mobile Menu Toggle, Brand, Outlet Info & Active Plan Badge */}
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
+          <button
+            type="button"
+            onClick={() => setMobileNavOpen(true)}
+            aria-label="Open menu"
+            className="md:hidden min-w-[44px] min-h-[44px] -ml-1 rounded-xl text-slate-600 hover:bg-slate-100 flex items-center justify-center shrink-0"
+          >
+            <Menu className="w-5 h-5" />
+          </button>
+          <span className="hidden sm:inline font-extrabold text-slate-900 tracking-tight text-sm shrink-0">
             OURSELL POS
           </span>
-          <span className="text-slate-300 font-light">•</span>
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-bold text-slate-700">{brandName}</span>
-            <span className="text-[10px] font-mono font-semibold bg-slate-100 text-slate-500 px-2 py-0.5 rounded-md border border-slate-200">
+          <span className="hidden sm:inline text-slate-300 font-light shrink-0">•</span>
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="text-xs font-bold text-slate-700 truncate max-w-[130px] sm:max-w-[200px]">
+              {brandName || 'OURSELL'}
+            </span>
+            <span className="hidden md:inline-block text-[10px] font-mono font-semibold bg-slate-100 text-slate-500 px-2 py-0.5 rounded-md border border-slate-200 shrink-0">
               {activeBrandId}
             </span>
             {/* Active Subscription Plan Badge - Only visible to Store Admin */}
             {isAdmin && (
               <span
-                className={`text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full border flex items-center gap-1 ${getPlanBadgeColor()}`}
+                className={`hidden lg:flex text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full border items-center gap-1 shrink-0 ${getPlanBadgeColor()}`}
                 title={`Active Plan: ${planName} (Admin)`}
               >
                 <Sparkles className="w-2.5 h-2.5" />
@@ -151,9 +163,9 @@ export function PosHeader() {
         </div>
 
         {/* Right: Live Clock, Online Status, Language, Cashier */}
-        <div className="flex items-center gap-4 text-xs">
+        <div className="flex items-center gap-1.5 sm:gap-3 lg:gap-4 text-xs shrink-0">
           {/* Live Clock */}
-          <span className="font-mono text-slate-500 font-medium tracking-wide">
+          <span className="hidden lg:inline font-mono text-slate-500 font-medium tracking-wide">
             {timeStr}
           </span>
 
@@ -315,7 +327,7 @@ export function PosHeader() {
           </div>
 
           {/* Language selector chips */}
-          <div className="flex bg-slate-100 p-0.5 rounded-lg border border-slate-200 items-center">
+          <div className="hidden md:flex bg-slate-100 p-0.5 rounded-lg border border-slate-200 items-center">
             <button
               onClick={() => handleSelectLanguage('en')}
               className={`px-2 py-0.5 rounded-md text-[10px] font-bold transition ${
@@ -347,18 +359,18 @@ export function PosHeader() {
           {/* Notification Bell */}
           <NotificationBellPopover />
 
-          <div className="w-[1px] h-5 bg-slate-200" />
+          <div className="hidden sm:block w-[1px] h-5 bg-slate-200" />
 
           {/* Cashier / Role Badge */}
           <div className="flex items-center gap-2">
             <div
-              className={`w-6 h-6 rounded-full flex items-center justify-center font-bold text-[10px] ${
+              className={`w-7 h-7 sm:w-6 sm:h-6 rounded-full flex items-center justify-center font-bold text-[10px] ${
                 isAdmin ? 'bg-slate-900 text-white' : 'bg-teal-100 text-teal-800'
               }`}
             >
               {isAdmin ? <ShieldCheck className="w-3.5 h-3.5 text-[#C4F12A]" /> : <User className="w-3.5 h-3.5" />}
             </div>
-            <div>
+            <div className="hidden sm:block">
               <span className="font-bold text-slate-800 block text-[11px] leading-tight">
                 {activeCashier.name}
               </span>

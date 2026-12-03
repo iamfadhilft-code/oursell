@@ -370,7 +370,7 @@ export default function KioskPage() {
   }, [sessionCountdown]);
 
   return (
-    <div className="h-screen w-screen bg-slate-950 text-white font-sans flex flex-col overflow-hidden select-none">
+    <div className="h-screen w-full bg-slate-950 text-white font-sans flex flex-col overflow-hidden select-none">
       {/* 1. TOP KIOSK HEADER */}
       <header className="h-20 bg-slate-950/95 border-b border-slate-800/80 px-6 flex items-center justify-between shrink-0 z-30 backdrop-blur-xl">
         {/* Left: Brand Identity */}

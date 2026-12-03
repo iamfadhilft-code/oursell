@@ -365,7 +365,7 @@ export default function PosStoreCustomizationPage() {
         <PosHeader />
 
         {/* Studio Action Toolbar */}
-        <div className="bg-white border-b border-slate-200 px-6 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0 no-print">
+        <div className="bg-white border-b border-slate-200 px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0 no-print">
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-xl bg-orange-100 text-orange-600 flex items-center justify-center">
               <Palette className="w-5 h-5" />

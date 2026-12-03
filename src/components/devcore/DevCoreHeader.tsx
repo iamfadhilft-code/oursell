@@ -72,7 +72,7 @@ export function DevCoreHeader({ onOpenMobileMenu }: DevCoreHeaderProps) {
           <div className="flex items-center gap-3 shrink-0">
             <button
               onClick={onOpenMobileMenu}
-              className={`lg:hidden p-2 rounded-2xl border transition cursor-pointer ${
+              className={`lg:hidden min-w-[44px] min-h-[44px] p-2 rounded-2xl border transition cursor-pointer flex items-center justify-center ${
                 isDark
                   ? 'bg-[#121817] border-[#232D2B] text-slate-300'
                   : 'bg-white border-slate-200 text-slate-700 shadow-xs'
@@ -87,9 +87,11 @@ export function DevCoreHeader({ onOpenMobileMenu }: DevCoreHeaderProps) {
               className="flex items-center gap-2.5 cursor-pointer group"
             >
               {/* Brand Icon Emblem */}
-              <div className="w-9 h-9 rounded-2xl bg-emerald-700 text-white flex items-center justify-center font-black text-base shadow-sm group-hover:scale-105 transition-transform">
-                <span className="tracking-tighter">O</span>
-              </div>
+              <img
+                src="/logo.png"
+                alt="OURSELL"
+                className="w-9 h-9 rounded-full object-cover shadow-sm group-hover:scale-105 transition-transform"
+              />
               <div>
                 <div className="flex items-center gap-1.5">
                   <span className={`text-base font-black tracking-tight ${isDark ? 'text-white' : 'text-slate-950'}`}>

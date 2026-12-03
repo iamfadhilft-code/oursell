@@ -893,34 +893,34 @@ export default function StoreAdminPage() {
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-slate-800 font-sans select-none flex flex-col">
       {/* Top Header */}
-      <header className="h-16 bg-white border-b border-slate-200 px-6 flex items-center justify-between shadow-xs sticky top-0 z-30">
-        <div className="flex items-center gap-3">
+      <header className="h-16 bg-white border-b border-slate-200 px-3 sm:px-6 flex items-center justify-between gap-2 shadow-xs sticky top-0 z-30">
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
           <Link
             href={`/shop/${storeSlug}`}
-            className="p-2 text-slate-500 hover:text-slate-800 rounded-xl hover:bg-slate-100 transition border border-slate-200"
+            className="min-w-[40px] min-h-[40px] p-2 text-slate-500 hover:text-slate-800 rounded-xl hover:bg-slate-100 transition border border-slate-200 flex items-center justify-center shrink-0"
             title="Back to Store Home"
           >
             <ArrowLeft className="w-4 h-4" />
           </Link>
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="font-bold text-sm text-slate-900">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 min-w-0">
+              <h1 className="font-bold text-xs sm:text-sm text-slate-900 truncate">
                 {store?.brandName || currentBrand?.brandName || (storeSlug === 'oursell' ? 'Oursell Demo Store' : storeSlug)} • Admin Console
               </h1>
-              <span className="text-[10px] font-mono font-bold bg-slate-900 text-white px-2 py-0.5 rounded">
+              <span className="hidden sm:inline-block text-[10px] font-mono font-bold bg-slate-900 text-white px-2 py-0.5 rounded shrink-0">
                 STORE_ADMIN
               </span>
             </div>
-            <span className="text-[11px] text-slate-500 font-mono">
+            <span className="text-[11px] text-slate-500 font-mono block truncate">
               Store ID: <strong className="text-slate-700">{store?.brandId || storeSlug}</strong>
             </span>
           </div>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2 shrink-0">
           <Link
             href={`/shop/${storeSlug}/pos`}
-            className="px-3.5 py-1.5 bg-teal-700 hover:bg-teal-800 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-xs"
+            className="px-3 sm:px-3.5 min-h-[40px] bg-teal-700 hover:bg-teal-800 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-xs"
           >
             <ShoppingCart className="w-3.5 h-3.5" />
             <span>Open POS</span>
@@ -1244,7 +1244,7 @@ export default function StoreAdminPage() {
               )}
 
               {/* Staff Table */}
-              <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
+              <div className="bg-white border border-slate-200 rounded-2xl overflow-x-auto shadow-xs">
               <table className="w-full text-left text-xs">
                 <thead className="bg-slate-50 text-slate-500 border-b border-slate-200 uppercase font-semibold text-[10px] tracking-wider">
                   <tr>
@@ -1475,7 +1475,7 @@ export default function StoreAdminPage() {
             </div>
 
             {/* Product Table */}
-            <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
+            <div className="bg-white border border-slate-200 rounded-2xl overflow-x-auto shadow-xs">
               <table className="w-full text-left text-xs">
                 <thead className="bg-slate-50 text-slate-500 border-b border-slate-200 uppercase font-semibold text-[10px] tracking-wider">
                   <tr>
@@ -1581,7 +1581,7 @@ export default function StoreAdminPage() {
             </div>
 
             {/* Customers Table */}
-            <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
+            <div className="bg-white border border-slate-200 rounded-2xl overflow-x-auto shadow-xs">
               <table className="w-full text-left text-xs">
                 <thead className="bg-slate-50 text-slate-500 border-b border-slate-200 uppercase font-semibold text-[10px] tracking-wider">
                   <tr>
@@ -1656,7 +1656,7 @@ export default function StoreAdminPage() {
             </div>
 
             {/* Expenses Table */}
-            <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
+            <div className="bg-white border border-slate-200 rounded-2xl overflow-x-auto shadow-xs">
               <table className="w-full text-left text-xs">
                 <thead className="bg-slate-50 text-slate-500 border-b border-slate-200 uppercase font-semibold text-[10px] tracking-wider">
                   <tr>

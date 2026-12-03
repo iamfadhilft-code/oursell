@@ -3,10 +3,16 @@
 @tailwind utilities;
 
 @layer base {
+  html,
   body {
     @apply antialiased bg-[#F8FAFC] text-slate-800;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    overflow-x: clip;
   }
+}
+
+.pb-safe {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
 }
 
 /* Custom Scrollbars */

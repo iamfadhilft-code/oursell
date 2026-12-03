@@ -30,6 +30,8 @@ import {
   User,
   Heart,
   Camera,
+  ShoppingBag,
+  X,
 } from 'lucide-react';
 
 export default function PosRegisterPage() {
@@ -70,6 +72,7 @@ export default function PosRegisterPage() {
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
   const [isCustomerModalOpen, setIsCustomerModalOpen] = useState(false);
   const [isCameraScannerOpen, setIsCameraScannerOpen] = useState(false);
+  const [isCartDrawerOpen, setIsCartDrawerOpen] = useState(false);
   const [unknownBarcodeState, setUnknownBarcodeState] = useState<{
     isOpen: boolean;
     barcode: string;
@@ -294,8 +297,8 @@ export default function PosRegisterPage() {
   };
 
   return (
-    <div className="flex h-screen w-screen bg-[#F8FAFC] text-slate-800 font-sans overflow-hidden select-none">
-      {/* 1. SLIM 64PX ICON NAVIGATION RAIL */}
+    <div className="flex h-screen w-full bg-[#F8FAFC] text-slate-800 font-sans overflow-hidden select-none">
+      {/* 1. SLIM 64PX ICON NAVIGATION RAIL (Desktop/Tablet) + Mobile Drawer/BottomNav */}
       <PosSidebar />
 
       {/* 2. MAIN APPLICATION VIEWPORT */}
@@ -304,10 +307,10 @@ export default function PosRegisterPage() {
         <PosHeader />
 
         {/* Workspace Body: Split between Product Grid (Left) and Billing Panel (Right) */}
-        <div className="flex-1 flex min-w-0 overflow-hidden">
+        <div className="flex-1 flex min-w-0 overflow-hidden relative">
           
           {/* MIDDLE: CATALOG & ORDER LINE (FLEX-1) */}
-          <main className="flex-1 flex flex-col min-w-0 overflow-hidden bg-[#F8FAFC] p-4 gap-3">
+          <main className="flex-1 flex flex-col min-w-0 overflow-hidden bg-[#F8FAFC] p-3 sm:p-4 pb-28 md:pb-16 lg:pb-4 gap-3">
             
             {/* Top Ribbon: Active Shift & Parked Carts Carousel */}
             <div className="flex items-center gap-3 overflow-x-auto pb-1 shrink-0">
@@ -573,21 +576,70 @@ export default function PosRegisterPage() {
             </div>
           </main>
 
-          {/* 3. RIGHT BILLING & CART SIDEBAR (380PX FIXED) */}
+          {/* MOBILE / TABLET FLOATING CART BAR (< lg) */}
+          <div className="lg:hidden fixed bottom-[62px] md:bottom-4 inset-x-3 z-20">
+            <button
+              type="button"
+              onClick={() => setIsCartDrawerOpen(true)}
+              className="w-full min-h-[48px] px-4 py-2.5 rounded-2xl bg-slate-900 text-white shadow-xl flex items-center justify-between gap-3 active:scale-[0.99] transition"
+            >
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-8 h-8 rounded-xl bg-emerald-500 text-slate-950 flex items-center justify-center shrink-0">
+                  <ShoppingBag className="w-4 h-4" />
+                </div>
+                <div className="text-left min-w-0">
+                  <span className="text-xs font-extrabold block truncate">
+                    {itemCount} {itemCount === 1 ? 'item' : 'items'} in cart
+                  </span>
+                  <span className="text-[10px] text-slate-400 block truncate">
+                    {selectedCustomer ? selectedCustomer.name : 'Tap to view bill & checkout'}
+                  </span>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <span className="text-sm font-black text-[#C4F12A] font-mono">
+                  {currency}{grandTotal.toFixed(2)}
+                </span>
+                <ChevronRight className="w-4 h-4 text-slate-400" />
+              </div>
+            </button>
+          </div>
+
+          {/* MOBILE / TABLET CART DRAWER BACKDROP */}
+          {isCartDrawerOpen && (
+            <div
+              className="fixed inset-0 bg-slate-950/50 backdrop-blur-xs z-30 lg:hidden"
+              onClick={() => setIsCartDrawerOpen(false)}
+            />
+          )}
+
+          {/* 3. RIGHT BILLING & CART SIDEBAR (Drawer on < lg, 360-380px on lg+) */}
           <aside
-            className={`w-[380px] bg-white border-l border-slate-200 flex flex-col justify-between shadow-xl shrink-0 transition duration-150 ${
+            className={`${
+              isCartDrawerOpen ? 'fixed inset-y-0 end-0 z-40 flex w-full max-w-[420px]' : 'hidden lg:flex'
+            } lg:static lg:w-[360px] xl:w-[380px] bg-white border-s border-slate-200 flex-col justify-between shadow-xl shrink-0 transition duration-150 ${
               cartFlash ? 'ring-2 ring-emerald-500/80 bg-emerald-50/20' : ''
             }`}
           >
             {/* Top Customer Link Header */}
             <div className="p-3.5 border-b border-slate-200 bg-[#F8FAFC]">
-              <div className="flex items-center justify-between text-xs">
+              <div className="flex items-center justify-between gap-2 text-xs">
                 <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
                   {t.cartSummary}
                 </span>
-                <span className="font-mono text-[11px] font-extrabold text-teal-700 bg-teal-50 px-2 py-0.5 rounded border border-teal-200/60">
-                  BILL #INV-{new Date().toISOString().slice(2, 10).replace(/-/g, '')}-1092
-                </span>
+                <div className="flex items-center gap-2">
+                  <span className="font-mono text-[11px] font-extrabold text-teal-700 bg-teal-50 px-2 py-0.5 rounded border border-teal-200/60">
+                    BILL #INV-{new Date().toISOString().slice(2, 10).replace(/-/g, '')}-1092
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setIsCartDrawerOpen(false)}
+                    aria-label="Close cart"
+                    className="lg:hidden min-w-[36px] min-h-[36px] rounded-xl text-slate-500 hover:bg-slate-200/60 flex items-center justify-center"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
               </div>
 
               {/* Linked Customer Profile */}

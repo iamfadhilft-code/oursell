@@ -8,7 +8,7 @@ export default function CommunicationPage() {
   return (
     <div className="flex min-h-screen bg-[#F8FAFC]">
       <PosSidebar />
-      <div className="flex-1 flex flex-col min-w-0">
+      <div className="flex-1 flex flex-col min-w-0 pb-16 md:pb-0">
         <PosHeader />
         <Suspense
           fallback={

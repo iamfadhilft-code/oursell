@@ -36,6 +36,8 @@ import {
   MessageSquare,
   Phone,
   FolderOpen,
+  X,
+  Menu,
 } from 'lucide-react';
 
 interface NavItemConfig {
@@ -50,7 +52,15 @@ interface NavItemConfig {
 
 export function PosSidebar() {
   const pathname = usePathname();
-  const { language, setLanguage, activeCashier, activeBrandId } = usePosStore();
+  const {
+    language,
+    setLanguage,
+    activeCashier,
+    activeBrandId,
+    brandName,
+    isMobileNavOpen,
+    setMobileNavOpen,
+  } = usePosStore();
   const { isAdmin, isStaff, hasPermission } = useRoleAccess();
   const { planId, planName, checkFeature, checkLanguage } = usePlanAccess(activeBrandId);
   const t = translations[language];
@@ -163,7 +173,8 @@ export function PosSidebar() {
 
   return (
     <>
-      <aside className="no-print w-16 bg-white border-r border-slate-200 flex flex-col justify-between items-center py-4 z-20 shrink-0 h-screen overflow-y-auto overflow-x-hidden">
+      {/* 1. DESKTOP & TABLET SLIM ICON RAIL (hidden on mobile < md) */}
+      <aside className="no-print hidden md:flex w-16 bg-white border-r border-slate-200 flex-col justify-between items-center py-4 z-20 shrink-0 h-screen overflow-y-auto overflow-x-hidden">
         {/* Brand Icon at Top */}
         <div className="flex flex-col items-center gap-2">
           <Link
@@ -336,6 +347,221 @@ export function PosSidebar() {
           </Link>
         </div>
       </aside>
+
+      {/* 2. MOBILE SLIDE-OUT NAVIGATION DRAWER (< md) */}
+      {isMobileNavOpen && (
+        <div className="no-print fixed inset-0 z-50 md:hidden flex">
+          <div
+            className="fixed inset-0 bg-slate-950/50 backdrop-blur-xs"
+            onClick={() => setMobileNavOpen(false)}
+          />
+          <aside className="relative z-10 w-72 max-w-[85vw] h-full bg-white border-e border-slate-200 shadow-2xl flex flex-col justify-between overflow-y-auto">
+            <div className="p-4 space-y-4">
+              {/* Drawer Header */}
+              <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-100">
+                <Link
+                  href={`/shop/${activeBrandId || 'oursell'}`}
+                  onClick={() => setMobileNavOpen(false)}
+                  className="flex items-center gap-2.5 min-w-0"
+                >
+                  <img
+                    src="/logo.png"
+                    alt="OURSELL"
+                    className="w-9 h-9 rounded-full object-cover shrink-0 border border-slate-200"
+                  />
+                  <div className="min-w-0">
+                    <span className="font-black text-sm text-slate-900 block truncate">
+                      {brandName || 'OURSELL POS'}
+                    </span>
+                    <span className="text-[10px] font-mono text-slate-500 block truncate">
+                      {activeBrandId || 'oursell'}
+                    </span>
+                  </div>
+                </Link>
+                <button
+                  onClick={() => setMobileNavOpen(false)}
+                  aria-label="Close navigation"
+                  className="min-w-[44px] min-h-[44px] rounded-xl text-slate-500 hover:bg-slate-100 flex items-center justify-center"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              {/* Admin Console Shortcut */}
+              {isAdmin && (
+                <Link
+                  href={`/shop/${activeBrandId || 'oursell'}/admin`}
+                  onClick={() => setMobileNavOpen(false)}
+                  className="flex items-center gap-3 px-3.5 min-h-[44px] rounded-2xl bg-slate-900 text-white font-bold text-xs shadow-xs"
+                >
+                  <ShieldCheck className="w-4 h-4 text-[#C4F12A] shrink-0" />
+                  <span>Admin Console</span>
+                </Link>
+              )}
+
+              {/* Primary Navigation */}
+              <div className="space-y-1">
+                <span className="px-2 text-[10px] font-black tracking-wider text-slate-400 uppercase block">
+                  POS & Operations
+                </span>
+                <nav className="space-y-1">
+                  {navItems.map((item) => {
+                    const Icon = item.icon;
+                    const isActive = pathname === item.href;
+                    const isItemRestrictedRole = !hasNavPermission(item);
+
+                    let isPlanLocked = false;
+                    let minPlan = 'Starter';
+                    if (item.featureKey) {
+                      const check = checkFeature(item.featureKey);
+                      isPlanLocked = !check.allowed;
+                      minPlan = check.minPlan;
+                    }
+
+                    if (item.hideIfPlanLocked && isPlanLocked) return null;
+
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        onClick={(e) => {
+                          handleNavClick(e, item);
+                          if (!e.defaultPrevented) setMobileNavOpen(false);
+                        }}
+                        className={`flex items-center justify-between gap-3 px-3.5 min-h-[44px] rounded-2xl text-xs font-bold transition ${
+                          isItemRestrictedRole
+                            ? 'text-slate-300'
+                            : isActive
+                            ? 'bg-teal-50 text-teal-800'
+                            : 'text-slate-700 hover:bg-slate-50'
+                        }`}
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <Icon className="w-4 h-4 shrink-0" />
+                          <span className="truncate">{item.label}</span>
+                        </div>
+                        {isPlanLocked && !isItemRestrictedRole && (
+                          <span className="text-[9px] font-black uppercase px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 shrink-0">
+                            {minPlan}
+                          </span>
+                        )}
+                        {isItemRestrictedRole && <Lock className="w-3.5 h-3.5 text-slate-300 shrink-0" />}
+                      </Link>
+                    );
+                  })}
+                </nav>
+              </div>
+
+              {/* Communication Section */}
+              <div className="space-y-1 pt-2 border-t border-slate-100">
+                <span className="px-2 text-[10px] font-black tracking-wider text-slate-400 uppercase block">
+                  Oursell Connect
+                </span>
+                <nav className="space-y-1">
+                  {[
+                    { label: 'Chats', href: '/communication', icon: MessageSquare },
+                    { label: 'Groups', href: '/communication?tab=groups', icon: Users },
+                    { label: 'Calls', href: '/communication?tab=calls', icon: Phone },
+                    { label: 'Shared Files', href: '/communication?tab=files', icon: FolderOpen },
+                  ].map((comm) => {
+                    const Icon = comm.icon;
+                    return (
+                      <Link
+                        key={comm.href}
+                        href={comm.href}
+                        onClick={() => setMobileNavOpen(false)}
+                        className="flex items-center gap-3 px-3.5 min-h-[44px] rounded-2xl text-xs font-bold text-slate-700 hover:bg-teal-50/70 hover:text-teal-800 transition"
+                      >
+                        <Icon className="w-4 h-4 shrink-0" />
+                        <span>{comm.label}</span>
+                      </Link>
+                    );
+                  })}
+                </nav>
+              </div>
+            </div>
+
+            {/* Drawer Footer: Language, Cashier & Logout */}
+            <div className="p-4 border-t border-slate-100 bg-slate-50/70 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <button
+                  onClick={cycleLanguage}
+                  className="flex-1 flex items-center justify-center gap-2 min-h-[44px] px-3 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700"
+                >
+                  <Languages className="w-4 h-4 text-teal-600" />
+                  <span>Lang: {language.toUpperCase()}</span>
+                </button>
+                <Link
+                  href="/login"
+                  onClick={() => setMobileNavOpen(false)}
+                  className="flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-xl bg-rose-50 border border-rose-200 text-xs font-bold text-rose-700"
+                >
+                  <LogOut className="w-4 h-4" />
+                  <span>Logout</span>
+                </Link>
+              </div>
+              <div className="flex items-center gap-2.5 px-1 text-xs">
+                <div
+                  className={`w-8 h-8 rounded-full border-2 text-white flex items-center justify-center font-bold text-[11px] shrink-0 ${
+                    isAdmin ? 'bg-slate-900 border-[#C4F12A]' : 'bg-teal-700 border-teal-300'
+                  }`}
+                >
+                  {activeCashier.name
+                    ? activeCashier.name
+                        .split(' ')
+                        .map((n) => n[0])
+                        .join('')
+                        .slice(0, 2)
+                        .toUpperCase()
+                    : 'OU'}
+                </div>
+                <div className="min-w-0">
+                  <span className="font-bold text-slate-900 block truncate">{activeCashier.name}</span>
+                  <span className="text-[10px] font-mono text-slate-500">
+                    {isAdmin ? 'STORE_ADMIN' : 'STORE_STAFF'}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </aside>
+        </div>
+      )}
+
+      {/* 3. MOBILE BOTTOM NAVIGATION BAR (< md) */}
+      <nav
+        aria-label="Mobile Bottom Navigation"
+        className="no-print md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 px-1.5 pt-1 pb-safe flex items-center justify-around shadow-[0_-4px_20px_rgba(15,23,42,0.06)]"
+      >
+        {[
+          { label: t.register || 'POS', href: '/pos/register', icon: ShoppingCart },
+          { label: 'Orders', href: '/pos/orders', icon: ClipboardList },
+          { label: t.inventory || 'Stock', href: '/backoffice/inventory', icon: Package },
+          { label: t.analytics || 'Reports', href: '/backoffice/analytics', icon: BarChart3 },
+        ].map((item) => {
+          const Icon = item.icon;
+          const isActive = pathname === item.href;
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              className={`flex flex-col items-center justify-center min-w-[56px] min-h-[44px] px-2 py-1 rounded-xl text-[10px] font-bold transition ${
+                isActive ? 'text-teal-700 bg-teal-50/80' : 'text-slate-500 hover:text-slate-800'
+              }`}
+            >
+              <Icon className="w-4 h-4 mb-0.5" />
+              <span className="truncate max-w-[60px]">{item.label}</span>
+            </Link>
+          );
+        })}
+        <button
+          type="button"
+          onClick={() => setMobileNavOpen(true)}
+          className="flex flex-col items-center justify-center min-w-[56px] min-h-[44px] px-2 py-1 rounded-xl text-[10px] font-bold text-slate-500 hover:text-slate-800 transition"
+        >
+          <Menu className="w-4 h-4 mb-0.5" />
+          <span>Menu</span>
+        </button>
+      </nav>
 
       <PlanGateModal
         isOpen={gateConfig.isOpen}
