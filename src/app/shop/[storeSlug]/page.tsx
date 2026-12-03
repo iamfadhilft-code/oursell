@@ -36,8 +36,8 @@ export default function StoreHomePage() {
   const router = useRouter();
   const storeSlug = (params?.storeSlug as string) || 'oursell';
 
-  const { isAuthenticated, currentRole, currentAccount, logout } = useBrandAuthStore();
-  const { language, setLanguage, currency } = usePosStore();
+  const { isAuthenticated, currentRole, currentAccount, currentBrand, logout } = useBrandAuthStore();
+  const { language, setLanguage, setActiveBrand, currency } = usePosStore();
   const t = translations[language];
 
   const [storeData, setStoreData] = useState<any>(null);
@@ -59,12 +59,20 @@ export default function StoreHomePage() {
       if (!brand) {
         brand = await db.brands.where('username').equals(storeSlug).first();
       }
-      if (!brand) {
+      if (!brand && currentBrand && (currentBrand.brandId === storeSlug || currentBrand.username === storeSlug)) {
+        brand = currentBrand;
+        await db.brands.put(currentBrand).catch(() => {});
+      }
+      if (!brand && storeSlug === 'oursell') {
         brand = await db.brands.where('brandId').equals('oursell').first();
       }
       setStoreData(brand);
 
       const targetId = brand?.brandId || storeSlug;
+      setActiveBrand(
+        targetId,
+        brand?.brandName || (storeSlug === 'oursell' ? 'Oursell Demo Store' : storeSlug)
+      );
 
       // Real DB metrics for this store
       const [allOrders, allProds] = await Promise.all([
@@ -148,7 +156,7 @@ export default function StoreHomePage() {
           <div>
             <div className="flex items-center gap-2">
               <h1 className="font-bold text-sm text-slate-900 tracking-tight">
-                {storeData?.brandName || 'Oursell Demo Store'}
+                {storeData?.brandName || currentBrand?.brandName || (storeSlug === 'oursell' ? 'Oursell Demo Store' : storeSlug)}
               </h1>
               <span className="inline-flex items-center gap-1 text-[10px] font-mono font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
@@ -217,7 +225,7 @@ export default function StoreHomePage() {
               Store Workspace Overview
             </span>
             <h2 className="text-2xl font-bold text-slate-900 tracking-tight">
-              Welcome to {storeData?.brandName || 'Oursell Demo Store'}
+              Welcome to {storeData?.brandName || currentBrand?.brandName || (storeSlug === 'oursell' ? 'Oursell Demo Store' : storeSlug)}
             </h2>
             <p className="text-xs text-slate-500 mt-1">
               Your business operations, organized in one place.
@@ -226,7 +234,7 @@ export default function StoreHomePage() {
 
           <div className="flex items-center gap-3">
             <Link
-              href="/pos/register"
+              href={`/shop/${storeSlug}/pos`}
               className="px-4 py-2.5 bg-teal-700 hover:bg-teal-800 text-white rounded-xl text-xs font-bold transition flex items-center gap-2 shadow-xs"
             >
               <ShoppingCart className="w-4 h-4" />

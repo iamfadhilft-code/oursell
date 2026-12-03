@@ -94,6 +94,7 @@ export default function StoreAdminPage() {
     currentAccount,
     switchToRole,
   } = useRoleAccess();
+  const currentBrand = useBrandAuthStore((s) => s.currentBrand);
 
   const [store, setStore] = useState<Brand | null>(null);
   const [accounts, setAccounts] = useState<StoreAccount[]>([]);
@@ -234,7 +235,13 @@ export default function StoreAdminPage() {
 
       let b = await db.brands.where('brandId').equals(storeSlug).first();
       if (!b) b = await db.brands.where('username').equals(storeSlug).first();
-      if (!b) b = await db.brands.where('brandId').equals('oursell').first();
+      if (!b && currentBrand && (currentBrand.brandId === storeSlug || currentBrand.username === storeSlug)) {
+        b = currentBrand;
+        await db.brands.put(currentBrand).catch(() => {});
+      }
+      if (!b && storeSlug === 'oursell') {
+        b = await db.brands.where('brandId').equals('oursell').first();
+      }
 
       setStore(b || null);
       if (b) {
@@ -249,7 +256,7 @@ export default function StoreAdminPage() {
       // Synchronize staff accounts and staff users between tables
       await syncStaffBetweenTables(targetId);
 
-      const [allAccs, supList, prodList, custList, expList, status] = await Promise.all([
+      const [allAccs, allSups, allProds, allCusts, allExps, status] = await Promise.all([
         db.accounts.toArray(),
         db.suppliers.toArray(),
         db.products.toArray(),
@@ -258,14 +265,21 @@ export default function StoreAdminPage() {
         getStoreSyncStatus(targetId).catch(() => null),
       ]);
 
+      const matchesStore = (brandId?: string) =>
+        brandId === targetId ||
+        brandId === storeSlug ||
+        (b?.brandId ? brandId === b.brandId : false) ||
+        (b?.username ? brandId === b.username : false);
+
       const accList = allAccs.filter(
         (a) =>
-          a.storeId === targetId ||
-          a.storeId === storeSlug ||
-          (b?.brandId && a.storeId === b.brandId) ||
-          (b?.username && a.storeId === b.username) ||
-          a.storeId === 'oursell'
+          matchesStore(a.storeId) ||
+          ((targetId === 'oursell' || storeSlug === 'oursell') && a.storeId === 'oursell')
       );
+      const supList = allSups.filter((s) => matchesStore(s.brandId));
+      const prodList = allProds.filter((p) => matchesStore(p.brandId));
+      const custList = allCusts.filter((c) => matchesStore(c.brandId));
+      const expList = allExps.filter((e) => matchesStore(e.brandId));
 
       setAccounts(accList);
       setSuppliers(supList);
@@ -865,7 +879,7 @@ export default function StoreAdminPage() {
           </p>
           <div className="pt-2">
             <Link
-              href="/pos/register"
+              href={`/shop/${storeSlug}/pos`}
               className="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-xl block transition"
             >
               Return to POS Register &rarr;
@@ -891,7 +905,7 @@ export default function StoreAdminPage() {
           <div>
             <div className="flex items-center gap-2">
               <h1 className="font-bold text-sm text-slate-900">
-                {store?.brandName || 'Oursell Demo Store'} • Admin Console
+                {store?.brandName || currentBrand?.brandName || (storeSlug === 'oursell' ? 'Oursell Demo Store' : storeSlug)} • Admin Console
               </h1>
               <span className="text-[10px] font-mono font-bold bg-slate-900 text-white px-2 py-0.5 rounded">
                 STORE_ADMIN
@@ -905,7 +919,7 @@ export default function StoreAdminPage() {
 
         <div className="flex items-center gap-2.5">
           <Link
-            href="/pos/register"
+            href={`/shop/${storeSlug}/pos`}
             className="px-3.5 py-1.5 bg-teal-700 hover:bg-teal-800 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-xs"
           >
             <ShoppingCart className="w-3.5 h-3.5" />

@@ -47,11 +47,18 @@ export default function StoreBarcodeStudioPage() {
   const [itemsToPrint, setItemsToPrint] = useState<any[]>([]);
 
   const loadData = async () => {
-    setActiveBrand(storeSlug, storeSlug === 'oursell' ? 'Oursell Demo Store' : storeSlug);
+    const brand =
+      (await db.brands.where('brandId').equals(storeSlug).first().catch(() => null)) ||
+      (await db.brands.where('username').equals(storeSlug).first().catch(() => null));
+    setActiveBrand(
+      storeSlug,
+      brand?.brandName || (storeSlug === 'oursell' ? 'Oursell Demo Store' : storeSlug)
+    );
 
     let prods = await db.products.where('brandId').equals(storeSlug).toArray();
-    if (prods.length === 0) prods = await db.products.where('brandId').equals('oursell').toArray();
-    if (prods.length === 0) prods = await db.products.toArray();
+    if (prods.length === 0 && storeSlug === 'oursell') {
+      prods = await db.products.where('brandId').equals('oursell').toArray();
+    }
 
     const [bars, logs] = await Promise.all([
       db.barcodes.where('brandId').equals(storeSlug).reverse().sortBy('createdAt'),
@@ -177,7 +184,7 @@ export default function StoreBarcodeStudioPage() {
 
         <div className="flex items-center gap-3">
           <Link
-            href="/pos/register"
+            href={`/shop/${storeSlug}/pos`}
             className="px-3.5 py-1.5 bg-teal-700 hover:bg-teal-800 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-xs"
           >
             <span>Open POS</span>

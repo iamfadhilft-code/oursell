@@ -85,12 +85,14 @@ export default function PosRegisterPage() {
 
   // Load products from Supabase store session + IndexedDB
   const loadProducts = async () => {
-    let prods = await db.products.toArray();
+    let prods = activeBrandId
+      ? await db.products.where('brandId').equals(activeBrandId).toArray()
+      : await db.products.toArray();
     try {
       const apiRes = await fetch('/api/pos/products', { cache: 'no-store' });
       if (apiRes.ok) {
         const apiData = await apiRes.json();
-        if (apiData?.success && Array.isArray(apiData.products)) {
+        if (apiData?.success && Array.isArray(apiData.products) && !apiData.isLocalOnly) {
           const remoteProds: Product[] = apiData.products.map((p: any) => ({
             id: p.id,
             brandId: p.brandId || activeBrandId,
@@ -109,8 +111,8 @@ export default function PosRegisterPage() {
             image: p.image || undefined,
             isActive: p.isActive !== false,
           }));
+          prods = remoteProds;
           if (remoteProds.length > 0) {
-            prods = remoteProds;
             await db.products.bulkPut(remoteProds).catch(() => {});
           }
         }
@@ -121,8 +123,12 @@ export default function PosRegisterPage() {
     setProducts(prods);
 
     const [shifts, orders] = await Promise.all([
-      db.shifts.toArray(),
-      db.orders.toArray(),
+      activeBrandId
+        ? db.shifts.where('brandId').equals(activeBrandId).toArray()
+        : db.shifts.toArray(),
+      activeBrandId
+        ? db.orders.where('brandId').equals(activeBrandId).toArray()
+        : db.orders.toArray(),
     ]);
 
     const openShift = shifts.find((s) => s.status === 'OPEN') || shifts[0];
@@ -140,7 +146,10 @@ export default function PosRegisterPage() {
   useEffect(() => {
     loadProducts();
     // Refresh held carts from DB
-    db.held_carts.toArray().then((held) => {
+    const heldPromise = activeBrandId
+      ? db.held_carts.where('brandId').equals(activeBrandId).toArray()
+      : db.held_carts.toArray();
+    heldPromise.then((held) => {
       usePosStore.setState({ heldCarts: held });
     });
   }, [activeBrandId]);
