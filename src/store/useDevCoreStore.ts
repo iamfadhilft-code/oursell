@@ -321,15 +321,25 @@ export const useDevCoreStore = create<DevCoreState>((set, get) => ({
         console.warn('API login error or timeout, trying local secure verification fallback...');
       }
 
-    // Step B: Direct local DB authentication with cryptographic SHA-256 verification
-    try {
-      await seedInitialData().catch(() => {});
+      // Step B: Direct local DB authentication with cryptographic SHA-256 verification
+      try {
+        const withTimeout = <T>(promise: Promise<T>, ms: number, fallback: T): Promise<T> =>
+          Promise.race([
+            promise,
+            new Promise<T>((resolve) => setTimeout(() => resolve(fallback), ms)),
+          ]);
 
-      let user = await db.dev_core_users
-        .where('username')
-        .equalsIgnoreCase(trimmedUser)
-        .first()
-        .catch(() => null);
+        await withTimeout(seedInitialData().catch(() => {}), 3000, undefined);
+
+        let user = await withTimeout(
+          db.dev_core_users
+            .where('username')
+            .equalsIgnoreCase(trimmedUser)
+            .first()
+            .catch(() => null),
+          3000,
+          null
+        );
 
       // Handle bootstrap if first run in browser
       if (!user && trimmedUser === 'devcore') {
