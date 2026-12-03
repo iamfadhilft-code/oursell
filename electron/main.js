@@ -1,12 +1,12 @@
 const { app, BrowserWindow, Menu, ipcMain, shell } = require('electron');
 const path = require('path');
 
-const APP_URL = process.env.OURSELL_APP_URL || 'https://oursell.app';
+const APP_URL = process.env.OURSELL_APP_URL || 'https://oursell.vercel.app';
 const APP_ORIGIN = (() => {
   try {
     return new URL(APP_URL).origin;
   } catch {
-    return 'https://oursell.app';
+    return 'https://oursell.vercel.app';
   }
 })();
 const IS_DEV = process.env.NODE_ENV === 'development' || Boolean(process.env.OURSELL_APP_URL);

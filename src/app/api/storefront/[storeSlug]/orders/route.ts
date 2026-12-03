@@ -25,6 +25,30 @@ export async function POST(
       return NextResponse.json({ success: false, error: 'Database unavailable' }, { status: 503 });
     }
 
+    // Validate table availability when a table is manually selected (non-QR)
+    if (tableId && !tableToken) {
+      const { data: sfData } = await (supabase as any).rpc('rpc_get_public_storefront', {
+        p_store_slug: storeSlug,
+      });
+      const sfTables = Array.isArray(sfData?.tables) ? sfData.tables : [];
+      const matched = sfTables.find((t: any) => t.id === tableId);
+      if (!matched) {
+        return NextResponse.json(
+          { success: false, error: 'Selected table was not found for this store.' },
+          { status: 400 }
+        );
+      }
+      if (String(matched.status || '').toUpperCase() !== 'AVAILABLE') {
+        return NextResponse.json(
+          {
+            success: false,
+            error: `Table ${matched.tableNumber} is no longer available. Please select another table.`,
+          },
+          { status: 409 }
+        );
+      }
+    }
+
     const { data, error } = await (supabase as any).rpc('rpc_create_customer_order', {
       p_store_slug: storeSlug,
       p_items: items || [],

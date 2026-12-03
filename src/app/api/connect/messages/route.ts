@@ -80,20 +80,42 @@ export async function GET(request: NextRequest) {
     const staffMap = new Map((staffRes.data || []).map((s) => [s.id, s]));
     const msgById = new Map(msgList.map((m) => [m.id, m]));
 
-    // Sign R2 URLs for attachments
+    // Sign Supabase Storage URLs for attachments
+    const storageFileIds = Array.from(
+      new Set((attRes.data || []).map((a) => a.storage_file_id).filter(Boolean) as string[])
+    );
+    const bucketByFileId = new Map<string, string>();
+    if (storageFileIds.length > 0) {
+      const { data: sfRows } = await ctx.supabase
+        .from('storage_files')
+        .select('id, r2_bucket')
+        .in('id', storageFileIds)
+        .eq('business_id', ctx.businessId);
+      for (const row of sfRows || []) {
+        if (row.id && row.r2_bucket) {
+          bucketByFileId.set(row.id, row.r2_bucket);
+        }
+      }
+    }
+
     const attachmentsWithUrls = await Promise.all(
       (attRes.data || []).map(async (att) => {
         let signedUrl: string | undefined;
         if (isR2Configured && att.r2_key) {
           try {
+            const bucket =
+              (att.storage_file_id ? bucketByFileId.get(att.storage_file_id) : undefined) ||
+              'communication';
             signedUrl = await createR2PresignedDownloadUrl({
               key: att.r2_key,
+              bucket,
               fileName: att.file_name,
               inline: true,
               expiresInSeconds: 900,
+              supabase: ctx.supabase,
             });
           } catch {
-            // Keep undefined if signing fails
+            signedUrl = undefined;
           }
         }
         return { ...att, signed_url: signedUrl };

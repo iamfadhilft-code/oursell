@@ -33,10 +33,12 @@ export function SharedFilesPanel({
   const [files, setFiles] = useState<StorageFileRecord[]>([]);
   const [usage, setUsage] = useState<StorageUsageSummary | null>(null);
   const [r2Configured, setR2Configured] = useState(true);
+  const [missingEnvVars, setMissingEnvVars] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [failedFile, setFailedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<{ url: string; mime: string; name: string } | null>(null);
 
   const buildAuthHeaders = async (): Promise<Record<string, string>> => {
@@ -70,6 +72,7 @@ export function SharedFilesPanel({
         setFiles(data.files || []);
         setUsage(data.usage || null);
         setR2Configured(Boolean(data.r2Configured));
+        setMissingEnvVars(Array.isArray(data.missingEnvVars) ? data.missingEnvVars : []);
         setErrorMsg(null);
       } else {
         setErrorMsg(data?.error || 'Failed to load shared files.');
@@ -85,15 +88,13 @@ export function SharedFilesPanel({
     loadFiles();
   }, []);
 
-  const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  const uploadFile = async (file: File) => {
     if (!r2Configured) {
-      setErrorMsg('Cloudflare R2 storage is not configured in server environment variables.');
-      e.target.value = '';
+      setErrorMsg('Supabase Storage is not configured on the server.');
       return;
     }
     setErrorMsg(null);
+    setFailedFile(null);
     setUploading(true);
     setUploadProgress(0);
 
@@ -117,25 +118,38 @@ export function SharedFilesPanel({
       try {
         const res = JSON.parse(xhr.responseText);
         if (xhr.status >= 200 && xhr.status < 300 && res.success) {
+          setFailedFile(null);
           loadFiles();
         } else {
+          setFailedFile(file);
           setErrorMsg(res.error || 'Upload failed.');
         }
       } catch {
+        setFailedFile(file);
         setErrorMsg('Upload failed with unexpected response.');
       }
     };
     xhr.onerror = () => {
       setUploading(false);
+      setFailedFile(file);
       setErrorMsg('Network error during file upload.');
     };
     xhr.send(formData);
+  };
+
+  const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    await uploadFile(file);
     e.target.value = '';
   };
 
   const handleOpenFile = async (file: StorageFileRecord, inline: boolean) => {
     try {
-      const res = await fetch(`/api/storage/r2/download-url?fileId=${file.id}&inline=${inline}`);
+      const headers = await buildAuthHeaders();
+      const res = await fetch(`/api/storage/r2/download-url?fileId=${file.id}&inline=${inline}`, {
+        headers,
+      });
       const data = await res.json();
       if (!data.success) {
         setErrorMsg(data.error || 'Could not generate file link.');
@@ -152,12 +166,20 @@ export function SharedFilesPanel({
   };
 
   const handleDelete = async (fileId: string) => {
-    const res = await fetch(`/api/storage/r2/files?fileId=${fileId}`, { method: 'DELETE' });
-    const data = await res.json();
-    if (data.success) {
-      loadFiles();
-    } else {
-      setErrorMsg(data.error || 'Could not delete file.');
+    try {
+      const headers = await buildAuthHeaders();
+      const res = await fetch(`/api/storage/r2/files?fileId=${fileId}`, {
+        method: 'DELETE',
+        headers,
+      });
+      const data = await res.json();
+      if (data.success) {
+        loadFiles();
+      } else {
+        setErrorMsg(data.error || 'Could not delete file.');
+      }
+    } catch {
+      setErrorMsg('Network error deleting file.');
     }
   };
 
@@ -171,7 +193,7 @@ export function SharedFilesPanel({
             Shared Business & Team Files
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
-            Secured in Cloudflare R2 with private signed URLs & shop-level isolation.
+            Secured in Supabase Storage with private signed URLs &amp; shop-level isolation.
           </p>
         </div>
 
@@ -181,7 +203,7 @@ export function SharedFilesPanel({
               ? 'bg-slate-300 cursor-not-allowed'
               : 'bg-teal-600 hover:bg-teal-700 cursor-pointer'
           }`}
-          title={!r2Configured ? 'Configure Cloudflare R2 environment variables to enable uploads' : 'Upload Document'}
+          title={!r2Configured ? 'Supabase Storage is unavailable' : 'Upload Document'}
         >
           {uploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
           <span>{uploading ? `Uploading ${uploadProgress}%` : 'Upload Document'}</span>
@@ -221,23 +243,38 @@ export function SharedFilesPanel({
         <div className="mx-5 mt-4 p-3.5 rounded-2xl bg-amber-50 border border-amber-200 flex items-start gap-3 text-xs text-amber-800">
           <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-600" />
           <div>
-            <p className="font-bold">Cloudflare R2 credentials are not configured yet</p>
+            <p className="font-bold">Supabase Storage is currently unavailable</p>
             <p className="mt-0.5">
-              Set <code className="font-mono bg-amber-100 px-1 rounded">R2_ACCOUNT_ID</code>,{' '}
-              <code className="font-mono bg-amber-100 px-1 rounded">R2_ACCESS_KEY_ID</code>,{' '}
-              <code className="font-mono bg-amber-100 px-1 rounded">R2_SECRET_ACCESS_KEY</code>, and{' '}
-              <code className="font-mono bg-amber-100 px-1 rounded">R2_BUCKET_NAME</code> in your environment to enable uploads & downloads.
+              Please verify your Supabase project connection
+              {missingEnvVars.length > 0 ? ` (missing: ${missingEnvVars.join(', ')})` : ''} to enable uploads &amp; downloads.
             </p>
           </div>
         </div>
       )}
 
       {errorMsg && (
-        <div className="mx-5 mt-4 p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 flex items-center justify-between">
+        <div className="mx-5 mt-4 p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 flex items-center justify-between gap-2">
           <span>{errorMsg}</span>
-          <button onClick={() => setErrorMsg(null)} className="text-red-500 hover:text-red-700">
-            <X className="w-4 h-4" />
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            {failedFile && (
+              <button
+                onClick={() => uploadFile(failedFile)}
+                disabled={uploading}
+                className="px-2.5 py-1 rounded-lg bg-red-600 text-white font-semibold hover:bg-red-700 disabled:opacity-50"
+              >
+                Retry Upload
+              </button>
+            )}
+            <button
+              onClick={() => {
+                setErrorMsg(null);
+                setFailedFile(null);
+              }}
+              className="text-red-500 hover:text-red-700"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
         </div>
       )}
 

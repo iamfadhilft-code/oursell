@@ -124,7 +124,11 @@ export default function FoodDashStorefront({
     [store, previewCustomization, payload.customization]
   );
   const theme = config.theme;
-  const isFood = store.storeType === 'FOOD';
+  const normalizedCategory = String(store.category || '').trim().toLowerCase();
+  const isFood =
+    store.storeType === 'FOOD' ||
+    normalizedCategory === 'cafe' ||
+    normalizedCategory === 'restaurant';
   const currency = store.currency || '₹';
 
   const [activeView, setActiveView] = useState<'home' | 'menu'>(lockedTable ? 'menu' : initialView);
@@ -139,8 +143,15 @@ export default function FoodDashStorefront({
   // Cart & Order state
   const [cart, setCart] = useState<FoodDashCartEntry[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
+  const [liveTables, setLiveTables] = useState<StoreTableInfo[]>(tables || []);
+  const [loadingTables, setLoadingTables] = useState(false);
   const [selectedTable, setSelectedTable] = useState<StoreTableInfo | null>(lockedTable);
   const [tableModalOpen, setTableModalOpen] = useState(false);
+  const [tableSelectionError, setTableSelectionError] = useState<string | null>(null);
+  const [pendingCartAdd, setPendingCartAdd] = useState<{
+    product: StorefrontProduct;
+    quantity: number;
+  } | null>(null);
 
   // Retail fulfilment + customer fields
   const [fulfilmentMethod, setFulfilmentMethod] = useState<'LIVE_CART' | 'PICK'>('LIVE_CART');
@@ -158,6 +169,77 @@ export default function FoodDashStorefront({
   const seenAlarmsRef = useRef<Set<string>>(new Set());
 
   const storageKey = `oursell_guest_order_${store.slug}`;
+  const tableSessionKey = `oursell_selected_table_${store.slug}`;
+
+  const availableTables = useMemo(
+    () =>
+      (liveTables || []).filter(
+        (t) => String(t.status || '').toUpperCase() === 'AVAILABLE'
+      ),
+    [liveTables]
+  );
+
+  const refreshTables = async (): Promise<StoreTableInfo[]> => {
+    if (previewMode || !isFood) return liveTables;
+    setLoadingTables(true);
+    try {
+      const res = await fetch(`/api/storefront/${encodeURIComponent(store.slug)}`, {
+        cache: 'no-store',
+      });
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.found && Array.isArray(data.tables)) {
+        setLiveTables(data.tables);
+        return data.tables as StoreTableInfo[];
+      }
+    } catch {
+      // Keep existing tables if network transiently fails
+    } finally {
+      setLoadingTables(false);
+    }
+    return liveTables;
+  };
+
+  // Restore selected table session across browsing & enforce gate on /menu
+  useEffect(() => {
+    if (!isFood || lockedTable) return;
+    let restored: StoreTableInfo | null = null;
+    if (typeof window !== 'undefined') {
+      try {
+        const raw = sessionStorage.getItem(tableSessionKey);
+        if (raw) {
+          const parsed = JSON.parse(raw) as StoreTableInfo;
+          const match = (liveTables || []).find(
+            (t) =>
+              t.id === parsed.id &&
+              String(t.status || '').toUpperCase() === 'AVAILABLE'
+          );
+          if (match) {
+            restored = match;
+            setSelectedTable(match);
+          } else {
+            sessionStorage.removeItem(tableSessionKey);
+          }
+        }
+      } catch {
+        // Ignore storage error
+      }
+    }
+    if (initialView === 'menu' && !restored) {
+      setTableModalOpen(true);
+      refreshTables();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isFood, lockedTable, initialView, tableSessionKey]);
+
+  // Persist selected table for the active session
+  useEffect(() => {
+    if (!isFood || lockedTable || typeof window === 'undefined') return;
+    if (selectedTable) {
+      sessionStorage.setItem(tableSessionKey, JSON.stringify(selectedTable));
+    } else {
+      sessionStorage.removeItem(tableSessionKey);
+    }
+  }, [isFood, lockedTable, selectedTable, tableSessionKey]);
   const cartStorageKey = `oursell_guest_cart_${store.slug}`;
 
   // Restore saved cart and active order on mount (non-preview only)
@@ -366,6 +448,13 @@ export default function FoodDashStorefront({
 
   const addToCart = (product: StorefrontProduct, qtyToAdd?: number) => {
     const qty = qtyToAdd ?? getQtyForCard(product.id);
+    if (isFood && !selectedTable && !lockedTable) {
+      setPendingCartAdd({ product, quantity: qty });
+      setTableSelectionError(null);
+      setTableModalOpen(true);
+      refreshTables();
+      return;
+    }
     setCart((prev) => {
       const existing = prev.find((item) => item.product.id === product.id);
       if (existing) {
@@ -424,12 +513,56 @@ export default function FoodDashStorefront({
 
   const cartTotal = Math.max(0, Number((cartSubtotal - promoDiscount + cartTax).toFixed(2)));
 
+  const openTableSelectionGate = () => {
+    setTableSelectionError(null);
+    setTableModalOpen(true);
+    refreshTables();
+  };
+
   const handleOrderNowClick = () => {
     if (isFood && !selectedTable && !lockedTable) {
-      setTableModalOpen(true);
+      openTableSelectionGate();
       return;
     }
     setActiveView('menu');
+    if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleMenuClick = () => {
+    if (isFood && !selectedTable && !lockedTable) {
+      openTableSelectionGate();
+      return;
+    }
+    setActiveView('menu');
+    if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleSelectTable = (table: StoreTableInfo) => {
+    if (String(table.status || '').toUpperCase() !== 'AVAILABLE') {
+      setTableSelectionError(`Table ${table.tableNumber} is not available.`);
+      return;
+    }
+    setTableSelectionError(null);
+    setSelectedTable(table);
+    setTableModalOpen(false);
+    setActiveView('menu');
+    if (pendingCartAdd) {
+      const { product, quantity } = pendingCartAdd;
+      setPendingCartAdd(null);
+      setCart((prev) => {
+        const existing = prev.find((item) => item.product.id === product.id);
+        if (existing) {
+          return prev.map((item) =>
+            item.product.id === product.id
+              ? { ...item, quantity: item.quantity + quantity }
+              : item
+          );
+        }
+        return [...prev, { product, quantity }];
+      });
+      setCardQty((prev) => ({ ...prev, [product.id]: 1 }));
+      setCartOpen(true);
+    }
     if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -446,8 +579,25 @@ export default function FoodDashStorefront({
       return;
     }
     if (isFood && !selectedTable && !tableQrToken) {
-      setTableModalOpen(true);
+      openTableSelectionGate();
       return;
+    }
+    if (isFood && selectedTable && !lockedTable) {
+      const freshTables = await refreshTables();
+      const stillAvailable = freshTables.find(
+        (t) =>
+          t.id === selectedTable.id &&
+          String(t.status || '').toUpperCase() === 'AVAILABLE'
+      );
+      if (!stillAvailable) {
+        setSelectedTable(null);
+        setCartOpen(false);
+        setTableSelectionError(
+          `Table ${selectedTable.tableNumber} is no longer available. Please select an available table.`
+        );
+        setTableModalOpen(true);
+        return;
+      }
     }
     if (!isFood && customerPhone.replace(/\D/g, '').length < 7) {
       setOrderError('Please enter a valid mobile/phone number.');
@@ -561,7 +711,7 @@ export default function FoodDashStorefront({
               </button>
               <button
                 type="button"
-                onClick={() => setActiveView('menu')}
+                onClick={handleMenuClick}
                 className="relative py-1 transition hover:opacity-80"
                 style={{ color: activeView === 'menu' ? theme.primaryColor : theme.navColor }}
               >
@@ -607,7 +757,7 @@ export default function FoodDashStorefront({
               type="button"
               onClick={() => {
                 setSearchOpen((v) => !v);
-                setActiveView('menu');
+                handleMenuClick();
               }}
               aria-label="Search products"
               className="w-10 h-10 rounded-full flex items-center justify-center bg-white border border-black/10 hover:scale-105 transition shadow-xs"
@@ -658,8 +808,8 @@ export default function FoodDashStorefront({
             <button
               type="button"
               onClick={() => {
-                setActiveView('menu');
                 setMobileMenuOpen(false);
+                handleMenuClick();
               }}
               className="block w-full text-left py-2 font-bold text-sm"
             >
@@ -837,7 +987,7 @@ export default function FoodDashStorefront({
                   </button>
                   <button
                     type="button"
-                    onClick={() => setActiveView('menu')}
+                    onClick={handleMenuClick}
                     className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full text-sm font-bold bg-white border border-black/10 hover:border-black/30 transition"
                   >
                     <span>Explore Menu</span>
@@ -998,7 +1148,7 @@ export default function FoodDashStorefront({
                 </div>
                 <button
                   type="button"
-                  onClick={() => setActiveView('menu')}
+                  onClick={handleMenuClick}
                   className="px-6 py-2.5 rounded-full text-xs font-extrabold transition border"
                   style={{
                     backgroundColor: theme.surfaceColor,
@@ -1077,6 +1227,50 @@ export default function FoodDashStorefront({
               )}
             </section>
           )}
+        </main>
+      ) : isFood && !selectedTable && !lockedTable ? (
+        /* MANDATORY TABLE SELECTION GATE FOR CAFE & RESTAURANT BEFORE MENU */
+        <main className="max-w-3xl mx-auto px-4 sm:px-8 py-16">
+          <div className="bg-white rounded-3xl p-8 sm:p-10 shadow-xl border border-orange-100 text-center space-y-6">
+            <div
+              className="w-16 h-16 rounded-2xl mx-auto flex items-center justify-center"
+              style={{ backgroundColor: theme.surfaceColor, color: theme.primaryColor }}
+            >
+              <UtensilsCrossed className="w-8 h-8" />
+            </div>
+            <div className="space-y-2">
+              <span
+                className="text-xs font-extrabold uppercase tracking-wider"
+                style={{ color: theme.primaryColor }}
+              >
+                Dine-In Table Required
+              </span>
+              <h2 className="text-2xl sm:text-3xl font-black text-[#1F1F1F]">
+                Select Your Dining Table to View the Menu
+              </h2>
+              <p className="text-sm text-neutral-600 max-w-md mx-auto">
+                Please choose an available table below before browsing the menu and placing your order.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              <button
+                type="button"
+                onClick={openTableSelectionGate}
+                className="inline-flex items-center gap-2 px-7 py-3.5 rounded-full text-sm font-extrabold text-white shadow-lg hover:opacity-95 transition"
+                style={{ backgroundColor: theme.buttonColor }}
+              >
+                <span>Choose Available Table</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveView('home')}
+                className="px-6 py-3.5 rounded-full text-sm font-bold bg-neutral-100 hover:bg-neutral-200 transition"
+              >
+                Back to Home
+              </button>
+            </div>
+          </div>
         </main>
       ) : (
         /* VIEW 2: FIXED FOOD DASH MENU PAGE (Desktop all-1.jpg Reference) */
@@ -1343,37 +1537,58 @@ export default function FoodDashStorefront({
                 </span>
                 <h3 className="text-xl font-black text-[#1F1F1F]">Select Your Dining Table</h3>
               </div>
-              <button
-                type="button"
-                onClick={() => setTableModalOpen(false)}
-                className="p-2 rounded-full hover:bg-neutral-100"
-              >
-                <X className="w-5 h-5" />
-              </button>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => refreshTables()}
+                  disabled={loadingTables}
+                  className="px-3 py-1.5 rounded-full text-xs font-bold bg-neutral-100 hover:bg-neutral-200 text-neutral-700 disabled:opacity-50"
+                >
+                  {loadingTables ? 'Refreshing...' : 'Refresh'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTableModalOpen(false);
+                    setPendingCartAdd(null);
+                  }}
+                  className="p-2 rounded-full hover:bg-neutral-100"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
             </div>
 
-            {tables.length === 0 ? (
+            {tableSelectionError && (
+              <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-bold flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>{tableSelectionError}</span>
+              </div>
+            )}
+
+            {loadingTables && availableTables.length === 0 ? (
+              <div className="py-10 text-center text-neutral-500 text-xs font-semibold flex flex-col items-center gap-2">
+                <Loader2 className="w-5 h-5 animate-spin" style={{ color: theme.primaryColor }} />
+                <span>Checking available dining tables...</span>
+              </div>
+            ) : availableTables.length === 0 ? (
               <div className="p-6 rounded-2xl bg-[#FFF4EC] text-center space-y-2">
                 <p className="text-sm font-bold text-[#1F1F1F]">
-                  No active tables configured yet by this store.
+                  No available dining tables right now.
                 </p>
                 <p className="text-xs text-neutral-500">
-                  Please ask store staff or try scanning a Table QR code.
+                  All tables are currently occupied or reserved. Please refresh or scan a Table QR code.
                 </p>
               </div>
             ) : (
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 max-h-72 overflow-y-auto">
-                {tables.map((t) => {
+                {availableTables.map((t) => {
                   const isSelected = selectedTable?.id === t.id;
                   return (
                     <button
                       key={t.id}
                       type="button"
-                      onClick={() => {
-                        setSelectedTable(t);
-                        setTableModalOpen(false);
-                        setActiveView('menu');
-                      }}
+                      onClick={() => handleSelectTable(t)}
                       className="p-4 rounded-2xl border-2 text-left transition flex flex-col justify-between gap-2"
                       style={{
                         borderColor: isSelected ? theme.primaryColor : '#E5E7EB',
@@ -1424,7 +1639,7 @@ export default function FoodDashStorefront({
                       type="button"
                       onClick={() => {
                         setCartOpen(false);
-                        setActiveView('menu');
+                        handleMenuClick();
                       }}
                       className="px-5 py-2 rounded-full text-xs font-extrabold text-white"
                       style={{ backgroundColor: theme.buttonColor }}
@@ -1484,7 +1699,7 @@ export default function FoodDashStorefront({
                           {!lockedTable && (
                             <button
                               type="button"
-                              onClick={() => setTableModalOpen(true)}
+                              onClick={openTableSelectionGate}
                               className="text-xs font-bold underline"
                               style={{ color: theme.primaryColor }}
                             >

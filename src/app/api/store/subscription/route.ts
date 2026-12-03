@@ -20,14 +20,14 @@ export async function GET(request: NextRequest) {
 
     const business = await resolveStoreBusiness(supabase, storeId, storeSlugParam);
 
+    const localSess = readStoreSessionFromRequest(request);
     if (!business) {
-      const localSess = readStoreSessionFromRequest(request);
-      if (localSess && !localSess.sessionToken && localSess.storeSlug.toLowerCase() === storeId.trim().toLowerCase()) {
+      if (localSess && localSess.storeSlug.toLowerCase() === storeId.trim().toLowerCase()) {
         const planId = normalizePlanId(localSess.planId);
         return NextResponse.json({
           success: true,
           isLocalOnly: true,
-          store: { id: localSess.accountId, slug: localSess.storeSlug, name: localSess.storeName, currency: localSess.currency || '₹' },
+          store: { id: localSess.businessId || localSess.accountId, slug: localSess.storeSlug, name: localSess.storeName, currency: localSess.currency || '₹' },
           subscription: { plan_id: planId, plan_name: getPlanDisplayName(planId), status: 'ACTIVE' },
           events: [],
         });
@@ -48,7 +48,19 @@ export async function GET(request: NextRequest) {
       .order('created_at', { ascending: false })
       .limit(20);
 
-    const planId = normalizePlanId(sub?.plan_id || sub?.plan_tier);
+    let resolvedPlan = sub?.plan_id || sub?.plan_tier;
+    if (!resolvedPlan && localSess?.sessionToken) {
+      try {
+        const { data: verified } = await (supabase as any).rpc('rpc_verify_staff_session', {
+          p_session_token: localSess.sessionToken,
+        });
+        const row = Array.isArray(verified) ? verified[0] : null;
+        if (row?.plan_id) resolvedPlan = row.plan_id;
+      } catch {
+        // Non-fatal
+      }
+    }
+    const planId = normalizePlanId(resolvedPlan || localSess?.planId);
 
     return NextResponse.json({
       success: true,

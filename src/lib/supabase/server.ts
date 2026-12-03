@@ -2,24 +2,21 @@ import { createServerClient } from '@supabase/ssr';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { cookies } from 'next/headers';
 import type { Database } from '@/types/supabase';
+import {
+  getSupabaseServiceRoleKey,
+  isSupabasePublicConfigured,
+  isSupabaseServiceRoleConfigured,
+  SUPABASE_PROJECT_REF,
+  SUPABASE_PUBLIC_KEY,
+  SUPABASE_URL,
+} from './config';
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
-const supabasePublishableKey =
-  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-  '';
-const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+export const isSupabaseServerConfigured = isSupabasePublicConfigured;
+export const isSupabaseAdminConfigured = isSupabaseServiceRoleConfigured();
 
-export const isSupabaseServerConfigured = Boolean(
-  supabaseUrl &&
-    supabasePublishableKey &&
-    !supabaseUrl.includes('placeholder') &&
-    supabaseUrl.startsWith('http')
-);
-
-export const isSupabaseAdminConfigured = Boolean(
-  isSupabaseServerConfigured && supabaseServiceRoleKey
-);
+export function getServerSupabaseProjectRef(): string | null {
+  return SUPABASE_PROJECT_REF;
+}
 
 /**
  * Creates a request-scoped SSR Supabase client bound to Next.js HTTP-only cookies.
@@ -32,7 +29,7 @@ export async function createSupabaseServerClient(): Promise<SupabaseClient<Datab
 
   const cookieStore = await cookies();
 
-  return createServerClient<Database>(supabaseUrl, supabasePublishableKey, {
+  return createServerClient<Database>(SUPABASE_URL, SUPABASE_PUBLIC_KEY, {
     cookies: {
       getAll() {
         return cookieStore.getAll();
@@ -53,13 +50,33 @@ export async function createSupabaseServerClient(): Promise<SupabaseClient<Datab
 /**
  * Returns a server-only Supabase admin client using SUPABASE_SERVICE_ROLE_KEY.
  * NEVER import or expose this in Client Components.
+ * Returns null if SUPABASE_SERVICE_ROLE_KEY is not configured.
  */
 export function getSupabaseAdminClient(): SupabaseClient<Database> | null {
-  if (!isSupabaseAdminConfigured) {
+  const serviceRoleKey = getSupabaseServiceRoleKey();
+  if (!isSupabaseServerConfigured || !serviceRoleKey) {
     return null;
   }
 
-  return createClient<Database>(supabaseUrl, supabaseServiceRoleKey, {
+  return createClient<Database>(SUPABASE_URL, serviceRoleKey, {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+    },
+  });
+}
+
+/**
+ * Creates a stateless public/anon Supabase client for server-side SECURITY DEFINER RPCs
+ * and explicitly public reads. Never uses service-role credentials.
+ */
+export function createSupabasePublicServerClient(): SupabaseClient<Database> | null {
+  if (!isSupabaseServerConfigured) {
+    return null;
+  }
+
+  return createClient<Database>(SUPABASE_URL, SUPABASE_PUBLIC_KEY, {
     auth: {
       persistSession: false,
       autoRefreshToken: false,
@@ -75,7 +92,7 @@ export function createSupabaseClientWithAccessToken(
     return null;
   }
 
-  return createClient<Database>(supabaseUrl, supabasePublishableKey, {
+  return createClient<Database>(SUPABASE_URL, SUPABASE_PUBLIC_KEY, {
     auth: {
       persistSession: false,
       autoRefreshToken: false,
@@ -90,8 +107,10 @@ export function createSupabaseClientWithAccessToken(
 }
 
 /**
- * Legacy helper preserved for server API routes: returns service-role client if available,
+ * Legacy helper for server API routes: returns service-role client if available,
  * otherwise a stateless public/anon client (for SECURITY DEFINER RPCs and public reads).
+ * For RLS-protected direct table queries, prefer `createSupabaseServerClient()` (user JWT)
+ * or `getSupabaseAdminClient()` (explicitly checking for null).
  */
 export function getSupabaseServerClient(): SupabaseClient<Database> | null {
   if (!isSupabaseServerConfigured) {
@@ -101,11 +120,5 @@ export function getSupabaseServerClient(): SupabaseClient<Database> | null {
   const admin = getSupabaseAdminClient();
   if (admin) return admin;
 
-  return createClient<Database>(supabaseUrl, supabasePublishableKey, {
-    auth: {
-      persistSession: false,
-      autoRefreshToken: false,
-      detectSessionInUrl: false,
-    },
-  });
+  return createSupabasePublicServerClient();
 }

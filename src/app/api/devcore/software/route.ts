@@ -229,7 +229,7 @@ export async function PATCH(request: NextRequest) {
       if (!isStoreOrPwa) {
         if (!existing.storage_key && !existing.public_download_url) {
           return NextResponse.json(
-            { success: false, error: 'Cannot publish: no installer file uploaded to R2 or HTTPS URL provided.' },
+            { success: false, error: 'Cannot publish: no installer file uploaded to Supabase Storage or HTTPS URL provided.' },
             { status: 400 }
           );
         }
@@ -243,7 +243,7 @@ export async function PATCH(request: NextRequest) {
           const check = await verifyR2ObjectExists(existing.storage_key);
           if (!check.exists) {
             return NextResponse.json(
-              { success: false, error: 'Cannot publish: installer object was not found in Cloudflare R2.' },
+              { success: false, error: 'Cannot publish: installer object was not found in Supabase Storage.' },
               { status: 400 }
             );
           }

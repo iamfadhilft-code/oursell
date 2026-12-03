@@ -1131,7 +1131,7 @@ export function CommunicationWorkspace() {
                 {uploadingFile && (
                   <div className="px-4 py-1.5 bg-slate-50 border-t border-slate-200 text-[11px] text-slate-600 flex items-center gap-2">
                     <Loader2 className="w-3.5 h-3.5 animate-spin text-teal-600" />
-                    <span>Uploading attachment to Cloudflare R2... {uploadProgress}%</span>
+                    <span>Uploading attachment to Supabase Storage... {uploadProgress}%</span>
                   </div>
                 )}
 

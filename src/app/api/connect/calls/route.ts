@@ -1,5 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { requireConnectContext, isValidUuid } from '@/lib/auth/connectSession';
+import {
+  requireConnectContext,
+  isValidUuid,
+  fetchConnectStaffDirectory,
+} from '@/lib/auth/connectSession';
 
 const DEFAULT_MAX_GROUP_PARTICIPANTS = Math.min(
   24,
@@ -37,7 +41,7 @@ export async function GET(request: NextRequest) {
     if (error) throw error;
 
     const fetchedIds = (calls || []).map((c) => c.id);
-    const [partRes, staffRes] = await Promise.all([
+    const [partRes, staffList] = await Promise.all([
       fetchedIds.length > 0
         ? ctx.supabase
             .from('call_participants')
@@ -45,13 +49,10 @@ export async function GET(request: NextRequest) {
             .in('call_id', fetchedIds)
             .eq('business_id', ctx.businessId)
         : Promise.resolve({ data: [] }),
-      ctx.supabase
-        .from('staff_records')
-        .select('id, name, role, avatar_url, employee_id')
-        .eq('business_id', ctx.businessId),
+      fetchConnectStaffDirectory(ctx, { activeOnly: false }),
     ]);
 
-    const staffMap = new Map((staffRes.data || []).map((s) => [s.id, s]));
+    const staffMap = new Map(staffList.map((s) => [s.id, s]));
 
     const enriched = (calls || []).map((c) => ({
       ...c,
@@ -102,14 +103,9 @@ export async function POST(request: NextRequest) {
     }
 
     // Verify all participants belong to this business
-    const { data: validStaff } = await ctx.supabase
-      .from('staff_records')
-      .select('id, name')
-      .eq('business_id', ctx.businessId)
-      .eq('is_active', true)
-      .in('id', participantIds);
-
-    const validIds = (validStaff || []).map((s) => s.id);
+    const allActiveStaff = await fetchConnectStaffDirectory(ctx, { activeOnly: true });
+    const participantSet = new Set(participantIds);
+    const validIds = allActiveStaff.filter((s) => participantSet.has(s.id)).map((s) => s.id);
     if (validIds.length === 0) {
       return NextResponse.json({ success: false, error: 'No valid participants found.' }, { status: 404 });
     }
@@ -130,7 +126,21 @@ export async function POST(request: NextRequest) {
       .select('*')
       .single();
 
-    if (callErr || !call) throw callErr || new Error('Failed to create call.');
+    if (callErr || !call) {
+      const msg = (callErr as any)?.message || 'Failed to create call.';
+      const isRls = (callErr as any)?.code === '42501' || msg.toLowerCase().includes('row-level security');
+      if (isRls) {
+        return NextResponse.json(
+          {
+            success: false,
+            code: 'SERVICE_ROLE_REQUIRED',
+            error: 'Voice/video calls require SUPABASE_SERVICE_ROLE_KEY in server environment variables.',
+          },
+          { status: 503 }
+        );
+      }
+      throw new Error(msg);
+    }
 
     await ctx.supabase.from('call_participants').insert([
       {
@@ -166,9 +176,9 @@ export async function POST(request: NextRequest) {
     );
 
     return NextResponse.json({ success: true, call });
-  } catch (err) {
+  } catch (err: any) {
     return NextResponse.json(
-      { success: false, error: err instanceof Error ? err.message : 'Failed to initiate call.' },
+      { success: false, error: err?.message || 'Failed to initiate call.' },
       { status: 500 }
     );
   }

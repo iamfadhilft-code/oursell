@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireStoreSession } from '@/lib/auth/serverSession';
-import { createSupabaseServerClient, getSupabaseServerClient } from '@/lib/supabase/server';
+import { createSupabaseServerClient, getSupabaseAdminClient } from '@/lib/supabase/server';
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -11,8 +11,17 @@ function toUuidOrNull(val: unknown): string | null {
 
 async function getDbClient() {
   const ssr = await createSupabaseServerClient();
-  const hasUser = ssr ? Boolean((await ssr.auth.getUser()).data?.user) : false;
-  return (hasUser ? ssr : null) || getSupabaseServerClient();
+  if (ssr) {
+    try {
+      const { data } = await ssr.auth.getUser();
+      if (data?.user) {
+        return ssr;
+      }
+    } catch {
+      // Fall through to admin client if session is cookie-based
+    }
+  }
+  return getSupabaseAdminClient();
 }
 
 export async function GET(request: NextRequest) {

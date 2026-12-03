@@ -204,32 +204,81 @@ export async function pullStoreFromCloud(storeSlug: string): Promise<{
 
   try {
     const cleanSlug = storeSlug.trim().toLowerCase();
-    const { data: business, error: bizErr } = await supabase
+    let business: any = null;
+    let cloudProducts: any[] = [];
+    let cloudBarcodes: any[] = [];
+    let cloudCustomers: any[] = [];
+
+    const { data: directBiz, error: bizErr } = await supabase
       .from('businesses')
       .select('*')
       .eq('slug', cleanSlug)
       .maybeSingle();
 
-    if (bizErr || !business) {
+    if (!bizErr && directBiz) {
+      business = directBiz;
+      const businessId = business.id;
+      const [prodRes, barRes, custRes] = await Promise.all([
+        supabase.from('products').select('*').eq('business_id', businessId),
+        supabase.from('barcode_records').select('*').eq('business_id', businessId),
+        supabase.from('customers').select('*').eq('business_id', businessId),
+      ]);
+      cloudProducts = prodRes.data || [];
+      cloudBarcodes = barRes.data || [];
+      cloudCustomers = custRes.data || [];
+    } else if (typeof window !== 'undefined') {
+      // Fallback to authenticated server API when browser client has no Supabase JWT (cookie session)
+      const [bootRes, barRes] = await Promise.all([
+        fetch('/api/store/data?entity=register_bootstrap').then((r) => (r.ok ? r.json() : null)).catch(() => null),
+        fetch('/api/store/data?entity=barcodes').then((r) => (r.ok ? r.json() : null)).catch(() => null),
+      ]);
+      if (bootRes?.success && bootRes.business) {
+        business = bootRes.business;
+        cloudProducts = Array.isArray(bootRes.products) ? bootRes.products : [];
+        cloudCustomers = Array.isArray(bootRes.customers) ? bootRes.customers : [];
+      }
+      if (barRes?.success && Array.isArray(barRes.data)) {
+        cloudBarcodes = barRes.data;
+      }
+    }
+
+    if (!business) {
       return { success: false, message: `Store "${cleanSlug}" not found on Supabase Cloud.` };
     }
 
-    const businessId = business.id;
+    const resolvedSlug = (business.slug || cleanSlug).toLowerCase();
+
+    // Hydrate local brand cache so fresh browser profiles know store metadata
+    await db.brands
+      .put({
+        id: business.id,
+        brandId: resolvedSlug,
+        brandName: business.name || resolvedSlug.toUpperCase(),
+        ownerName: business.owner_name || 'Store Administrator',
+        username: resolvedSlug,
+        email: business.contact_email || `${resolvedSlug}@oursell.app`,
+        phone: business.contact_phone || '',
+        businessCategory: business.business_category || 'Supermarket',
+        planTier: 'Starter',
+        outletCount: 1,
+        terminalCount: 1,
+        currency: business.currency || '₹',
+        taxRateDefault: 5,
+        passwordHash: '',
+        status: business.is_active === false ? 'SUSPENDED' : 'ACTIVE',
+        createdAt: business.created_at || new Date().toISOString(),
+      })
+      .catch(() => {});
 
     // Pull Products
-    const { data: cloudProducts } = await supabase
-      .from('products')
-      .select('*')
-      .eq('business_id', businessId);
-
-    if (cloudProducts && cloudProducts.length > 0) {
+    if (cloudProducts.length > 0) {
       const localProds: Product[] = cloudProducts.map((p) => ({
         id: p.id,
-        brandId: cleanSlug,
+        brandId: resolvedSlug,
         barcode: p.barcode,
         sku: p.sku,
         title: p.title,
-        brand: p.brand_name || cleanSlug,
+        brand: p.brand_name || resolvedSlug,
         category: p.category_name || 'General',
         unit: (p.unit as any) || 'Pcs',
         costPrice: Number(p.cost_price) || 0,
@@ -245,15 +294,10 @@ export async function pullStoreFromCloud(storeSlug: string): Promise<{
     }
 
     // Pull Barcodes
-    const { data: cloudBarcodes } = await supabase
-      .from('barcode_records')
-      .select('*')
-      .eq('business_id', businessId);
-
-    if (cloudBarcodes && cloudBarcodes.length > 0) {
+    if (cloudBarcodes.length > 0) {
       const localBars = cloudBarcodes.map((b) => ({
         id: b.id,
-        brandId: cleanSlug,
+        brandId: resolvedSlug,
         productId: b.product_id || '',
         productName: b.product_name,
         productSku: b.product_sku,
@@ -268,15 +312,10 @@ export async function pullStoreFromCloud(storeSlug: string): Promise<{
     }
 
     // Pull Customers
-    const { data: cloudCustomers } = await supabase
-      .from('customers')
-      .select('*')
-      .eq('business_id', businessId);
-
-    if (cloudCustomers && cloudCustomers.length > 0) {
+    if (cloudCustomers.length > 0) {
       const localCusts: Customer[] = cloudCustomers.map((c) => ({
         id: c.id,
-        brandId: cleanSlug,
+        brandId: resolvedSlug,
         name: c.name,
         phone: c.phone || '',
         email: c.email || undefined,
@@ -289,9 +328,9 @@ export async function pullStoreFromCloud(storeSlug: string): Promise<{
       await db.customers.bulkPut(localCusts);
     }
 
-    const prodCount = cloudProducts?.length || 0;
-    const custCount = cloudCustomers?.length || 0;
-    const barCount = cloudBarcodes?.length || 0;
+    const prodCount = cloudProducts.length;
+    const custCount = cloudCustomers.length;
+    const barCount = cloudBarcodes.length;
 
     return {
       success: true,

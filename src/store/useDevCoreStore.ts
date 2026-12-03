@@ -614,7 +614,38 @@ export const useDevCoreStore = create<DevCoreState>((set, get) => ({
         }
       } catch {}
 
-      const clientStores = brands.filter((b) => b.brandId !== 'devcore');
+      // Fetch authoritative centralized Supabase snapshot from /api/devcore/data
+      let remoteSnapshot: any = null;
+      try {
+        const dcRes = await fetch('/api/devcore/data').then((r) => (r.ok ? r.json() : null)).catch(() => null);
+        if (dcRes?.success) {
+          remoteSnapshot = dcRes;
+          if (Array.isArray(dcRes.businesses) && dcRes.businesses.length > 0) {
+            const mappedBrands: Brand[] = dcRes.businesses.map((b: any) => ({
+              id: b.id,
+              brandId: (b.slug || b.id).toLowerCase(),
+              brandName: b.name,
+              ownerName: b.owner_name || 'Store Administrator',
+              username: (b.slug || b.id).toLowerCase(),
+              email: b.contact_email || `${b.slug}@oursell.app`,
+              phone: b.contact_phone || '',
+              businessCategory: b.business_category || 'Supermarket',
+              planTier: 'Starter',
+              outletCount: 1,
+              terminalCount: 1,
+              currency: b.currency || '₹',
+              taxRateDefault: 5,
+              passwordHash: '',
+              status: b.is_active === false ? 'SUSPENDED' : 'ACTIVE',
+              createdAt: b.created_at || new Date().toISOString(),
+            }));
+            await db.brands.bulkPut(mappedBrands).catch(() => {});
+          }
+        }
+      } catch {}
+
+      const refreshedBrands = remoteSnapshot ? await db.brands.toArray().catch(() => brands) : brands;
+      const clientStores = refreshedBrands.filter((b) => b.brandId !== 'devcore');
 
       // Build deduplicated map of real store subscriptions
       const realSubsMap = new Map<string, StoreSubscription>();
@@ -667,7 +698,12 @@ export const useDevCoreStore = create<DevCoreState>((set, get) => ({
       }
 
       const cleanSubs = Array.from(realSubsMap.values());
-      const gmv = orders.reduce((sum, o) => sum + (o.grandTotal || 0), 0);
+      const remoteInvoices = Array.isArray(remoteSnapshot?.invoices) ? remoteSnapshot.invoices : null;
+      const gmv = remoteInvoices
+        ? remoteInvoices.reduce((sum: number, inv: any) => sum + Number(inv.grand_total || 0), 0)
+        : orders.reduce((sum, o) => sum + (o.grandTotal || 0), 0);
+      const totalOrdersCount = remoteInvoices ? remoteInvoices.length : orders.length;
+      const totalProductsCount = typeof remoteSnapshot?.totalProducts === 'number' ? remoteSnapshot.totalProducts : prods;
       const totalStorageUsed = storage.reduce((sum, s) => sum + (s.storageUsedMb || 0), 0);
       const activeSubsCount = cleanSubs.filter((s) => s.status === 'ACTIVE').length;
       const unreadTickets = inbox.filter((m) => m.status === 'UNREAD').length;
@@ -687,9 +723,9 @@ export const useDevCoreStore = create<DevCoreState>((set, get) => ({
         planEnquiries: latestEnquiries,
         telemetry: {
           totalGmv: gmv,
-          totalOrders: orders.length,
+          totalOrders: totalOrdersCount,
           totalStores: clientStores.filter(isRealStore).length,
-          totalProducts: prods,
+          totalProducts: totalProductsCount,
           totalStorageMb: totalStorageUsed,
           activeSubscriptionsCount: activeSubsCount,
           unreadTicketsCount: unreadTickets,

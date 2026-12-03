@@ -1,24 +1,27 @@
-import crypto from 'crypto';
 import type { PackageType, ReleaseChannel, SoftwarePlatformName } from '@/types/downloads';
+import { getSupabaseServerClient, isSupabaseServerConfigured } from '@/lib/supabase/server';
+import {
+  deleteR2Object as deleteSupabaseObject,
+  headR2Object,
+  isLegacyR2Reference,
+  LegacyR2MigrationError,
+} from '@/lib/r2/client';
 
-const R2_ACCOUNT_ID = process.env.R2_ACCOUNT_ID || '';
-const R2_ACCESS_KEY_ID = process.env.R2_ACCESS_KEY_ID || '';
-const R2_SECRET_ACCESS_KEY = process.env.R2_SECRET_ACCESS_KEY || '';
-const R2_BUCKET_NAME = process.env.R2_BUCKET_NAME || 'oursell-downloads';
-const R2_PUBLIC_URL = (process.env.R2_PUBLIC_URL || '').replace(/\/+$/, '');
-
+export const SOFTWARE_STORAGE_BUCKET = 'software';
 export const MAX_INSTALLER_SIZE_BYTES = 500 * 1024 * 1024; // 500 MB
 
 export function isR2Configured(): boolean {
-  return Boolean(R2_ACCOUNT_ID && R2_ACCESS_KEY_ID && R2_SECRET_ACCESS_KEY && R2_BUCKET_NAME);
+  return isSupabaseServerConfigured;
 }
 
 export function getR2ConfigStatus() {
   return {
-    configured: isR2Configured(),
-    bucket: R2_BUCKET_NAME,
-    hasPublicUrl: Boolean(R2_PUBLIC_URL),
-    publicUrl: R2_PUBLIC_URL || null,
+    configured: isSupabaseServerConfigured,
+    provider: 'supabase',
+    bucket: SOFTWARE_STORAGE_BUCKET,
+    missingEnvVars: [] as string[],
+    hasPublicUrl: false,
+    publicUrl: null as string | null,
   };
 }
 
@@ -73,7 +76,7 @@ export function validateInstallerMetadata(params: {
   if (platform === 'ios' || platform === 'pwa') {
     return {
       valid: false,
-      error: `${platform.toUpperCase()} releases use official store or web manifest URLs rather than binary R2 uploads.`,
+      error: `${platform.toUpperCase()} releases use official store or web manifest URLs rather than binary storage uploads.`,
       resolvedMimeType: 'application/octet-stream',
     };
   }
@@ -138,105 +141,26 @@ export function buildR2StorageKey(params: {
   return `assets/misc/${channelDir}/${versionDir}/${cleanName}`;
 }
 
-// ============================================================================
-// Zero-Dependency AWS SigV4 Presigner & R2 REST Client
-// ============================================================================
-
-function hmacSha256(key: Buffer | string, data: string): Buffer {
-  return crypto.createHmac('sha256', key).update(data, 'utf8').digest();
-}
-
-function sha256Hex(data: string): string {
-  return crypto.createHash('sha256').update(data, 'utf8').digest('hex');
-}
-
-function encodeRfc3986(str: string): string {
-  return encodeURIComponent(str).replace(/[!'()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
-}
-
-function getSigningKey(secretKey: string, dateStamp: string, region: string, service: string): Buffer {
-  const kDate = hmacSha256(`AWS4${secretKey}`, dateStamp);
-  const kRegion = hmacSha256(kDate, region);
-  const kService = hmacSha256(kRegion, service);
-  return hmacSha256(kService, 'aws4_request');
-}
-
-function buildPresignedR2Url(params: {
-  method: 'PUT' | 'GET' | 'HEAD' | 'DELETE';
-  storageKey: string;
-  expiresInSeconds: number;
-  extraQuery?: Record<string, string>;
-}): string {
-  if (!isR2Configured()) {
-    throw new Error(
-      'Cloudflare R2 is not configured. Set R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, and R2_BUCKET_NAME.'
-    );
-  }
-
-  const host = `${R2_ACCOUNT_ID}.r2.cloudflarestorage.com`;
-  const now = new Date();
-  const amzDate = now.toISOString().replace(/[:-]|\.\d{3}/g, '');
-  const dateStamp = amzDate.slice(0, 8);
-  const region = 'auto';
-  const service = 's3';
-  const credentialScope = `${dateStamp}/${region}/${service}/aws4_request`;
-
-  const encodedKey = params.storageKey
-    .split('/')
-    .map((seg) => encodeRfc3986(seg))
-    .join('/');
-  const canonicalUri = `/${encodeRfc3986(R2_BUCKET_NAME)}/${encodedKey}`;
-
-  const queryParams: Record<string, string> = {
-    ...(params.extraQuery || {}),
-    'X-Amz-Algorithm': 'AWS4-HMAC-SHA256',
-    'X-Amz-Credential': `${R2_ACCESS_KEY_ID}/${credentialScope}`,
-    'X-Amz-Date': amzDate,
-    'X-Amz-Expires': String(params.expiresInSeconds),
-    'X-Amz-SignedHeaders': 'host',
-  };
-
-  const canonicalQuery = Object.keys(queryParams)
-    .sort()
-    .map((k) => `${encodeRfc3986(k)}=${encodeRfc3986(queryParams[k])}`)
-    .join('&');
-
-  const canonicalHeaders = `host:${host}\n`;
-  const canonicalRequest = [
-    params.method,
-    canonicalUri,
-    canonicalQuery,
-    canonicalHeaders,
-    'host',
-    'UNSIGNED-PAYLOAD',
-  ].join('\n');
-
-  const stringToSign = [
-    'AWS4-HMAC-SHA256',
-    amzDate,
-    credentialScope,
-    sha256Hex(canonicalRequest),
-  ].join('\n');
-
-  const signingKey = getSigningKey(R2_SECRET_ACCESS_KEY, dateStamp, region, service);
-  const signature = hmacSha256(signingKey, stringToSign).toString('hex');
-
-  return `https://${host}${canonicalUri}?${canonicalQuery}&X-Amz-Signature=${signature}`;
-}
-
 export async function createR2PresignedUploadUrl(params: {
   storageKey: string;
   contentType: string;
   contentLength: number;
   checksumSha256?: string;
 }): Promise<{ uploadUrl: string; publicUrl: string | null }> {
-  const uploadUrl = buildPresignedR2Url({
-    method: 'PUT',
-    storageKey: params.storageKey,
-    expiresInSeconds: 900,
-  });
-  const publicUrl = R2_PUBLIC_URL ? `${R2_PUBLIC_URL}/${params.storageKey}` : null;
-  return { uploadUrl, publicUrl };
+  const supabase = getSupabaseServerClient();
+  if (!supabase) {
+    throw new Error('Supabase Storage is not configured on the server.');
+  }
+
+  const { data, error } = await supabase.storage
+    .from(SOFTWARE_STORAGE_BUCKET)
+    .createSignedUploadUrl(params.storageKey, { upsert: true });
+
+  if (error || !data?.signedUrl) {
+    throw new Error(error?.message || 'Failed to generate Supabase Storage signed upload URL.');
+  }
+
+  return { uploadUrl: data.signedUrl, publicUrl: null };
 }
 
 export async function verifyR2ObjectExists(storageKey: string): Promise<{
@@ -244,48 +168,38 @@ export async function verifyR2ObjectExists(storageKey: string): Promise<{
   contentLength?: number;
   contentType?: string;
 }> {
-  const url = buildPresignedR2Url({
-    method: 'HEAD',
-    storageKey,
-    expiresInSeconds: 60,
-  });
-  try {
-    const res = await fetch(url, { method: 'HEAD' });
-    if (!res.ok) return { exists: false };
-    const len = res.headers.get('content-length');
-    return {
-      exists: true,
-      contentLength: len ? Number(len) : undefined,
-      contentType: res.headers.get('content-type') || undefined,
-    };
-  } catch {
+  if (isLegacyR2Reference(null, storageKey)) {
     return { exists: false };
   }
+  return await headR2Object(storageKey, SOFTWARE_STORAGE_BUCKET);
 }
 
 export async function resolveR2DownloadUrl(
   storageKey: string,
   fileName?: string | null
 ): Promise<string> {
-  if (R2_PUBLIC_URL) {
-    return `${R2_PUBLIC_URL}/${storageKey}`;
+  if (isLegacyR2Reference(null, storageKey)) {
+    throw new LegacyR2MigrationError();
   }
-  return buildPresignedR2Url({
-    method: 'GET',
-    storageKey,
-    expiresInSeconds: 3600,
-    extraQuery: fileName
-      ? { 'response-content-disposition': `attachment; filename="${sanitizeInstallerFileName(fileName)}"` }
-      : undefined,
-  });
+
+  const supabase = getSupabaseServerClient();
+  if (!supabase) {
+    throw new Error('Supabase Storage is not configured on the server.');
+  }
+
+  const safeName = fileName ? sanitizeInstallerFileName(fileName) : true;
+  const { data, error } = await supabase.storage
+    .from(SOFTWARE_STORAGE_BUCKET)
+    .createSignedUrl(storageKey, 3600, { download: safeName });
+
+  if (error || !data?.signedUrl) {
+    throw new Error(error?.message || 'Failed to generate Supabase Storage download URL.');
+  }
+
+  return data.signedUrl;
 }
 
 export async function deleteR2Object(storageKey: string): Promise<void> {
   if (!isR2Configured() || !storageKey) return;
-  const url = buildPresignedR2Url({
-    method: 'DELETE',
-    storageKey,
-    expiresInSeconds: 60,
-  });
-  await fetch(url, { method: 'DELETE' });
+  await deleteSupabaseObject(storageKey, SOFTWARE_STORAGE_BUCKET);
 }

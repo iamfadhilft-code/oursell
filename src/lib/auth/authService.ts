@@ -1,12 +1,22 @@
 import { db } from '@/db/posDb';
 import { createClient } from '@supabase/supabase-js';
+import type { Database } from '@/types/supabase';
+import { getSupabaseBrowserClient } from '@/lib/supabase/client';
+import { isSupabasePublicConfigured, SUPABASE_PUBLIC_KEY, SUPABASE_URL } from '@/lib/supabase/config';
 import { StaffPermission, StoreAccount } from '@/types/pos';
 
 function getAuthSupabaseClient() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-  if (!url || !key) return null;
-  return createClient(url, key);
+  if (typeof window !== 'undefined') {
+    return getSupabaseBrowserClient();
+  }
+  if (!isSupabasePublicConfigured) return null;
+  return createClient<Database>(SUPABASE_URL, SUPABASE_PUBLIC_KEY, {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+    },
+  });
 }
 
 export interface PublicStoreNode {

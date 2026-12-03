@@ -8,14 +8,14 @@ import {
   FEATURE_REGISTRY,
   FeatureKey,
 } from '@/lib/planAccess';
-import { isUuid } from '@/lib/supabase/storeResolver';
+import { resolveStoreBusiness } from '@/lib/supabase/storeResolver';
 import { readStoreSessionFromRequest } from '@/lib/auth/serverSession';
 
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const storeId = searchParams.get('storeId') || searchParams.get('storeSlug') || 'oursell';
-    const storeSlugParam = searchParams.get('storeSlug');
+    const storeSlugParam = searchParams.get('storeSlug') || undefined;
 
     const supabase = getSupabaseServerClient();
     if (!supabase) {
@@ -23,46 +23,18 @@ export async function GET(request: NextRequest) {
     }
 
     const clean = storeId.trim();
+    const localSess = readStoreSessionFromRequest(request);
 
-    // 1. Resolve business safely without triggering 22P02 UUID errors
-    let business: any = null;
-    let query = (supabase as any).from('businesses').select('id, slug, name, logo_url, business_category, owner_name, contact_email, contact_phone, currency, outlet_count, terminal_count');
-    if (isUuid(clean)) {
-      const { data } = await query.eq('id', clean).maybeSingle();
-      business = data;
-    } else {
-      const { data } = await query.ilike('slug', clean.toLowerCase()).maybeSingle();
-      business = data;
-    }
-
-    // Try fallback slug if provided
-    if (!business && storeSlugParam && storeSlugParam.toLowerCase() !== clean.toLowerCase()) {
-      const { data } = await (supabase as any)
-        .from('businesses')
-        .select('id, slug, name, logo_url, business_category, owner_name, contact_email, contact_phone, currency, outlet_count, terminal_count')
-        .ilike('slug', storeSlugParam.trim().toLowerCase())
-        .maybeSingle();
-      business = data;
-    }
-
-    // Fallback for brand codes
-    if (!business && clean.toLowerCase().startsWith('brd-')) {
-      const { data } = await (supabase as any)
-        .from('businesses')
-        .select('id, slug, name, logo_url, business_category, owner_name, contact_email, contact_phone, currency, outlet_count, terminal_count')
-        .ilike('slug', 'oursell')
-        .maybeSingle();
-      business = data;
-    }
+    // 1. Resolve business safely (handles UUID, slug, BRD fallback, and anon RLS via RPC)
+    const business: any = await resolveStoreBusiness(supabase, clean, storeSlugParam);
 
     if (!business) {
-      const localSess = readStoreSessionFromRequest(request);
-      if (localSess && !localSess.sessionToken && localSess.storeSlug.toLowerCase() === clean.toLowerCase()) {
+      if (localSess && localSess.storeSlug.toLowerCase() === clean.toLowerCase()) {
         const planId = normalizePlanId(localSess.planId);
         return NextResponse.json({
           success: true,
           isLocalOnly: true,
-          store: { id: localSess.accountId, slug: localSess.storeSlug, name: localSess.storeName, currency: localSess.currency || '₹' },
+          store: { id: localSess.businessId || localSess.accountId, slug: localSess.storeSlug, name: localSess.storeName, currency: localSess.currency || '₹' },
           plan: {
             id: planId,
             tier: getPlanDisplayName(planId),
@@ -82,7 +54,23 @@ export async function GET(request: NextRequest) {
       .eq('status', 'ACTIVE')
       .maybeSingle();
 
-    const planId = normalizePlanId(sub?.plan_id || sub?.plan_tier);
+    let resolvedSubPlan = sub?.plan_id || sub?.plan_tier;
+    if (!resolvedSubPlan && localSess?.sessionToken) {
+      try {
+        const { data: verified } = await (supabase as any).rpc('rpc_verify_staff_session', {
+          p_session_token: localSess.sessionToken,
+        });
+        const row = Array.isArray(verified) ? verified[0] : null;
+        if (row?.plan_id) resolvedSubPlan = row.plan_id;
+      } catch {
+        // Non-fatal
+      }
+    }
+    if (!resolvedSubPlan && localSess?.planId) {
+      resolvedSubPlan = localSess.planId;
+    }
+
+    const planId = normalizePlanId(resolvedSubPlan);
     const defaultLimits = DEFAULT_PLAN_LIMITS[planId];
 
     // Determine final limits (subscription overrides take precedence, then default)

@@ -190,6 +190,48 @@ export default function StoreAdminPage() {
 
   const loadData = async () => {
     try {
+      // Hydrate from centralized Supabase backend first when online
+      if (typeof navigator === 'undefined' || navigator.onLine) {
+        await pullStoreFromCloud(storeSlug).catch(() => null);
+        try {
+          const [supApi, expApi] = await Promise.all([
+            fetch('/api/store/data?entity=suppliers').then((r) => (r.ok ? r.json() : null)).catch(() => null),
+            fetch('/api/store/data?entity=expenses').then((r) => (r.ok ? r.json() : null)).catch(() => null),
+          ]);
+          if (supApi?.success && Array.isArray(supApi.data) && supApi.data.length > 0) {
+            await db.suppliers.bulkPut(
+              supApi.data.map((s: any) => ({
+                id: s.id,
+                brandId: storeSlug,
+                name: s.name,
+                contactPerson: s.contact_person || '',
+                phone: s.phone || '',
+                email: s.email || undefined,
+                gstin: s.gstin || undefined,
+                address: s.address || undefined,
+                paymentTerms: s.payment_terms || 'NET_30',
+                createdAt: s.created_at || new Date().toISOString(),
+              }))
+            ).catch(() => {});
+          }
+          if (expApi?.success && Array.isArray(expApi.data) && expApi.data.length > 0) {
+            await db.store_expenses.bulkPut(
+              expApi.data.map((e: any) => ({
+                id: e.id,
+                brandId: storeSlug,
+                shiftId: e.shift_id || '',
+                category: e.category || 'OTHER',
+                amount: Number(e.amount) || 0,
+                notes: e.notes || '',
+                recordedBy: e.recorded_by || 'Staff',
+                createdAt: e.created_at || new Date().toISOString(),
+                syncedToCloud: true,
+              }))
+            ).catch(() => {});
+          }
+        } catch {}
+      }
+
       let b = await db.brands.where('brandId').equals(storeSlug).first();
       if (!b) b = await db.brands.where('username').equals(storeSlug).first();
       if (!b) b = await db.brands.where('brandId').equals('oursell').first();

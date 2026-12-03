@@ -1,5 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { requireConnectContext, isValidUuid } from '@/lib/auth/connectSession';
+import {
+  requireConnectContext,
+  isValidUuid,
+  fetchConnectStaffDirectory,
+} from '@/lib/auth/connectSession';
 
 export async function GET(request: NextRequest) {
   const auth = await requireConnectContext(request);
@@ -41,10 +45,7 @@ export async function GET(request: NextRequest) {
       .in('conversation_id', convIds);
 
     // 4. Fetch staff directory & presence
-    const { data: staffRows } = await ctx.supabase
-      .from('staff_records')
-      .select('id, business_id, employee_id, name, email, role, avatar_url, outlet_id, is_active')
-      .eq('business_id', ctx.businessId);
+    const staffRows = await fetchConnectStaffDirectory(ctx, { activeOnly: false });
 
     const { data: presenceRows } = await ctx.supabase
       .from('user_presence')
@@ -143,13 +144,8 @@ export async function POST(request: NextRequest) {
       }
 
       // Verify target staff belongs to same business
-      const { data: targetStaff } = await ctx.supabase
-        .from('staff_records')
-        .select('id, name, is_active')
-        .eq('id', targetStaffId)
-        .eq('business_id', ctx.businessId)
-        .eq('is_active', true)
-        .maybeSingle();
+      const allActiveStaff = await fetchConnectStaffDirectory(ctx, { activeOnly: true });
+      const targetStaff = allActiveStaff.find((s) => s.id === targetStaffId);
 
       if (!targetStaff) {
         return NextResponse.json(
@@ -251,23 +247,14 @@ export async function POST(request: NextRequest) {
       : [];
 
     let memberIds: string[] = [];
+    const allActiveStaff = await fetchConnectStaffDirectory(ctx, { activeOnly: true });
     if (isShopWide) {
-      const { data: allStaff } = await ctx.supabase
-        .from('staff_records')
-        .select('id')
-        .eq('business_id', ctx.businessId)
-        .eq('is_active', true);
-      memberIds = (allStaff || []).map((s) => s.id);
+      memberIds = allActiveStaff.map((s) => s.id);
     } else {
       // Validate all requested members belong to this business
       if (requestedMembers.length > 0) {
-        const { data: validStaff } = await ctx.supabase
-          .from('staff_records')
-          .select('id')
-          .eq('business_id', ctx.businessId)
-          .eq('is_active', true)
-          .in('id', requestedMembers);
-        memberIds = (validStaff || []).map((s) => s.id);
+        const reqSet = new Set(requestedMembers);
+        memberIds = allActiveStaff.filter((s) => reqSet.has(s.id)).map((s) => s.id);
       }
     }
 

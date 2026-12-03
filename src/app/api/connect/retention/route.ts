@@ -182,11 +182,34 @@ export async function POST(request: NextRequest) {
             new Set((expiredAtts || []).map((a) => a.storage_file_id).filter(Boolean) as string[])
           );
 
-          // 3. Delete R2 objects if configured
+          // 3. Delete Supabase Storage objects grouped by bucket
           if (r2Keys.length > 0 && isR2Configured) {
-            const batchRes = await deleteR2ObjectsBatch(r2Keys);
-            r2DeletedCount = batchRes.deleted.length;
-            r2FailedKeys = batchRes.failed;
+            const bucketById = new Map<string, string>();
+            if (storageFileIds.length > 0) {
+              const { data: sfRows } = await supabase
+                .from('storage_files')
+                .select('id, r2_bucket')
+                .in('id', storageFileIds)
+                .eq('business_id', bizId);
+              for (const row of sfRows || []) {
+                if (row.id && row.r2_bucket) bucketById.set(row.id, row.r2_bucket);
+              }
+            }
+
+            const keysByBucket = new Map<string, string[]>();
+            for (const att of expiredAtts || []) {
+              if (!att.r2_key) continue;
+              const b = (att.storage_file_id ? bucketById.get(att.storage_file_id) : undefined) || 'communication';
+              const list = keysByBucket.get(b) || [];
+              if (!list.includes(att.r2_key)) list.push(att.r2_key);
+              keysByBucket.set(b, list);
+            }
+
+            for (const [bucket, bucketKeys] of keysByBucket.entries()) {
+              const batchRes = await deleteR2ObjectsBatch(bucketKeys, bucket, supabase);
+              r2DeletedCount += batchRes.deleted.length;
+              r2FailedKeys.push(...batchRes.failed);
+            }
           }
 
           // 4. Mark storage_files deleted for successfully deleted keys

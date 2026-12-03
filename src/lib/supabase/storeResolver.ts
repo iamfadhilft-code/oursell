@@ -46,12 +46,39 @@ export async function findBusinessRecord(
 
   const { data, error } = await query.maybeSingle();
   if (error) {
-  console.error('Supabase store lookup error:', error);
-  throw error;
-}
+    console.error('Supabase store lookup error:', error);
+    throw error;
+  }
 
-return data ?? null;
-  return data;
+  if (data) return data;
+
+  // Fallback for anon server client when businesses table RLS blocks direct SELECT:
+  // use SECURITY DEFINER public storefront RPC to resolve active store metadata safely.
+  if (!isUuid(clean)) {
+    try {
+      const { data: sf } = await (supabase as any).rpc('rpc_get_public_storefront', {
+        p_store_slug: clean.toLowerCase(),
+      });
+      if (sf?.found && sf?.store?.id) {
+        return {
+          id: sf.store.id,
+          slug: sf.store.slug,
+          name: sf.store.name,
+          logo_url: sf.store.logoUrl || null,
+          business_category: sf.store.category || 'General Retail',
+          store_type: sf.store.storeType || 'RETAIL',
+          currency: sf.store.currency || '₹',
+          contact_email: sf.store.contactEmail || null,
+          contact_phone: sf.store.contactPhone || null,
+          is_active: true,
+        };
+      }
+    } catch {
+      // Non-fatal fallback
+    }
+  }
+
+  return null;
 }
 
 /**
@@ -109,8 +136,8 @@ export async function resolveStoreBusinessAndSubscription(
     business = await findBusinessRecord(supabase, 'oursell');
   }
 
-  // 4. If still not found and autoProvision is enabled (default true)
-  if (!business && options?.autoProvision !== false) {
+  // 4. Do not create new shops automatically unless explicitly opted in (autoProvision === true)
+  if (!business && options?.autoProvision === true) {
     const cleanSlug = clean.toLowerCase();
     const bizName = options?.fallbackName?.trim() || `Store ${clean.toUpperCase()}`;
 

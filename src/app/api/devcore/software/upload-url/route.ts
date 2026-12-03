@@ -29,9 +29,8 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       {
         success: false,
-        error:
-          'Cloudflare R2 credentials are not configured on the server (R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET_NAME).',
-        code: 'R2_NOT_CONFIGURED',
+        error: 'Supabase Storage is not configured on the server.',
+        code: 'STORAGE_NOT_CONFIGURED',
       },
       { status: 503 }
     );

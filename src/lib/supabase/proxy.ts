@@ -1,6 +1,7 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 import type { Database } from '@/types/supabase';
+import { isSupabasePublicConfigured, SUPABASE_PUBLIC_KEY, SUPABASE_URL } from './config';
 
 const STORE_SESSION_COOKIE = 'oursell_session';
 const DEVCORE_SESSION_COOKIE = 'devcore_session';
@@ -27,16 +28,10 @@ function hasValidJsonCookie(request: NextRequest, name: string): boolean {
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
 
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
-  const supabaseKey =
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-    '';
-
   let hasSupabaseUser = false;
 
-  if (supabaseUrl && supabaseKey && supabaseUrl.startsWith('http')) {
-    const supabase = createServerClient<Database>(supabaseUrl, supabaseKey, {
+  if (isSupabasePublicConfigured) {
+    const supabase = createServerClient<Database>(SUPABASE_URL, SUPABASE_PUBLIC_KEY, {
       cookies: {
         getAll() {
           return request.cookies.getAll();

@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireConnectContext, checkRateLimit, isValidUuid } from '@/lib/auth/connectSession';
 import {
-  isR2Configured,
-  R2_BUCKET_NAME,
+  checkIsR2Configured,
+  getMissingR2EnvVars,
+  getR2NotConfiguredError,
+  resolveStorageBucketForCategory,
   buildR2ObjectKey,
   validateUploadFile,
   uploadBufferToR2,
@@ -17,6 +19,7 @@ const ALLOWED_CATEGORIES = new Set<R2Category>([
   'communication_attachment',
   'ollie_attachment',
   'product',
+  'customer_upload',
   'invoice',
   'document',
   'backup',
@@ -35,13 +38,13 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  if (!isR2Configured) {
+  if (!checkIsR2Configured()) {
     return NextResponse.json(
       {
         success: false,
         code: 'R2_NOT_CONFIGURED',
-        error:
-          'Cloudflare R2 storage is not configured. Please set R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, and R2_BUCKET_NAME in server environment variables.',
+        missingEnvVars: getMissingR2EnvVars(),
+        error: getR2NotConfiguredError(),
       },
       { status: 503 }
     );
@@ -105,6 +108,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const { primary: targetBucket, fallback: fallbackBucket } = resolveStorageBucketForCategory(category);
     const r2Key = buildR2ObjectKey({
       businessId: ctx.businessId,
       category,
@@ -123,7 +127,7 @@ export async function POST(request: NextRequest) {
         uploaded_by: ctx.staffId,
         category,
         entity_id: entityId,
-        r2_bucket: R2_BUCKET_NAME,
+        r2_bucket: targetBucket,
         r2_key: r2Key,
         file_name: file.name,
         mime_type: file.type || 'application/octet-stream',
@@ -137,12 +141,17 @@ export async function POST(request: NextRequest) {
       throw new Error(insertErr?.message || 'Failed to register file metadata.');
     }
 
+    let actualBucket = targetBucket;
     try {
-      await uploadBufferToR2({
+      const uploaded = await uploadBufferToR2({
         key: r2Key,
         buffer,
         mimeType: file.type || 'application/octet-stream',
+        bucket: targetBucket,
+        fallbackBucket,
+        supabase: ctx.supabase,
       });
+      actualBucket = uploaded.bucket;
     } catch (uploadErr) {
       await ctx.supabase
         .from('storage_files')
@@ -153,22 +162,25 @@ export async function POST(request: NextRequest) {
 
     await ctx.supabase
       .from('storage_files')
-      .update({ status: 'active' })
+      .update({ status: 'active', r2_bucket: actualBucket })
       .eq('id', fileRow.id);
 
     await recalculateShopStorageUsage(ctx.supabase, ctx.businessId);
 
     const signedUrl = await createR2PresignedDownloadUrl({
       key: r2Key,
+      bucket: actualBucket,
       fileName: file.name,
       inline: true,
       expiresInSeconds: 900,
+      supabase: ctx.supabase,
     });
 
     return NextResponse.json({
       success: true,
       file: {
         ...fileRow,
+        r2_bucket: actualBucket,
         status: 'active',
         signed_url: signedUrl,
       },

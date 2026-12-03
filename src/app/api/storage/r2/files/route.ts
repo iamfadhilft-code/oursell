@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireConnectContext, isValidUuid } from '@/lib/auth/connectSession';
-import { deleteR2Object, isR2Configured } from '@/lib/r2/client';
+import {
+  deleteR2Object,
+  checkIsR2Configured,
+  getMissingR2EnvVars,
+} from '@/lib/r2/client';
 import { getOrInitShopStorageUsage, recalculateShopStorageUsage } from '@/lib/r2/quotas';
 
 export async function GET(request: NextRequest) {
@@ -52,9 +56,12 @@ export async function GET(request: NextRequest) {
       .eq('business_id', ctx.businessId);
     const staffMap = new Map((staffList || []).map((s) => [s.id, s.name]));
 
+    const r2Configured = checkIsR2Configured();
+
     return NextResponse.json({
       success: true,
-      r2Configured: isR2Configured,
+      r2Configured,
+      missingEnvVars: r2Configured ? [] : getMissingR2EnvVars(),
       usage,
       files: visibleFiles.map((f) => ({
         ...f,
@@ -100,8 +107,14 @@ export async function DELETE(request: NextRequest) {
     );
   }
 
-  if (isR2Configured) {
-    await deleteR2Object(fileRow.r2_key);
+  if (checkIsR2Configured()) {
+    const deleted = await deleteR2Object(fileRow.r2_key, fileRow.r2_bucket, ctx.supabase);
+    if (!deleted) {
+      return NextResponse.json(
+        { success: false, error: 'Failed to delete object from Supabase Storage.' },
+        { status: 502 }
+      );
+    }
   }
 
   await ctx.supabase

@@ -224,12 +224,12 @@ export function DevCoreSoftwareSection() {
         });
         const urlData = await urlRes.json();
         if (!urlData.success) {
-          setActionNotice({ message: urlData.error || 'Failed to authorize R2 upload.', type: 'error' });
+          setActionNotice({ message: urlData.error || 'Failed to authorize storage upload.', type: 'error' });
           setUploading(false);
           return;
         }
 
-        // 2. Upload directly to Cloudflare R2 via XHR for progress tracking
+        // 2. Upload directly to Supabase Storage via XHR for progress tracking
         await new Promise<void>((resolve, reject) => {
           const xhr = new XMLHttpRequest();
           xhr.open('PUT', urlData.uploadUrl, true);
@@ -241,9 +241,9 @@ export function DevCoreSoftwareSection() {
           };
           xhr.onload = () => {
             if (xhr.status >= 200 && xhr.status < 300) resolve();
-            else reject(new Error(`R2 upload failed with HTTP ${xhr.status}`));
+            else reject(new Error(`Storage upload failed with HTTP ${xhr.status}`));
           };
-          xhr.onerror = () => reject(new Error('Network error uploading to Cloudflare R2 (check R2 CORS).'));
+          xhr.onerror = () => reject(new Error('Network error uploading to Supabase Storage.'));
           xhr.send(upFile);
         });
 
@@ -430,7 +430,7 @@ export function DevCoreSoftwareSection() {
               <span>Software Management</span>
             </h1>
             <p className="text-xs text-slate-400 mt-1">
-              Manage OURSELL installers in Cloudflare R2, release metadata in Supabase, and multi-platform distribution.
+              Manage OURSELL installers in Supabase Storage, release metadata in Supabase, and multi-platform distribution.
             </p>
           </div>
           <button
@@ -698,7 +698,7 @@ export function DevCoreSoftwareSection() {
           <div>
             <h2 className="text-base font-black">Upload Software &amp; Create Release Draft</h2>
             <p className="text-xs text-slate-400 mt-1">
-              Files upload directly to Cloudflare R2 via presigned URLs. Releases always save as Draft first for validation before publishing.
+              Files upload directly to Supabase Storage via signed URLs. Releases always save as Draft first for validation before publishing.
             </p>
           </div>
 
@@ -706,9 +706,9 @@ export function DevCoreSoftwareSection() {
             <div className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 flex items-start gap-3 text-xs text-amber-300">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
               <div>
-                <p className="font-bold">Cloudflare R2 credentials not configured yet</p>
+                <p className="font-bold">Supabase Storage is unavailable</p>
                 <p className="mt-0.5">
-                  Binary uploads (.exe, .msi, .dmg, .pkg, .apk) require R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, and R2_BUCKET_NAME in environment variables.
+                  Verify your Supabase environment variables to enable binary installer uploads (.exe, .msi, .dmg, .pkg, .apk).
                 </p>
               </div>
             </div>
@@ -832,7 +832,7 @@ export function DevCoreSoftwareSection() {
               {uploading && uploadProgress > 0 && (
                 <div className="space-y-1">
                   <div className="flex justify-between text-xs font-bold">
-                    <span>Uploading to Cloudflare R2...</span>
+                    <span>Uploading to Supabase Storage...</span>
                     <span>{uploadProgress}%</span>
                   </div>
                   <div className="h-2 rounded-full bg-slate-800 overflow-hidden">
@@ -991,17 +991,17 @@ export function DevCoreSoftwareSection() {
           <h2 className="text-base font-black">Distribution &amp; Storage Settings</h2>
           <div className={`rounded-2xl border p-4 space-y-2 text-xs ${subCardCls}`}>
             <div className="flex items-center justify-between">
-              <span className="font-bold">Cloudflare R2 Status</span>
+              <span className="font-bold">Supabase Storage Status</span>
               <span
                 className={`px-2.5 py-0.5 rounded-full font-bold ${
                   r2Status.configured ? 'bg-emerald-500/20 text-emerald-400' : 'bg-amber-500/20 text-amber-400'
                 }`}
               >
-                {r2Status.configured ? 'Configured' : 'Missing Credentials'}
+                {r2Status.configured ? 'Connected' : 'Unavailable'}
               </span>
             </div>
             <p>Bucket: <code className="font-mono">{r2Status.bucket}</code></p>
-            <p>CDN Public URL: <code className="font-mono">{r2Status.publicUrl || 'Using signed R2 URLs'}</code></p>
+            <p>Download Mode: <code className="font-mono">{r2Status.publicUrl || 'Signed Supabase Storage URLs'}</code></p>
             <p>Auto-Updater Endpoint: <code className="font-mono">/api/downloads/updates</code></p>
           </div>
         </div>

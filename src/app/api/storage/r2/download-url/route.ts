@@ -1,18 +1,25 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireConnectContext, isValidUuid } from '@/lib/auth/connectSession';
-import { isR2Configured, createR2PresignedDownloadUrl } from '@/lib/r2/client';
+import {
+  checkIsR2Configured,
+  getMissingR2EnvVars,
+  getR2NotConfiguredError,
+  createR2PresignedDownloadUrl,
+  LegacyR2MigrationError,
+} from '@/lib/r2/client';
 
 export async function GET(request: NextRequest) {
   const auth = await requireConnectContext(request);
   if (!auth.ok) return auth.response;
   const { ctx } = auth;
 
-  if (!isR2Configured) {
+  if (!checkIsR2Configured()) {
     return NextResponse.json(
       {
         success: false,
         code: 'R2_NOT_CONFIGURED',
-        error: 'Cloudflare R2 storage is not configured on the server.',
+        missingEnvVars: getMissingR2EnvVars(),
+        error: getR2NotConfiguredError(),
       },
       { status: 503 }
     );
@@ -83,9 +90,11 @@ export async function GET(request: NextRequest) {
   try {
     const signedUrl = await createR2PresignedDownloadUrl({
       key: fileRow.r2_key,
+      bucket: fileRow.r2_bucket,
       fileName: fileRow.file_name,
       inline,
       expiresInSeconds: 900,
+      supabase: ctx.supabase,
     });
 
     return NextResponse.json({
@@ -97,6 +106,12 @@ export async function GET(request: NextRequest) {
       sizeBytes: fileRow.size_bytes,
     });
   } catch (err) {
+    if (err instanceof LegacyR2MigrationError) {
+      return NextResponse.json(
+        { success: false, code: err.code, error: err.message },
+        { status: 409 }
+      );
+    }
     return NextResponse.json(
       { success: false, error: err instanceof Error ? err.message : 'Failed to generate download URL.' },
       { status: 500 }

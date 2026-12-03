@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireDevCoreSession } from '@/lib/auth/serverSession';
-import { getSupabaseServerClient } from '@/lib/supabase/server';
+import { getSupabaseAdminClient } from '@/lib/supabase/server';
 import { hashPassword } from '@/utils/cryptoUtils';
 
 export async function GET(request: NextRequest) {
@@ -9,9 +9,16 @@ export async function GET(request: NextRequest) {
     return guard.response || NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
   }
 
-  const supabase = getSupabaseServerClient();
+  const supabase = getSupabaseAdminClient();
   if (!supabase) {
-    return NextResponse.json({ success: false, error: 'Database unavailable' }, { status: 503 });
+    return NextResponse.json(
+      {
+        success: false,
+        code: 'CONFIGURATION_ERROR',
+        error: 'SUPABASE_SERVICE_ROLE_KEY is required on the server for DevCore data queries.',
+      },
+      { status: 503 }
+    );
   }
 
   try {
@@ -77,9 +84,16 @@ export async function POST(request: NextRequest) {
     return guard.response || NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
   }
 
-  const supabase = getSupabaseServerClient();
+  const supabase = getSupabaseAdminClient();
   if (!supabase) {
-    return NextResponse.json({ success: false, error: 'Database unavailable' }, { status: 503 });
+    return NextResponse.json(
+      {
+        success: false,
+        code: 'CONFIGURATION_ERROR',
+        error: 'SUPABASE_SERVICE_ROLE_KEY is required on the server for DevCore mutations.',
+      },
+      { status: 503 }
+    );
   }
 
   const ipAddress = request.headers.get('x-forwarded-for') || '127.0.0.1';
