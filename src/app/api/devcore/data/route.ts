@@ -121,6 +121,114 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const { action, payload = {} } = body;
 
+    if (action === 'delete_store') {
+      const storeIdentifier = String(payload.businessId || payload.storeId || '').trim();
+      if (!storeIdentifier || storeIdentifier.toLowerCase() === 'devcore') {
+        return NextResponse.json(
+          { success: false, error: 'Invalid or protected store identifier.' },
+          { status: 400 }
+        );
+      }
+
+      // 1. Try SECURITY DEFINER RPC first if applied
+      try {
+        const { data: rpcRes, error: rpcErr } = await (supabase as any).rpc('rpc_delete_store_completely', {
+          p_store_identifier: storeIdentifier,
+          p_actor: guard.user.username,
+        });
+        if (!rpcErr && rpcRes?.success) {
+          return NextResponse.json(rpcRes);
+        }
+      } catch {
+        // Fallback to direct admin deletes below
+      }
+
+      // 2. Direct admin deletion in FK dependency order
+      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(storeIdentifier);
+      const bizQuery = supabase.from('businesses').select('id, slug, name, contact_email');
+      const { data: biz } = isUuid
+        ? await bizQuery.eq('id', storeIdentifier).maybeSingle()
+        : await bizQuery.ilike('slug', storeIdentifier).maybeSingle();
+
+      if (!biz) {
+        return NextResponse.json({ success: true, alreadyDeleted: true });
+      }
+
+      const businessId = biz.id;
+      const childTables = [
+        'order_alarms',
+        'order_payments',
+        'order_status_history',
+        'order_push_subscriptions',
+        'customer_orders',
+        'inventory_movements',
+        'stock_movements',
+        'refunds',
+        'invoice_items',
+        'payments',
+        'invoices',
+        'customer_credit_ledger',
+        'customers',
+        'barcode_print_logs',
+        'barcode_records',
+        'product_variants',
+        'products',
+        'categories',
+        'purchase_orders',
+        'suppliers',
+        'store_expenses',
+        'held_carts',
+        'shifts',
+        'promotions',
+        'store_tables',
+        'store_customization_drafts',
+        'store_customizations',
+        'store_settings',
+        'enterprise_settings',
+        'subscription_events',
+        'subscriptions',
+        'store_storage_quotas',
+        'storage_files',
+        'shop_storage_usage',
+        'media_assets',
+        'notifications',
+        'notification_preferences',
+        'calls',
+        'messages',
+        'conversations',
+        'ollie_conversations',
+        'retention_logs',
+        'retention_policies',
+        'user_presence',
+        'pos_terminals',
+        'outlets',
+        'staff_sessions',
+        'store_memberships',
+        'staff_records',
+        'support_inbox',
+      ];
+
+      for (const table of childTables) {
+        await (supabase as any).from(table).delete().eq('business_id', businessId);
+      }
+
+      await supabase.from('brand_applications').delete().eq('assigned_business_id', businessId);
+      if (biz.contact_email) {
+        await supabase.from('brand_applications').delete().ilike('email', biz.contact_email);
+      }
+
+      const { error: delBizErr } = await supabase.from('businesses').delete().eq('id', businessId);
+      if (delBizErr) throw delBizErr;
+
+      await logAudit('STORE_DELETED', 'BRAND', businessId, { slug: biz.slug, name: biz.name }, 'WARNING');
+      return NextResponse.json({
+        success: true,
+        deletedBusinessId: businessId,
+        deletedSlug: biz.slug,
+        deletedName: biz.name,
+      });
+    }
+
     if (action === 'toggle_store_status') {
       const businessId = String(payload.businessId || '');
       const status = String(payload.status || 'ACTIVE').toUpperCase();

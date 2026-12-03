@@ -1764,17 +1764,65 @@ export const useDevCoreStore = create<DevCoreState>((set, get) => ({
     if (brandId === 'devcore') {
       return { success: false, error: 'Cannot delete Dev Core permanent root node.' };
     }
+
+    const storeRecord = get().activeAccounts.find(
+      (b) => b.brandId === brandId || b.id === brandId || b.username === brandId
+    );
+
+    try {
+      const apiRes = await fetch('/api/devcore/data', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'delete_store',
+          payload: {
+            businessId: storeRecord?.id,
+            storeId: brandId,
+          },
+        }),
+      });
+      const apiData = await apiRes.json().catch(() => null);
+      if (!apiRes.ok || !apiData?.success) {
+        return {
+          success: false,
+          error: apiData?.error || `Failed to delete store from Supabase (${apiRes.status})`,
+        };
+      }
+    } catch (err: any) {
+      return {
+        success: false,
+        error: err?.message || 'Network error while deleting store from cloud.',
+      };
+    }
+
     await Promise.all([
       db.brands.where('brandId').equals(brandId).delete().catch(() => {}),
+      ...(storeRecord?.id ? [db.brands.delete(storeRecord.id).catch(() => {})] : []),
       db.accounts.where('storeId').equals(brandId).delete().catch(() => {}),
+      db.staff_users.where('brandId').equals(brandId).delete().catch(() => {}),
+      db.terminal_telemetry.where('brandId').equals(brandId).delete().catch(() => {}),
       db.products.where('brandId').equals(brandId).delete().catch(() => {}),
+      db.variants.where('brandId').equals(brandId).delete().catch(() => {}),
+      db.barcodes.where('brandId').equals(brandId).delete().catch(() => {}),
+      db.barcode_prints.where('brandId').equals(brandId).delete().catch(() => {}),
       db.orders.where('brandId').equals(brandId).delete().catch(() => {}),
+      db.order_items.where('brandId').equals(brandId).delete().catch(() => {}),
+      db.customers.where('brandId').equals(brandId).delete().catch(() => {}),
+      db.customer_credit_ledger.where('brandId').equals(brandId).delete().catch(() => {}),
+      db.suppliers.where('brandId').equals(brandId).delete().catch(() => {}),
+      db.purchase_orders.where('brandId').equals(brandId).delete().catch(() => {}),
       db.shifts.where('brandId').equals(brandId).delete().catch(() => {}),
+      db.store_expenses.where('brandId').equals(brandId).delete().catch(() => {}),
+      db.promotions.where('brandId').equals(brandId).delete().catch(() => {}),
+      db.held_carts.where('brandId').equals(brandId).delete().catch(() => {}),
+      db.audit_logs.where('brandId').equals(brandId).delete().catch(() => {}),
       db.store_subscriptions.where('storeId').equals(brandId).delete().catch(() => {}),
       db.store_storage.where('storeId').equals(brandId).delete().catch(() => {}),
       db.support_inbox.where('storeId').equals(brandId).delete().catch(() => {}),
+      ...(storeRecord?.email ? [db.brand_applications.where('email').equalsIgnoreCase(storeRecord.email).delete().catch(() => {})] : []),
     ]);
-    await get().recordAuditLog('STORE_DELETED', 'STORE', brandId, `Deleted store node ${brandId}`, 'WARNING');
+
+    await get().recordAuditLog('STORE_DELETED', 'STORE', brandId, `Deleted store node ${brandId} and all terminals`, 'WARNING');
     await get().loadAllData();
     return { success: true };
   },
