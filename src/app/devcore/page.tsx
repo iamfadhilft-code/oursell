@@ -44,10 +44,21 @@ export default function DevCorePage() {
   // AUTHENTICATED: DEV CORE ADMIN CONTROL CENTRE
   return (
     <div
-      className={`min-h-screen font-sans flex select-none transition-colors duration-200 ${
-        isDark ? 'bg-[#0B0F12] text-[#F8FAFC]' : 'bg-[#F4F6F8] text-slate-900'
+      className={`min-h-screen font-sans flex select-none transition-colors duration-200 relative overflow-x-hidden ${
+        isDark
+          ? 'bg-[#070B0E] text-[#F8FAFC]'
+          : 'bg-gradient-to-br from-[#F8FAFC] via-[#F1F5F9] to-[#EEF2F6] text-slate-900'
       }`}
     >
+      {/* Subtle Ambient Desktop Glow */}
+      <div
+        aria-hidden="true"
+        className={`pointer-events-none fixed inset-0 z-0 ${
+          isDark
+            ? 'bg-[radial-gradient(ellipse_at_top_left,rgba(16,185,129,0.08),transparent_45%),radial-gradient(ellipse_at_bottom_right,rgba(37,99,235,0.07),transparent_45%)]'
+            : 'bg-[radial-gradient(ellipse_at_top_left,rgba(16,185,129,0.09),transparent_45%),radial-gradient(ellipse_at_bottom_right,rgba(59,130,246,0.07),transparent_45%)]'
+        }`}
+      />
       {/* Compulsory First-Login Password Change Modal */}
       <DevCoreFirstLoginModal />
 
