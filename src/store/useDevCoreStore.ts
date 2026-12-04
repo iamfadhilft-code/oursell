@@ -584,7 +584,15 @@ export const useDevCoreStore = create<DevCoreState>((set, get) => ({
       let verifiedSubs = subs;
       try {
         const sRes = await fetch('/api/devcore/subscriptions').then((r) => r.json()).catch(() => null);
-        if (sRes?.success && Array.isArray(sRes.subscriptions) && sRes.subscriptions.length > 0) {
+        if (sRes?.success && Array.isArray(sRes.subscriptions)) {
+          const remoteSubStoreIds = new Set(
+            sRes.subscriptions.map((s: any) => String(s.storeId || '').toLowerCase()).filter(Boolean)
+          );
+          for (const existingSub of subs) {
+            if (!remoteSubStoreIds.has(String(existingSub.storeId || '').toLowerCase())) {
+              await db.store_subscriptions.delete(existingSub.id).catch(() => {});
+            }
+          }
           for (const s of sRes.subscriptions) {
             if (isRealStore(s)) {
               const canonicalId = `sub-${(s.storeId || '').toLowerCase()}`;
@@ -1809,12 +1817,18 @@ export const useDevCoreStore = create<DevCoreState>((set, get) => ({
     }
 
     const idsToClean = Array.from(
-      new Set([brandId, storeRecord?.brandId, storeRecord?.username].filter((v): v is string => Boolean(v)))
+      new Set(
+        [brandId, storeRecord?.id, storeRecord?.brandId, storeRecord?.username].filter(
+          (v): v is string => Boolean(v)
+        )
+      )
     );
+    const cleanLowerSet = new Set(idsToClean.map((v) => v.toLowerCase()));
 
     await Promise.all([
       ...idsToClean.flatMap((idVal) => [
         db.brands.where('brandId').equalsIgnoreCase(idVal).delete().catch(() => {}),
+        db.brands.where('username').equalsIgnoreCase(idVal).delete().catch(() => {}),
         db.accounts.where('storeId').equalsIgnoreCase(idVal).delete().catch(() => {}),
         db.staff_users.where('brandId').equalsIgnoreCase(idVal).delete().catch(() => {}),
         db.terminal_telemetry.where('brandId').equalsIgnoreCase(idVal).delete().catch(() => {}),
@@ -1834,6 +1848,7 @@ export const useDevCoreStore = create<DevCoreState>((set, get) => ({
         db.held_carts.where('brandId').equalsIgnoreCase(idVal).delete().catch(() => {}),
         db.audit_logs.where('brandId').equalsIgnoreCase(idVal).delete().catch(() => {}),
         db.store_subscriptions.where('storeId').equalsIgnoreCase(idVal).delete().catch(() => {}),
+        db.store_subscriptions.delete(`sub-${idVal.toLowerCase()}`).catch(() => {}),
         db.store_storage.where('storeId').equalsIgnoreCase(idVal).delete().catch(() => {}),
         db.support_inbox.where('storeId').equalsIgnoreCase(idVal).delete().catch(() => {}),
         db.brand_applications.where('brandId').equalsIgnoreCase(idVal).delete().catch(() => {}),
@@ -1841,6 +1856,24 @@ export const useDevCoreStore = create<DevCoreState>((set, get) => ({
       ...(storeRecord?.id ? [db.brands.delete(storeRecord.id).catch(() => {})] : []),
       ...(storeRecord?.email ? [db.brand_applications.where('email').equalsIgnoreCase(storeRecord.email).delete().catch(() => {})] : []),
     ]);
+
+    set((state) => ({
+      activeAccounts: state.activeAccounts.filter(
+        (b) =>
+          !cleanLowerSet.has(String(b.id || '').toLowerCase()) &&
+          !cleanLowerSet.has(String(b.brandId || '').toLowerCase()) &&
+          !cleanLowerSet.has(String(b.username || '').toLowerCase())
+      ),
+      subscriptions: state.subscriptions.filter(
+        (s) => !cleanLowerSet.has(String(s.storeId || '').toLowerCase())
+      ),
+      storageQuotas: state.storageQuotas.filter(
+        (st) => !cleanLowerSet.has(String(st.storeId || '').toLowerCase())
+      ),
+      inboxMessages: state.inboxMessages.filter(
+        (t) => !cleanLowerSet.has(String(t.storeId || '').toLowerCase())
+      ),
+    }));
 
     await get().recordAuditLog('STORE_DELETED', 'STORE', brandId, `Deleted store node ${brandId} and all terminals`, 'WARNING');
     await get().loadAllData();
