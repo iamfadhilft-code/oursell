@@ -505,7 +505,7 @@ export function DevCoreCreateStoreModal({
           </div>
         ) : (
           /* FORM VIEW */
-          <form onSubmit={handleSubmit} className="flex flex-col flex-1 overflow-hidden">
+          <form onSubmit={handleSubmit} noValidate className="flex flex-col flex-1 overflow-hidden">
             <div className="p-6 space-y-5 overflow-y-auto max-h-[calc(92vh-140px)]">
               {/* Notice & Quick Fill bar */}
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/25">
@@ -854,10 +854,16 @@ export function DevCoreCreateStoreModal({
 
             {/* Footer Buttons */}
             <div
-              className={`px-6 py-4 border-t flex items-center justify-between gap-3 shrink-0 ${
+              className={`px-6 py-4 border-t flex flex-col gap-3 shrink-0 ${
                 isDark ? 'border-[#232D2B] bg-[#0E1413]' : 'border-slate-100 bg-slate-50'
               }`}
             >
+              {errorMessage && (
+                <div className="p-2.5 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-600 dark:text-rose-400 text-xs font-semibold">
+                  {errorMessage}
+                </div>
+              )}
+              <div className="flex items-center justify-between gap-3">
               <button
                 type="button"
                 onClick={handleResetAndClose}
@@ -884,6 +890,7 @@ export function DevCoreCreateStoreModal({
                   </>
                 )}
               </button>
+              </div>
             </div>
           </form>
         )}

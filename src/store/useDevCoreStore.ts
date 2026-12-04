@@ -1808,30 +1808,37 @@ export const useDevCoreStore = create<DevCoreState>((set, get) => ({
       };
     }
 
+    const idsToClean = Array.from(
+      new Set([brandId, storeRecord?.brandId, storeRecord?.username].filter((v): v is string => Boolean(v)))
+    );
+
     await Promise.all([
-      db.brands.where('brandId').equals(brandId).delete().catch(() => {}),
+      ...idsToClean.flatMap((idVal) => [
+        db.brands.where('brandId').equalsIgnoreCase(idVal).delete().catch(() => {}),
+        db.accounts.where('storeId').equalsIgnoreCase(idVal).delete().catch(() => {}),
+        db.staff_users.where('brandId').equalsIgnoreCase(idVal).delete().catch(() => {}),
+        db.terminal_telemetry.where('brandId').equalsIgnoreCase(idVal).delete().catch(() => {}),
+        db.products.where('brandId').equalsIgnoreCase(idVal).delete().catch(() => {}),
+        db.variants.where('brandId').equalsIgnoreCase(idVal).delete().catch(() => {}),
+        db.barcodes.where('brandId').equalsIgnoreCase(idVal).delete().catch(() => {}),
+        db.barcode_prints.where('brandId').equalsIgnoreCase(idVal).delete().catch(() => {}),
+        db.orders.where('brandId').equalsIgnoreCase(idVal).delete().catch(() => {}),
+        db.order_items.where('brandId').equalsIgnoreCase(idVal).delete().catch(() => {}),
+        db.customers.where('brandId').equalsIgnoreCase(idVal).delete().catch(() => {}),
+        db.customer_credit_ledger.where('brandId').equalsIgnoreCase(idVal).delete().catch(() => {}),
+        db.suppliers.where('brandId').equalsIgnoreCase(idVal).delete().catch(() => {}),
+        db.purchase_orders.where('brandId').equalsIgnoreCase(idVal).delete().catch(() => {}),
+        db.shifts.where('brandId').equalsIgnoreCase(idVal).delete().catch(() => {}),
+        db.store_expenses.where('brandId').equalsIgnoreCase(idVal).delete().catch(() => {}),
+        db.promotions.where('brandId').equalsIgnoreCase(idVal).delete().catch(() => {}),
+        db.held_carts.where('brandId').equalsIgnoreCase(idVal).delete().catch(() => {}),
+        db.audit_logs.where('brandId').equalsIgnoreCase(idVal).delete().catch(() => {}),
+        db.store_subscriptions.where('storeId').equalsIgnoreCase(idVal).delete().catch(() => {}),
+        db.store_storage.where('storeId').equalsIgnoreCase(idVal).delete().catch(() => {}),
+        db.support_inbox.where('storeId').equalsIgnoreCase(idVal).delete().catch(() => {}),
+        db.brand_applications.where('brandId').equalsIgnoreCase(idVal).delete().catch(() => {}),
+      ]),
       ...(storeRecord?.id ? [db.brands.delete(storeRecord.id).catch(() => {})] : []),
-      db.accounts.where('storeId').equals(brandId).delete().catch(() => {}),
-      db.staff_users.where('brandId').equals(brandId).delete().catch(() => {}),
-      db.terminal_telemetry.where('brandId').equals(brandId).delete().catch(() => {}),
-      db.products.where('brandId').equals(brandId).delete().catch(() => {}),
-      db.variants.where('brandId').equals(brandId).delete().catch(() => {}),
-      db.barcodes.where('brandId').equals(brandId).delete().catch(() => {}),
-      db.barcode_prints.where('brandId').equals(brandId).delete().catch(() => {}),
-      db.orders.where('brandId').equals(brandId).delete().catch(() => {}),
-      db.order_items.where('brandId').equals(brandId).delete().catch(() => {}),
-      db.customers.where('brandId').equals(brandId).delete().catch(() => {}),
-      db.customer_credit_ledger.where('brandId').equals(brandId).delete().catch(() => {}),
-      db.suppliers.where('brandId').equals(brandId).delete().catch(() => {}),
-      db.purchase_orders.where('brandId').equals(brandId).delete().catch(() => {}),
-      db.shifts.where('brandId').equals(brandId).delete().catch(() => {}),
-      db.store_expenses.where('brandId').equals(brandId).delete().catch(() => {}),
-      db.promotions.where('brandId').equals(brandId).delete().catch(() => {}),
-      db.held_carts.where('brandId').equals(brandId).delete().catch(() => {}),
-      db.audit_logs.where('brandId').equals(brandId).delete().catch(() => {}),
-      db.store_subscriptions.where('storeId').equals(brandId).delete().catch(() => {}),
-      db.store_storage.where('storeId').equals(brandId).delete().catch(() => {}),
-      db.support_inbox.where('storeId').equals(brandId).delete().catch(() => {}),
       ...(storeRecord?.email ? [db.brand_applications.where('email').equalsIgnoreCase(storeRecord.email).delete().catch(() => {})] : []),
     ]);
 
