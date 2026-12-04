@@ -2,12 +2,45 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --oursell-primary: #1769E8;
+  --oursell-primary-hover: #1358C7;
+  --oursell-primary-soft: #EEF5FF;
+  --oursell-navy: #0B1220;
+  --oursell-surface: #FFFFFF;
+  --oursell-bg: #F5F7FA;
+  --oursell-border: #E2E8F0;
+}
+
 @layer base {
   html,
   body {
-    @apply antialiased bg-[#F8FAFC] text-slate-800;
+    @apply antialiased bg-[#F5F7FA] text-[#0B1220];
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
     overflow-x: clip;
+  }
+}
+
+@layer components {
+  .saas-card {
+    @apply bg-white border border-slate-200/80 rounded-2xl shadow-[0_1px_3px_rgba(15,23,42,0.05)] transition-all duration-150;
+  }
+
+  .saas-card-interactive {
+    @apply bg-white border border-slate-200/80 rounded-2xl shadow-[0_1px_3px_rgba(15,23,42,0.05)] hover:border-[#1769E8]/35 hover:shadow-[0_6px_18px_-4px_rgba(15,23,42,0.08)] transition-all duration-150;
+  }
+
+  .saas-btn-primary {
+    @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[40px] rounded-xl bg-[#1769E8] hover:bg-[#1358C7] active:scale-[0.98] text-white text-xs font-bold shadow-[0_4px_12px_-2px_rgba(23,105,232,0.35)] transition-all duration-150 disabled:opacity-45 disabled:cursor-not-allowed;
+  }
+
+  .saas-btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[40px] rounded-xl bg-white hover:bg-slate-50 active:scale-[0.98] text-slate-700 border border-slate-200 text-xs font-bold shadow-2xs transition-all duration-150;
+  }
+
+  .saas-input {
+    @apply w-full px-3.5 py-2.5 min-h-[42px] text-xs font-medium bg-white border border-slate-200 rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#1769E8] focus:ring-2 focus:ring-[#1769E8]/15 transition-all;
   }
 }
 

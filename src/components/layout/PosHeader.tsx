@@ -127,24 +127,24 @@ export function PosHeader() {
 
   return (
     <>
-      <header className="no-print h-14 bg-white border-b border-slate-200 px-3 sm:px-6 flex items-center justify-between gap-2 z-10 shrink-0 min-w-0">
+      <header className="no-print h-14 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-3 sm:px-6 flex items-center justify-between gap-2 z-10 shrink-0 min-w-0">
         {/* Left: Mobile Menu Toggle, Brand, Outlet Info & Active Plan Badge */}
         <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
           <button
             type="button"
             onClick={() => setMobileNavOpen(true)}
             aria-label="Open menu"
-            className="md:hidden min-w-[44px] min-h-[44px] -ml-1 rounded-xl text-slate-600 hover:bg-slate-100 flex items-center justify-center shrink-0"
+            className="md:hidden min-w-[44px] min-h-[44px] -ms-1 rounded-xl text-slate-600 hover:bg-slate-100 flex items-center justify-center shrink-0"
           >
             <Menu className="w-5 h-5" />
           </button>
-          <span className="hidden sm:inline font-extrabold text-slate-900 tracking-tight text-sm shrink-0">
-            OURSELL POS
+          <span className="hidden sm:inline font-extrabold text-[#0B1220] tracking-tight text-sm shrink-0">
+            OURSELL
           </span>
-          <span className="hidden sm:inline text-slate-300 font-light shrink-0">•</span>
+          <span className="hidden sm:inline text-slate-300 font-light shrink-0">/</span>
           <div className="flex items-center gap-2 min-w-0">
-            <span className="text-xs font-bold text-slate-700 truncate max-w-[130px] sm:max-w-[200px]">
-              {brandName || 'OURSELL'}
+            <span className="text-xs font-bold text-[#0B1220] truncate max-w-[130px] sm:max-w-[200px]">
+              {brandName || 'Workspace'}
             </span>
             <span className="hidden md:inline-block text-[10px] font-mono font-semibold bg-slate-100 text-slate-500 px-2 py-0.5 rounded-md border border-slate-200 shrink-0">
               {activeBrandId}
@@ -152,7 +152,7 @@ export function PosHeader() {
             {/* Active Subscription Plan Badge - Only visible to Store Admin */}
             {isAdmin && (
               <span
-                className={`hidden lg:flex text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full border items-center gap-1 shrink-0 ${getPlanBadgeColor()}`}
+                className="hidden lg:flex text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full border border-[#1769E8]/20 bg-[#EEF5FF] text-[#1769E8] items-center gap-1 shrink-0"
                 title={`Active Plan: ${planName} (Admin)`}
               >
                 <Sparkles className="w-2.5 h-2.5" />

@@ -124,8 +124,8 @@ export function DevCoreSidebar({ isMobileOpen = false, onCloseMobile }: DevCoreS
                 title={item.label}
                 className={`relative group w-full lg:w-11 min-h-[44px] lg:h-11 px-3.5 lg:px-0 rounded-2xl flex items-center justify-start lg:justify-center gap-3 transition cursor-pointer ${
                   isActive
-                    ? 'bg-slate-950 text-white shadow-sm'
-                    : 'text-slate-500 hover:text-slate-800 hover:bg-slate-100'
+                    ? 'bg-[#1769E8] text-white shadow-primary-glow'
+                    : 'text-slate-500 hover:text-[#0B1220] hover:bg-slate-100'
                 }`}
               >
                 <Icon

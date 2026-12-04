@@ -121,12 +121,10 @@ export function DevCoreHeader({ onOpenMobileMenu }: DevCoreHeaderProps) {
                   onClick={() => setActiveTab(tab.id)}
                   className={`relative px-4 py-1.5 rounded-full text-xs font-bold transition-all duration-150 cursor-pointer ${
                     isActive
-                      ? isDark
-                        ? 'bg-emerald-500 text-slate-950 shadow-sm'
-                        : 'bg-slate-950 text-white shadow-sm'
+                      ? 'bg-[#1769E8] text-white shadow-primary-glow'
                       : isDark
                       ? 'text-slate-400 hover:text-white hover:bg-slate-800/50'
-                      : 'text-slate-600 hover:text-slate-950 hover:bg-slate-100/70'
+                      : 'text-slate-600 hover:text-[#0B1220] hover:bg-slate-100/70'
                   }`}
                 >
                   <span>{tab.label}</span>

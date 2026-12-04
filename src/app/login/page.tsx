@@ -115,41 +115,43 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#080B0B] text-[#F8FAFC] flex flex-col justify-between py-10 px-4 font-sans select-none">
+    <div className="min-h-screen bg-[#F5F7FA] text-[#0B1220] flex flex-col justify-between py-8 sm:py-12 px-4 font-sans select-none">
       <div className="max-w-md w-full mx-auto">
         {/* Top Back Navigation */}
         <div className="flex items-center justify-between mb-8">
           <Link
             href="/"
-            className="flex items-center gap-2 text-xs font-semibold text-[#8E9B9A] hover:text-[#F8FAFC] transition"
+            className="inline-flex items-center gap-2 text-xs font-semibold text-slate-500 hover:text-[#0B1220] transition min-h-[40px]"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Back to Homepage</span>
           </Link>
-          <span className="text-[11px] font-mono font-bold text-[#10B981] bg-[#10B981]/10 border border-[#10B981]/20 px-2.5 py-0.5 rounded-full">
-            RETAIL OS v3.0
+          <span className="text-[11px] font-mono font-bold text-[#1769E8] bg-[#EEF5FF] border border-[#1769E8]/20 px-2.5 py-0.5 rounded-full">
+            OURSELL OS
           </span>
         </div>
 
         {/* Discovery Card */}
-        <div className="bg-[#121615] border border-[#232D2B] rounded-3xl p-7 shadow-2xl text-left space-y-6">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-[#10B981]/15 text-[#10B981] flex items-center justify-center border border-[#10B981]/30">
-              <Search className="w-5 h-5 stroke-[2.5]" />
-            </div>
+        <div className="bg-white border border-slate-200/90 rounded-3xl p-6 sm:p-8 shadow-saas-lg text-start space-y-6">
+          <div className="flex items-center gap-3.5">
+            <img
+              src="/logo.png"
+              alt="OURSELL"
+              className="w-11 h-11 rounded-full object-cover ring-1 ring-slate-200 shrink-0"
+            />
             <div>
-              <h1 className="text-xl font-black text-white tracking-tight">
+              <h1 className="text-xl font-extrabold text-[#0B1220] tracking-tight">
                 Connect to Your Store
               </h1>
-              <p className="text-xs text-[#8E9B9A]">
-                Enter your registered store name or handle to connect your register.
+              <p className="text-xs text-slate-500 mt-0.5">
+                Enter your registered store name or handle to launch your POS.
               </p>
             </div>
           </div>
 
           <div className="relative">
-            <div className="w-full bg-[#080B0B] border border-[#232D2B] focus-within:border-[#C4F12A] focus-within:ring-1 focus-within:ring-[#C4F12A] rounded-2xl px-4 py-3.5 flex items-center gap-3 transition">
-              <Search className="w-4 h-4 text-[#637270] shrink-0" />
+            <div className="w-full bg-[#F8FAFC] border border-slate-200 focus-within:bg-white focus-within:border-[#1769E8] focus-within:ring-2 focus-within:ring-[#1769E8]/15 rounded-2xl px-4 py-3.5 flex items-center gap-3 transition">
+              <Search className="w-4 h-4 text-slate-400 shrink-0" />
               <input
                 type="text"
                 name="store_search_query"
@@ -160,26 +162,26 @@ export default function LoginPage() {
                 autoFocus
                 value={slugInput}
                 onChange={(e) => setSlugInput(e.target.value)}
-                placeholder="Enter your store name"
-                className="w-full bg-transparent text-[#F8FAFC] placeholder-[#637270] font-sans text-sm outline-none"
+                placeholder="Enter your store name or slug..."
+                className="w-full bg-transparent text-[#0B1220] placeholder-slate-400 font-sans text-sm outline-none"
               />
-              {isLoading && <Loader2 className="w-4 h-4 text-[#C4F12A] animate-spin shrink-0" />}
+              {isLoading && <Loader2 className="w-4 h-4 text-[#1769E8] animate-spin shrink-0" />}
             </div>
           </div>
 
           {storeResult && (
-            <div className="space-y-4 pt-2">
-              <div className="bg-[#18201F] border border-[#273230] rounded-2xl p-4 flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-xl bg-[#202B2A] flex items-center justify-center text-[#10B981]">
-                    <Store className="w-6 h-6" />
+            <div className="space-y-4 pt-1">
+              <div className="bg-[#F8FAFC] border border-slate-200/90 rounded-2xl p-4 flex items-center justify-between">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-11 h-11 rounded-xl bg-[#EEF5FF] border border-[#1769E8]/15 flex items-center justify-center text-[#1769E8] shrink-0">
+                    <Store className="w-5 h-5" />
                   </div>
-                  <div>
-                    <h3 className="text-sm font-black text-white uppercase">{storeResult.name}</h3>
-                    <div className="flex items-center gap-2 mt-0.5">
-                      <span className="text-xs font-mono text-[#8E9B9A]">s/${storeResult.slug}</span>
-                      <span className="w-1 h-1 rounded-full bg-[#10B981]" />
-                      <span className="text-[11px] text-[#10B981] font-semibold">Registered Store</span>
+                  <div className="min-w-0">
+                    <h3 className="text-sm font-extrabold text-[#0B1220] uppercase truncate">{storeResult.name}</h3>
+                    <div className="flex items-center gap-2 mt-0.5 flex-wrap">
+                      <span className="text-xs font-mono text-slate-500">/{storeResult.slug}</span>
+                      <span className="w-1 h-1 rounded-full bg-[#1769E8]" />
+                      <span className="text-[11px] text-[#1769E8] font-semibold">Registered Store</span>
                     </div>
                   </div>
                 </div>
@@ -188,18 +190,18 @@ export default function LoginPage() {
               <button
                 type="button"
                 onClick={handleConnect}
-                className="w-full py-4 rounded-2xl bg-[#C4F12A] hover:bg-[#b0db24] text-slate-950 font-black text-sm uppercase tracking-wider flex items-center justify-center gap-2 shadow-xl shadow-[#C4F12A]/15 transition"
+                className="w-full min-h-[48px] py-3.5 rounded-2xl bg-[#1769E8] hover:bg-[#1358C7] text-white font-bold text-sm tracking-wide flex items-center justify-center gap-2 shadow-primary-glow transition active:scale-[0.99]"
               >
-                <span>CONNECT TERMINAL</span>
-                <ArrowUpRight className="w-4 h-4 stroke-[3]" />
+                <span>Connect Terminal</span>
+                <ArrowUpRight className="w-4 h-4 stroke-[2.5]" />
               </button>
             </div>
           )}
 
           {!storeResult && searchError && !isLoading && (
-            <div className="bg-[#191313] border border-red-900/40 rounded-2xl p-4 flex items-start gap-3">
-              <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
-              <div className="text-xs text-red-300">
+            <div className="bg-rose-50 border border-rose-200 rounded-2xl p-4 flex items-start gap-3">
+              <AlertCircle className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" />
+              <div className="text-xs text-rose-700">
                 <p className="font-bold">{searchError}</p>
               </div>
             </div>

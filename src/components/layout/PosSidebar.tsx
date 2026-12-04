@@ -38,6 +38,8 @@ import {
   FolderOpen,
   X,
   Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from 'lucide-react';
 
 interface NavItemConfig {
@@ -64,6 +66,7 @@ export function PosSidebar() {
   const { isAdmin, isStaff, hasPermission } = useRoleAccess();
   const { planId, planName, checkFeature, checkLanguage } = usePlanAccess(activeBrandId);
   const t = translations[language];
+  const [isCollapsed, setIsCollapsed] = useState(false);
 
   // Plan Gate modal state for sidebar actions
   const [gateConfig, setGateConfig] = useState<{
@@ -173,34 +176,81 @@ export function PosSidebar() {
 
   return (
     <>
-      {/* 1. DESKTOP & TABLET SLIM ICON RAIL (hidden on mobile < md) */}
-      <aside className="no-print hidden md:flex w-16 bg-white border-r border-slate-200 flex-col justify-between items-center py-4 z-20 shrink-0 h-screen overflow-y-auto overflow-x-hidden">
-        {/* Brand Icon at Top */}
-        <div className="flex flex-col items-center gap-2">
-          <Link
-            href={`/shop/${activeBrandId}`}
-            className="w-10 h-10 rounded-full overflow-hidden shadow-md hover:scale-105 transition shrink-0"
-            title="Store Overview"
+      {/* 1. DESKTOP & TABLET COLLAPSIBLE SIDEBAR (hidden on mobile < md) */}
+      <aside
+        className={`no-print hidden md:flex bg-white border-e border-slate-200/90 flex-col justify-between py-4 z-20 shrink-0 h-screen overflow-y-auto overflow-x-hidden transition-all duration-200 ${
+          isCollapsed ? 'w-[68px] items-center px-2' : 'w-[68px] xl:w-60 items-center xl:items-stretch px-2 xl:px-3.5'
+        }`}
+      >
+        {/* Brand Header & Collapse Toggle */}
+        <div className="flex flex-col gap-3">
+          <div
+            className={`flex items-center ${
+              isCollapsed ? 'justify-center' : 'justify-center xl:justify-between'
+            } gap-2`}
           >
-            <img src="/logo.png" alt="OURSELL" className="w-full h-full object-cover" />
-          </Link>
+            <Link
+              href={`/shop/${activeBrandId || 'oursell'}`}
+              className="flex items-center gap-2.5 min-w-0 group"
+              title="Store Overview"
+            >
+              <img
+                src="/logo.png"
+                alt="OURSELL"
+                className="w-9 h-9 rounded-full object-cover shadow-xs ring-1 ring-slate-200 group-hover:scale-105 transition shrink-0"
+              />
+              {!isCollapsed && (
+                <div className="hidden xl:block min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-extrabold text-sm text-[#0B1220] tracking-tight truncate">
+                      OURSELL
+                    </span>
+                    <span className="text-[9px] font-mono font-bold uppercase px-1.5 py-0.5 rounded bg-[#EEF5FF] text-[#1769E8] border border-[#1769E8]/20">
+                      POS
+                    </span>
+                  </div>
+                  <span className="text-[10px] text-slate-400 font-medium block truncate">
+                    {brandName || activeBrandId || 'Workspace'}
+                  </span>
+                </div>
+              )}
+            </Link>
+
+            <button
+              type="button"
+              onClick={() => setIsCollapsed((c) => !c)}
+              title={isCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
+              className="hidden xl:flex w-7 h-7 rounded-lg text-slate-400 hover:text-[#0B1220] hover:bg-slate-100 items-center justify-center transition shrink-0"
+            >
+              {isCollapsed ? <PanelLeftOpen className="w-4 h-4" /> : <PanelLeftClose className="w-4 h-4" />}
+            </button>
+          </div>
 
           {/* Admin Console Shortcut if Admin */}
           {isAdmin && (
             <Link
-              href={`/shop/${activeBrandId}/admin`}
+              href={`/shop/${activeBrandId || 'oursell'}/admin`}
               title="Store Admin Console"
-              className="p-2 rounded-xl bg-slate-900 text-[#C4F12A] hover:bg-slate-800 transition shadow-xs group relative"
+              className={`relative group flex items-center ${
+                isCollapsed ? 'justify-center w-10 h-10 mx-auto' : 'justify-center xl:justify-start w-10 h-10 xl:w-full xl:px-3 xl:py-2.5 mx-auto xl:mx-0'
+              } gap-2.5 rounded-xl bg-[#0B1220] text-white hover:bg-slate-800 transition shadow-xs`}
             >
-              <ShieldCheck className="w-4 h-4" />
-              <span className="absolute left-16 px-2.5 py-1 bg-slate-900 text-white text-xs font-semibold rounded-lg shadow-lg opacity-0 pointer-events-none group-hover:opacity-100 transition whitespace-nowrap z-50">
+              <ShieldCheck className="w-4 h-4 text-[#60A5FA] shrink-0" />
+              {!isCollapsed && (
+                <span className="hidden xl:inline text-xs font-bold truncate">Admin Console</span>
+              )}
+              <span
+                className={`${
+                  isCollapsed ? 'block' : 'block xl:hidden'
+                } absolute start-16 px-2.5 py-1 bg-[#0B1220] text-white text-xs font-semibold rounded-lg shadow-lg opacity-0 pointer-events-none group-hover:opacity-100 transition whitespace-nowrap z-50`}
+              >
                 Admin Console
               </span>
             </Link>
           )}
 
-          {/* Navigation Icon List */}
-          <nav className="flex flex-col items-center gap-1 mt-1">
+          {/* Navigation Icon / Labeled List */}
+          <nav className="flex flex-col gap-1 mt-1">
             {navItems.map((item) => {
               const Icon = item.icon;
               const isActive = pathname === item.href;
@@ -224,35 +274,47 @@ export function PosSidebar() {
                   href={item.href}
                   onClick={(e) => handleNavClick(e, item)}
                   title={item.label}
-                  className={`relative group p-2 rounded-2xl transition flex items-center justify-center ${
+                  className={`relative group flex items-center ${
+                    isCollapsed ? 'justify-center w-10 h-10 mx-auto' : 'justify-center xl:justify-start w-10 h-10 xl:w-full xl:px-3 xl:py-2 mx-auto xl:mx-0'
+                  } gap-2.5 rounded-xl transition ${
                     isActive
-                      ? 'bg-teal-50 text-teal-700 shadow-sm'
+                      ? 'bg-[#EEF5FF] text-[#1769E8] font-bold shadow-2xs'
                       : isPlanLocked
                       ? 'text-amber-500/80 hover:text-amber-600 hover:bg-amber-50/60'
                       : isItemRestrictedRole
                       ? 'text-slate-300 hover:text-slate-500 hover:bg-slate-50'
-                      : 'text-slate-400 hover:text-slate-700 hover:bg-slate-100'
+                      : 'text-slate-600 hover:text-[#0B1220] hover:bg-slate-100/80 font-medium'
                   }`}
                 >
-                  <Icon className={`w-4 h-4 ${isActive ? 'stroke-[2.5]' : 'stroke-2'}`} />
+                  <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'stroke-[2.5] text-[#1769E8]' : 'stroke-[1.9]'}`} />
 
-                  {/* Plan Lock Badge */}
+                  {!isCollapsed && (
+                    <span className="hidden xl:inline text-xs truncate">{item.label}</span>
+                  )}
+
                   {isPlanLocked && (
-                    <span className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-amber-500 text-white flex items-center justify-center shadow-xs">
-                      <Lock className="w-2 h-2" />
+                    <span
+                      className={`${
+                        isCollapsed ? 'flex' : 'flex xl:ms-auto'
+                      } w-4 h-4 rounded-full bg-amber-100 text-amber-700 items-center justify-center shrink-0`}
+                    >
+                      <Lock className="w-2.5 h-2.5" />
                     </span>
                   )}
 
                   {isItemRestrictedRole && !isPlanLocked && (
-                    <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-slate-300" />
+                    <span className="hidden xl:inline-block ms-auto w-1.5 h-1.5 rounded-full bg-slate-300" />
                   )}
 
                   {isActive && (
-                    <span className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-4 bg-teal-600 rounded-r-full" />
+                    <span className="absolute start-0 top-1/2 -translate-y-1/2 w-1 h-4 bg-[#1769E8] rounded-e-full" />
                   )}
 
-                  {/* Tooltip */}
-                  <span className="absolute left-16 px-2.5 py-1 bg-slate-900 text-white text-xs font-semibold rounded-lg shadow-lg opacity-0 pointer-events-none group-hover:opacity-100 transition whitespace-nowrap z-50">
+                  <span
+                    className={`${
+                      isCollapsed ? 'block' : 'block xl:hidden'
+                    } absolute start-16 px-2.5 py-1 bg-[#0B1220] text-white text-xs font-semibold rounded-lg shadow-lg opacity-0 pointer-events-none group-hover:opacity-100 transition whitespace-nowrap z-50`}
+                  >
                     {item.label}
                     {isPlanLocked && ` (Requires ${minPlan})`}
                     {isItemRestrictedRole && !isPlanLocked && ' — Admin Only'}
@@ -263,11 +325,16 @@ export function PosSidebar() {
           </nav>
 
           {/* Separate COMMUNICATION Section */}
-          <div className="w-8 border-t border-slate-200 my-1.5" />
-          <span className="text-[8px] font-black tracking-wider text-slate-400 uppercase">
-            COMM
+          <div className="border-t border-slate-200/80 my-1.5" />
+          <span
+            className={`text-[9px] font-bold tracking-wider text-slate-400 uppercase ${
+              isCollapsed ? 'text-center' : 'text-center xl:text-start xl:px-3'
+            }`}
+          >
+            {isCollapsed ? 'COMM' : <span className="hidden xl:inline">Oursell Connect</span>}
+            {!isCollapsed && <span className="xl:hidden">COMM</span>}
           </span>
-          <nav className="flex flex-col items-center gap-1" aria-label="Communication">
+          <nav className="flex flex-col gap-1" aria-label="Communication">
             {[
               { label: 'Chats', href: '/communication', icon: MessageSquare },
               { label: 'Groups', href: '/communication?tab=groups', icon: Users },
@@ -284,14 +351,23 @@ export function PosSidebar() {
                   key={comm.href}
                   href={comm.href}
                   title={`COMMUNICATION — ${comm.label}`}
-                  className={`relative group p-2 rounded-2xl transition flex items-center justify-center ${
+                  className={`relative group flex items-center ${
+                    isCollapsed ? 'justify-center w-10 h-10 mx-auto' : 'justify-center xl:justify-start w-10 h-10 xl:w-full xl:px-3 xl:py-2 mx-auto xl:mx-0'
+                  } gap-2.5 rounded-xl transition ${
                     isCommActive
-                      ? 'bg-teal-50 text-teal-700 shadow-sm'
-                      : 'text-slate-400 hover:text-teal-700 hover:bg-teal-50/60'
+                      ? 'bg-[#EEF5FF] text-[#1769E8] font-bold shadow-2xs'
+                      : 'text-slate-500 hover:text-[#1769E8] hover:bg-[#EEF5FF]/60 font-medium'
                   }`}
                 >
-                  <Icon className="w-4 h-4 stroke-2" />
-                  <span className="absolute left-16 px-2.5 py-1 bg-slate-900 text-white text-xs font-semibold rounded-lg shadow-lg opacity-0 pointer-events-none group-hover:opacity-100 transition whitespace-nowrap z-50">
+                  <Icon className="w-4 h-4 stroke-[1.9] shrink-0" />
+                  {!isCollapsed && (
+                    <span className="hidden xl:inline text-xs truncate">{comm.label}</span>
+                  )}
+                  <span
+                    className={`${
+                      isCollapsed ? 'block' : 'block xl:hidden'
+                    } absolute start-16 px-2.5 py-1 bg-[#0B1220] text-white text-xs font-semibold rounded-lg shadow-lg opacity-0 pointer-events-none group-hover:opacity-100 transition whitespace-nowrap z-50`}
+                  >
                     {comm.label}
                   </span>
                 </Link>
@@ -301,50 +377,73 @@ export function PosSidebar() {
         </div>
 
         {/* Bottom Section: Language, Role Cashier & Logout */}
-        <div className="flex flex-col items-center gap-2">
-          {/* Language Switcher */}
+        <div className="flex flex-col gap-2 pt-3 border-t border-slate-200/80">
           <button
             onClick={cycleLanguage}
             title={`Language: ${language.toUpperCase()}`}
-            className="relative group p-1.5 rounded-xl text-slate-400 hover:text-teal-600 hover:bg-teal-50 transition"
+            className={`relative group flex items-center ${
+              isCollapsed ? 'justify-center w-10 h-10 mx-auto' : 'justify-center xl:justify-start w-10 h-10 xl:w-full xl:px-3 xl:py-2 mx-auto xl:mx-0'
+            } gap-2.5 rounded-xl text-slate-500 hover:text-[#1769E8] hover:bg-[#EEF5FF]/70 transition`}
           >
-            <Languages className="w-4 h-4" />
-            <span className="text-[9px] font-black uppercase block text-center leading-none mt-0.5">
-              {language}
-            </span>
-            <span className="absolute left-16 px-2.5 py-1 bg-slate-900 text-white text-xs font-semibold rounded-lg shadow-lg opacity-0 pointer-events-none group-hover:opacity-100 transition whitespace-nowrap z-50">
+            <Languages className="w-4 h-4 shrink-0" />
+            {!isCollapsed && (
+              <span className="hidden xl:inline text-xs font-semibold truncate">
+                Lang: {language.toUpperCase()}
+              </span>
+            )}
+            <span
+              className={`${
+                isCollapsed ? 'block' : 'block xl:hidden'
+              } absolute start-16 px-2.5 py-1 bg-[#0B1220] text-white text-xs font-semibold rounded-lg shadow-lg opacity-0 pointer-events-none group-hover:opacity-100 transition whitespace-nowrap z-50`}
+            >
               Language: {language.toUpperCase()}
               {isAdmin && planId === 'starter' ? ' (Pro for ML/AR)' : ''}
             </span>
           </button>
 
-          {/* Cashier Avatar */}
           <div
-            className={`w-7 h-7 rounded-full border-2 text-white flex items-center justify-center font-bold text-[10px] ${
-              isAdmin
-                ? 'bg-slate-900 border-[#C4F12A]'
-                : 'bg-teal-700 border-teal-300'
+            className={`flex items-center ${
+              isCollapsed ? 'flex-col gap-2' : 'flex-col xl:flex-row xl:justify-between gap-2 xl:px-2'
             }`}
-            title={`${activeCashier.name} (${isAdmin ? 'STORE_ADMIN' : 'STORE_STAFF'})`}
           >
-            {activeCashier.name
-              ? activeCashier.name
-                  .split(' ')
-                  .map((n) => n[0])
-                  .join('')
-                  .slice(0, 2)
-                  .toUpperCase()
-              : 'OU'}
-          </div>
+            <div className="flex items-center gap-2 min-w-0">
+              <div
+                className={`w-8 h-8 rounded-full border-2 text-white flex items-center justify-center font-bold text-[10px] shrink-0 ${
+                  isAdmin
+                    ? 'bg-[#0B1220] border-[#1769E8]'
+                    : 'bg-[#1769E8] border-[#BDD7FF]'
+                }`}
+                title={`${activeCashier.name} (${isAdmin ? 'STORE_ADMIN' : 'STORE_STAFF'})`}
+              >
+                {activeCashier.name
+                  ? activeCashier.name
+                      .split(' ')
+                      .map((n) => n[0])
+                      .join('')
+                      .slice(0, 2)
+                      .toUpperCase()
+                  : 'OU'}
+              </div>
+              {!isCollapsed && (
+                <div className="hidden xl:block min-w-0">
+                  <span className="text-xs font-bold text-[#0B1220] block truncate">
+                    {activeCashier.name}
+                  </span>
+                  <span className="text-[10px] font-mono text-slate-400 block">
+                    {isAdmin ? 'ADMIN' : 'STAFF'}
+                  </span>
+                </div>
+              )}
+            </div>
 
-          {/* Logout to Store Login */}
-          <Link
-            href="/login"
-            title="Logout"
-            className="p-1.5 text-slate-400 hover:text-red-600 rounded-xl hover:bg-red-50 transition"
-          >
-            <LogOut className="w-4 h-4" />
-          </Link>
+            <Link
+              href="/login"
+              title="Logout"
+              className="p-2 text-slate-400 hover:text-rose-600 rounded-xl hover:bg-rose-50 transition shrink-0"
+            >
+              <LogOut className="w-4 h-4" />
+            </Link>
+          </div>
         </div>
       </aside>
 
@@ -545,7 +644,7 @@ export function PosSidebar() {
               key={item.href}
               href={item.href}
               className={`flex flex-col items-center justify-center min-w-[56px] min-h-[44px] px-2 py-1 rounded-xl text-[10px] font-bold transition ${
-                isActive ? 'text-teal-700 bg-teal-50/80' : 'text-slate-500 hover:text-slate-800'
+                isActive ? 'text-[#1769E8] bg-[#EEF5FF]' : 'text-slate-500 hover:text-[#0B1220]'
               }`}
             >
               <Icon className="w-4 h-4 mb-0.5" />

@@ -232,10 +232,10 @@ export default function StoreHomePage() {
             </p>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 flex-wrap">
             <Link
               href={`/shop/${storeSlug}/pos`}
-              className="px-4 py-2.5 bg-teal-700 hover:bg-teal-800 text-white rounded-xl text-xs font-bold transition flex items-center gap-2 shadow-xs"
+              className="saas-btn-primary"
             >
               <ShoppingCart className="w-4 h-4" />
               <span>Open POS Register</span>
@@ -243,9 +243,9 @@ export default function StoreHomePage() {
             {isAdmin && (
               <Link
                 href={`/shop/${storeSlug}/admin`}
-                className="px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold transition flex items-center gap-2 shadow-xs"
+                className="px-4 py-2.5 min-h-[40px] bg-[#0B1220] hover:bg-slate-800 text-white rounded-xl text-xs font-bold transition flex items-center gap-2 shadow-xs"
               >
-                <ShieldCheck className="w-4 h-4 text-[#C4F12A]" />
+                <ShieldCheck className="w-4 h-4 text-[#60A5FA]" />
                 <span>Admin Console</span>
               </Link>
             )}

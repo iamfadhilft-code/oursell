@@ -920,7 +920,7 @@ export default function StoreAdminPage() {
         <div className="flex items-center gap-2 shrink-0">
           <Link
             href={`/shop/${storeSlug}/pos`}
-            className="px-3 sm:px-3.5 min-h-[40px] bg-teal-700 hover:bg-teal-800 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-xs"
+            className="saas-btn-primary"
           >
             <ShoppingCart className="w-3.5 h-3.5" />
             <span>Open POS</span>
