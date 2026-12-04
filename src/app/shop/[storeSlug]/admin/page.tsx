@@ -2,7 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
-import { db } from '@/db/posDb';
+import { db, purgeStoreFromIndexedDb } from '@/db/posDb';
 import { useBrandAuthStore } from '@/store/useBrandAuthStore';
 import { useRoleAccess } from '@/hooks/useRoleAccess';
 import {
@@ -95,6 +95,7 @@ export default function StoreAdminPage() {
     switchToRole,
   } = useRoleAccess();
   const currentBrand = useBrandAuthStore((s) => s.currentBrand);
+  const logout = useBrandAuthStore((s) => s.logout);
 
   const [store, setStore] = useState<Brand | null>(null);
   const [accounts, setAccounts] = useState<StoreAccount[]>([]);
@@ -233,11 +234,31 @@ export default function StoreAdminPage() {
         } catch {}
       }
 
-      let b = await db.brands.where('brandId').equals(storeSlug).first();
-      if (!b) b = await db.brands.where('username').equals(storeSlug).first();
+      // Verify with server that this store still exists (when online)
+      try {
+        const discoverRes = await fetch(`/api/store/discover?slug=${encodeURIComponent(storeSlug)}`, {
+          cache: 'no-store',
+        });
+        if (discoverRes.status === 404) {
+          await purgeStoreFromIndexedDb([storeSlug]);
+          if (
+            currentBrand &&
+            (currentBrand.brandId?.toLowerCase() === storeSlug.toLowerCase() ||
+              currentBrand.username?.toLowerCase() === storeSlug.toLowerCase())
+          ) {
+            logout();
+          }
+          setStore(null);
+          return;
+        }
+      } catch {
+        // Offline: fall back to local IndexedDB
+      }
+
+      let b = await db.brands.where('brandId').equalsIgnoreCase(storeSlug).first();
+      if (!b) b = await db.brands.where('username').equalsIgnoreCase(storeSlug).first();
       if (!b && currentBrand && (currentBrand.brandId === storeSlug || currentBrand.username === storeSlug)) {
         b = currentBrand;
-        await db.brands.put(currentBrand).catch(() => {});
       }
       if (!b && storeSlug === 'oursell') {
         b = await db.brands.where('brandId').equals('oursell').first();

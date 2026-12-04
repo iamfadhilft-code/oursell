@@ -1,4 +1,4 @@
-import { db } from '@/db/posDb';
+import { db, purgeStoreFromIndexedDb } from '@/db/posDb';
 import { createClient } from '@supabase/supabase-js';
 import type { Database } from '@/types/supabase';
 import { getSupabaseBrowserClient } from '@/lib/supabase/client';
@@ -90,6 +90,7 @@ export async function discoverStoreNode(rawSlug: string): Promise<StoreDiscovery
   }
 
   const supabase = typeof window === 'undefined' ? getAuthSupabaseClient() : getAuthSupabaseClient();
+  let supabaseReachable = false;
   if (supabase) {
     try {
       const { data: exact, error: exactErr } = await supabase
@@ -97,6 +98,10 @@ export async function discoverStoreNode(rawSlug: string): Promise<StoreDiscovery
         .select('id, slug, name, logo_url, is_active, registration_status, business_category')
         .ilike('slug', slug)
         .maybeSingle();
+
+      if (!exactErr) {
+        supabaseReachable = true;
+      }
 
       if (!exactErr && exact) {
         if (!exact.is_active || exact.registration_status !== 'ACTIVE') {
@@ -124,6 +129,10 @@ export async function discoverStoreNode(rawSlug: string): Promise<StoreDiscovery
         p_query: slug,
       });
 
+      if (!rpcErr) {
+        supabaseReachable = true;
+      }
+
       if (!rpcErr && Array.isArray(list) && list.length > 0) {
         const mapped: PublicStoreNode[] = list.map((b) => ({
           id: b.id,
@@ -140,6 +149,17 @@ export async function discoverStoreNode(rawSlug: string): Promise<StoreDiscovery
           exists: true,
           store: exactInList,
           matches: mapped,
+        };
+      }
+
+      // If Supabase answered cleanly and found no matching store, purge any stale local cache
+      if (supabaseReachable) {
+        if (typeof window !== 'undefined') {
+          await purgeStoreFromIndexedDb([slug]).catch(() => {});
+        }
+        return {
+          exists: false,
+          error: `Store node "${slug}" was not found or has been deleted.`,
         };
       }
     } catch (e) {

@@ -599,6 +599,124 @@ export async function purgeDatabaseKeepDevCoreOnly(): Promise<void> {
   }
 }
 
+/**
+ * Permanently removes all local IndexedDB and localStorage traces of a deleted store
+ * (including its brand record, POS terminal telemetry, subscriptions, products, orders, and staff).
+ */
+export async function purgeStoreFromIndexedDb(
+  identifiers: string[],
+  email?: string
+): Promise<void> {
+  const cleanIds = Array.from(
+    new Set(
+      identifiers
+        .map((v) => String(v || '').trim())
+        .filter((v) => Boolean(v) && v.toLowerCase() !== 'devcore')
+    )
+  );
+  if (cleanIds.length === 0 && !email) return;
+
+  const lowerSet = new Set(cleanIds.map((v) => v.toLowerCase()));
+
+  try {
+    await Promise.all([
+      ...cleanIds.flatMap((idVal) => [
+        db.brands.where('brandId').equalsIgnoreCase(idVal).delete().catch(() => {}),
+        db.brands.where('username').equalsIgnoreCase(idVal).delete().catch(() => {}),
+        db.brands.delete(idVal).catch(() => {}),
+        db.accounts.where('storeId').equalsIgnoreCase(idVal).delete().catch(() => {}),
+        db.staff_users.where('brandId').equalsIgnoreCase(idVal).delete().catch(() => {}),
+        db.terminal_telemetry.where('brandId').equalsIgnoreCase(idVal).delete().catch(() => {}),
+        db.products.where('brandId').equalsIgnoreCase(idVal).delete().catch(() => {}),
+        db.variants.where('brandId').equalsIgnoreCase(idVal).delete().catch(() => {}),
+        db.barcodes.where('brandId').equalsIgnoreCase(idVal).delete().catch(() => {}),
+        db.barcode_prints.where('brandId').equalsIgnoreCase(idVal).delete().catch(() => {}),
+        db.orders.where('brandId').equalsIgnoreCase(idVal).delete().catch(() => {}),
+        db.order_items.where('brandId').equalsIgnoreCase(idVal).delete().catch(() => {}),
+        db.customers.where('brandId').equalsIgnoreCase(idVal).delete().catch(() => {}),
+        db.customer_credit_ledger.where('brandId').equalsIgnoreCase(idVal).delete().catch(() => {}),
+        db.suppliers.where('brandId').equalsIgnoreCase(idVal).delete().catch(() => {}),
+        db.purchase_orders.where('brandId').equalsIgnoreCase(idVal).delete().catch(() => {}),
+        db.shifts.where('brandId').equalsIgnoreCase(idVal).delete().catch(() => {}),
+        db.store_expenses.where('brandId').equalsIgnoreCase(idVal).delete().catch(() => {}),
+        db.promotions.where('brandId').equalsIgnoreCase(idVal).delete().catch(() => {}),
+        db.held_carts.where('brandId').equalsIgnoreCase(idVal).delete().catch(() => {}),
+        db.audit_logs.where('brandId').equalsIgnoreCase(idVal).delete().catch(() => {}),
+        db.store_subscriptions.where('storeId').equalsIgnoreCase(idVal).delete().catch(() => {}),
+        db.store_subscriptions.delete(`sub-${idVal.toLowerCase()}`).catch(() => {}),
+        db.store_storage.where('storeId').equalsIgnoreCase(idVal).delete().catch(() => {}),
+        db.support_inbox.where('storeId').equalsIgnoreCase(idVal).delete().catch(() => {}),
+        db.brand_applications.where('requestedUsername').equalsIgnoreCase(idVal).delete().catch(() => {}),
+      ]),
+      ...(email
+        ? [db.brand_applications.where('email').equalsIgnoreCase(email).delete().catch(() => {})]
+        : []),
+    ]);
+
+    // Also sweep brand_applications / support_inbox / store_subscriptions by lowercase match
+    const [allApps, allSubs, allStorage] = await Promise.all([
+      db.brand_applications.toArray().catch(() => []),
+      db.store_subscriptions.toArray().catch(() => []),
+      db.store_storage.toArray().catch(() => []),
+    ]);
+    for (const app of allApps) {
+      const aBrand = String((app as any).brandId || app.requestedUsername || '').toLowerCase();
+      if (lowerSet.has(aBrand)) {
+        await db.brand_applications.delete(app.id).catch(() => {});
+      }
+    }
+    for (const sub of allSubs) {
+      if (lowerSet.has(String(sub.storeId || '').toLowerCase())) {
+        await db.store_subscriptions.delete(sub.id).catch(() => {});
+      }
+    }
+    for (const st of allStorage) {
+      if (lowerSet.has(String(st.storeId || '').toLowerCase())) {
+        await db.store_storage.delete(st.id).catch(() => {});
+      }
+    }
+
+    if (typeof window !== 'undefined') {
+      try {
+        for (const idVal of cleanIds) {
+          localStorage.removeItem(`oursell_sync_history_${idVal}`);
+          localStorage.removeItem(`oursell_sync_history_${idVal.toLowerCase()}`);
+        }
+        // Clear persisted brand auth if it points to the deleted store
+        for (const authKey of ['oursell-brand-auth', 'oursell_brand_auth']) {
+          const rawAuth = localStorage.getItem(authKey);
+          if (rawAuth) {
+            const parsed = JSON.parse(rawAuth);
+            const stateObj = parsed?.state || parsed;
+            const b = stateObj?.currentBrand;
+            const acc = stateObj?.currentAccount;
+            const matches =
+              (b &&
+                (lowerSet.has(String(b.id || '').toLowerCase()) ||
+                  lowerSet.has(String(b.brandId || '').toLowerCase()) ||
+                  lowerSet.has(String(b.username || '').toLowerCase()))) ||
+              (acc && lowerSet.has(String(acc.storeId || '').toLowerCase()));
+            if (matches) {
+              localStorage.removeItem(authKey);
+            }
+          }
+        }
+        // Clear persisted POS store if it points to the deleted store
+        const rawPos = localStorage.getItem('oursell-pos-storage');
+        if (rawPos) {
+          const parsedPos = JSON.parse(rawPos);
+          const posBrandId = String(parsedPos?.state?.activeBrandId || '').toLowerCase();
+          if (posBrandId && lowerSet.has(posBrandId)) {
+            localStorage.removeItem('oursell-pos-storage');
+          }
+        }
+      } catch {}
+    }
+  } catch (err) {
+    console.warn('Error purging store from IndexedDB:', err);
+  }
+}
+
 export async function seedInitialData(): Promise<void> {
   // Ensure existing browser IndexedDB automatically purges any previous store/history data
   if (typeof window !== 'undefined') {

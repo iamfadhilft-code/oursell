@@ -1,38 +1,44 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useDevCoreStore } from '@/store/useDevCoreStore';
+import { StoreKpiGrid, AnimatedNumber } from './DevCoreStatCards';
 import {
-  ArrowUpRight,
-  ArrowDownLeft,
-  MoreVertical,
-  Search,
-  Filter,
   Plus,
-  CreditCard,
-  Wallet,
-  ShoppingBag,
-  Coins,
-  Award,
-  Smartphone,
-  Plane,
-  Building,
-  Layers,
-  CheckCircle2,
-  Clock,
-  AlertCircle,
+  Search,
+  ArrowUpRight,
   TrendingUp,
-  TrendingDown,
-  Wifi,
+  CreditCard,
+  HardDrive,
+  Inbox,
+  Activity,
+  ShieldCheck,
+  Store,
+  Clock,
+  CheckCircle2,
+  AlertTriangle,
+  Info,
+  Sparkles,
+  Layers,
 } from 'lucide-react';
 
 export function DevCoreOverviewSection() {
-  const { telemetry, activeAccounts, setActiveTab, theme } = useDevCoreStore();
+  const {
+    telemetry,
+    activeAccounts,
+    applications,
+    subscriptions,
+    storageQuotas,
+    auditLogs,
+    inboxMessages,
+    setActiveTab,
+    openCreateStoreModal,
+    theme,
+  } = useDevCoreStore();
 
-  const [currency, setCurrency] = useState<'USD' | 'INR' | 'EUR'>('USD');
   const [greeting, setGreeting] = useState('Good morning');
   const [searchActivity, setSearchActivity] = useState('');
-  const [selectedRows, setSelectedRows] = useState<string[]>(['INV_000073']);
+  const [severityFilter, setSeverityFilter] = useState<'ALL' | 'INFO' | 'WARNING' | 'CRITICAL'>('ALL');
 
   useEffect(() => {
     const hour = new Date().getHours();
@@ -41,637 +47,597 @@ export function DevCoreOverviewSection() {
     else setGreeting('Good evening');
   }, []);
 
-  const currencySymbols = {
-    USD: '$',
-    INR: '₹',
-    EUR: '€',
-  };
+  const isDark = theme === 'dark';
 
-  const curr = currencySymbols[currency];
-
-  const toggleSelectRow = (id: string) => {
-    setSelectedRows((prev) =>
-      prev.includes(id) ? prev.filter((r) => r !== id) : [...prev, id]
-    );
-  };
-
-  const activities = [
-    {
-      id: 'INV_000076',
-      title: 'Mobile App Purchase',
-      category: 'Software & Cloud',
-      icon: Smartphone,
-      iconBg: 'bg-sky-500 text-white',
-      price: '$25,500',
-      status: 'Completed',
-      statusColor: 'text-emerald-600 bg-emerald-50',
-      dotColor: 'bg-emerald-500',
-      date: '17 Apr, 2026 03:45 PM',
-    },
-    {
-      id: 'INV_000075',
-      title: 'Store Hardware Terminal POS',
-      category: 'Retail Terminal',
-      icon: Building,
-      iconBg: 'bg-indigo-600 text-white',
-      price: '$32,750',
-      status: 'Pending',
-      statusColor: 'text-rose-600 bg-rose-50',
-      dotColor: 'bg-rose-500',
-      date: '15 Apr, 2026 11:30 AM',
-    },
-    {
-      id: 'INV_000074',
-      title: 'Enterprise Sync Gateway',
-      category: 'Cloud Infrastructure',
-      icon: Plane,
-      iconBg: 'bg-blue-400 text-white',
-      price: '$40,200',
-      status: 'Completed',
-      statusColor: 'text-emerald-600 bg-emerald-50',
-      dotColor: 'bg-emerald-500',
-      date: '15 Apr, 2026 12:00 PM',
-    },
-    {
-      id: 'INV_000073',
-      title: 'Flagship Supermarket Billing',
-      category: 'Retail Sales',
-      icon: ShoppingBag,
-      iconBg: 'bg-amber-400 text-slate-950',
-      price: '$50,200',
-      status: 'In Progress',
-      statusColor: 'text-amber-600 bg-amber-50',
-      dotColor: 'bg-amber-500',
-      date: '14 Apr, 2026 09:15 PM',
-    },
-    {
-      id: 'INV_000072',
-      title: 'Central Mart License Renewal',
-      category: 'Subscription Fee',
-      icon: Layers,
-      iconBg: 'bg-rose-500 text-white',
-      price: '$15,900',
-      status: 'Completed',
-      statusColor: 'text-emerald-600 bg-emerald-50',
-      dotColor: 'bg-emerald-500',
-      date: '10 Apr, 2026 06:00 AM',
-    },
-  ];
-
-  const filteredActivities = activities.filter(
-    (a) =>
-      a.id.toLowerCase().includes(searchActivity.toLowerCase()) ||
-      a.title.toLowerCase().includes(searchActivity.toLowerCase()) ||
-      a.category.toLowerCase().includes(searchActivity.toLowerCase())
+  const activeCount = useMemo(
+    () => activeAccounts.filter((b) => b.status === 'ACTIVE').length,
+    [activeAccounts]
+  );
+  const suspendedCount = useMemo(
+    () => activeAccounts.filter((b) => b.status === 'SUSPENDED').length,
+    [activeAccounts]
+  );
+  const pendingApps = useMemo(
+    () => applications.filter((a) => a.status === 'PENDING'),
+    [applications]
   );
 
-  // Stacked Bar Chart Data (Jan - Aug)
-  const chartData = [
-    { month: 'Jan', profit: 42, loss: 22 },
-    { month: 'Feb', profit: 45, loss: 16 },
-    { month: 'Mar', profit: 38, loss: 24 },
-    { month: 'Apr', profit: 46, loss: 18 },
-    { month: 'May', profit: 54, loss: 26 },
-    { month: 'Jun', profit: 62, loss: 29 },
-    { month: 'Jul', profit: 48, loss: 22 },
-    { month: 'Aug', profit: 36, loss: 14 },
-  ];
+  // Real MRR calculation from active/trial subscriptions
+  const monthlyRecurringRevenue = useMemo(() => {
+    return subscriptions
+      .filter((s) => s.status === 'ACTIVE' || s.status === 'TRIAL')
+      .reduce((sum, s) => {
+        const amt = Number(s.amount) || 0;
+        return sum + (s.billingCycle === 'ANNUAL' ? amt / 12 : amt);
+      }, 0);
+  }, [subscriptions]);
 
-  const isDark = theme === 'dark';
+  const totalStorageUsedMb = useMemo(
+    () => storageQuotas.reduce((sum, s) => sum + (s.storageUsedMb || 0), 0),
+    [storageQuotas]
+  );
+  const totalStorageLimitMb = useMemo(
+    () => storageQuotas.reduce((sum, s) => sum + (s.storageLimitMb || 0), 0),
+    [storageQuotas]
+  );
+
+  // Plan tier distribution from real activeAccounts
+  const planBreakdown = useMemo(() => {
+    const total = activeAccounts.length || 1;
+    const enterprise = activeAccounts.filter((b) => b.planTier === 'Enterprise').length;
+    const professional = activeAccounts.filter((b) => b.planTier === 'Professional').length;
+    const starter = activeAccounts.filter(
+      (b) => b.planTier !== 'Enterprise' && b.planTier !== 'Professional'
+    ).length;
+
+    return [
+      {
+        name: 'Enterprise',
+        count: enterprise,
+        pct: Math.round((enterprise / total) * 100),
+        barColor: 'bg-indigo-500',
+        badgeColor: isDark
+          ? 'bg-indigo-500/15 text-indigo-300'
+          : 'bg-indigo-50 text-indigo-700',
+      },
+      {
+        name: 'Professional',
+        count: professional,
+        pct: Math.round((professional / total) * 100),
+        barColor: 'bg-[#1769E8]',
+        badgeColor: isDark
+          ? 'bg-[#1769E8]/20 text-blue-300'
+          : 'bg-[#EEF5FF] text-[#1769E8]',
+      },
+      {
+        name: 'Starter',
+        count: starter,
+        pct: Math.round((starter / total) * 100),
+        barColor: 'bg-slate-400',
+        badgeColor: isDark
+          ? 'bg-slate-800 text-slate-300'
+          : 'bg-slate-100 text-slate-700',
+      },
+    ];
+  }, [activeAccounts, isDark]);
+
+  // Real audit logs filtered
+  const filteredLogs = useMemo(() => {
+    const q = searchActivity.trim().toLowerCase();
+    return auditLogs
+      .filter((log) => {
+        if (severityFilter !== 'ALL' && log.severity !== severityFilter) return false;
+        if (!q) return true;
+        return (
+          log.action?.toLowerCase().includes(q) ||
+          log.actor?.toLowerCase().includes(q) ||
+          log.details?.toLowerCase().includes(q) ||
+          log.targetEntity?.toLowerCase().includes(q)
+        );
+      })
+      .slice(0, 6);
+  }, [auditLogs, searchActivity, severityFilter]);
+
+  const unreadTickets = useMemo(
+    () => inboxMessages.filter((m) => m.status === 'UNREAD'),
+    [inboxMessages]
+  );
 
   return (
     <div className="space-y-6 animate-in fade-in duration-300">
-      {/* 1. HERO GREETING BANNER */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-left">
-        <div>
-          <div className="flex items-center gap-2 mb-1">
-            <span className="text-xl">☀️</span>
+      {/* 1. HERO GREETING & COMMAND HEADER */}
+      <div
+        className={`relative overflow-hidden rounded-3xl border p-6 sm:p-7 transition-colors ${
+          isDark
+            ? 'bg-gradient-to-br from-[#0F172A] via-[#0F172A] to-[#13203A] border-slate-800/90 shadow-saas-md'
+            : 'bg-gradient-to-br from-white via-white to-[#EEF5FF]/70 border-slate-200/90 shadow-saas-sm'
+        }`}
+      >
+        {/* Subtle decorative blue accent */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-12 -top-12 h-48 w-48 rounded-full bg-[#1769E8]/10 blur-2xl"
+        />
+
+        <div className="relative flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="space-y-1.5 text-left">
+            <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-[#1769E8]/10 text-[#1769E8] dark:text-blue-300 text-[11px] font-bold">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#1769E8] animate-pulse" />
+              <span>Oursell DevCore Control Centre</span>
+            </div>
+
             <h1
               className={`text-2xl sm:text-3xl font-extrabold tracking-tight ${
-                isDark ? 'text-white' : 'text-slate-900'
+                isDark ? 'text-white' : 'text-[#0B1220]'
               }`}
             >
               {greeting}, Dev Core
             </h1>
+
+            <p
+              className={`text-xs sm:text-sm font-medium max-w-2xl ${
+                isDark ? 'text-slate-400' : 'text-slate-500'
+              }`}
+            >
+              Monitor multi-tenant store health, review onboarding requests, and govern platform subscriptions in real time.
+            </p>
           </div>
-          <p className="text-xs sm:text-sm text-slate-500 font-medium">
-            Stay on top of your store operations, monitor platform GMV, and track system status.
-          </p>
-        </div>
 
-        {/* Live Pending Shop Registrations Alert */}
-        {(telemetry.pendingApplicationsCount || 0) > 0 && (
-          <button
-            onClick={() => setActiveTab('inbox')}
-            className="px-4 py-2.5 rounded-2xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-600 dark:text-amber-400 font-bold text-xs border border-amber-500/30 transition shadow-sm flex items-center gap-2 cursor-pointer self-start sm:self-auto"
-          >
-            <span className="w-2.5 h-2.5 rounded-full bg-amber-500 animate-ping" />
-            <span>
-              {telemetry.pendingApplicationsCount} New Shop Registration(s) in Dev Core Inbox — Review & Active &rarr;
-            </span>
-          </button>
-        )}
-      </div>
-
-      {/* 2. MAIN 3-COLUMN DASHBOARD GRID */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* ======================================================== */}
-        {/* COLUMN 1: Financial & Store Resources Hub (4 COLS)       */}
-        {/* ======================================================== */}
-        <div className="lg:col-span-4 space-y-6">
-          {/* Card 1A: Total Balance & Wallets Carousel */}
-          <div
-            className={`p-6 rounded-[28px] border transition shadow-sm text-left ${
-              isDark ? 'bg-[#111717] border-[#232D2B]' : 'bg-white border-slate-200/80'
-            }`}
-          >
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-semibold text-slate-400">Total Balance</span>
-              <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 border border-slate-200/70 text-xs font-bold text-slate-800 cursor-pointer">
-                <span>🇺🇸</span>
-                <select
-                  value={currency}
-                  onChange={(e) => setCurrency(e.target.value as any)}
-                  className="bg-transparent text-xs font-bold outline-none cursor-pointer"
-                >
-                  <option value="USD">USD</option>
-                  <option value="INR">INR</option>
-                  <option value="EUR">EUR</option>
-                </select>
-              </div>
-            </div>
-
-            <div className="flex items-baseline gap-3 mb-5">
-              <span
-                className={`text-3xl sm:text-4xl font-extrabold font-sans tracking-tight ${
-                  isDark ? 'text-white' : 'text-slate-950'
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            {pendingApps.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setActiveTab('inbox')}
+                className={`px-4 py-2.5 rounded-xl border text-xs font-bold flex items-center gap-2 transition cursor-pointer ${
+                  isDark
+                    ? 'bg-amber-500/10 border-amber-500/30 text-amber-300 hover:bg-amber-500/20'
+                    : 'bg-amber-50 border-amber-200 text-amber-800 hover:bg-amber-100/80'
                 }`}
               >
-                {curr}689,372.00
-              </span>
-              <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-600 text-xs font-bold inline-flex items-center gap-0.5">
-                <span>↑ 5%</span>
-                <span className="text-[10px] text-slate-400 font-normal">than last month</span>
-              </span>
-            </div>
-
-            {/* Dual Action Buttons */}
-            <div className="grid grid-cols-2 gap-3 mb-6">
-              <button
-                type="button"
-                className="py-3 px-4 rounded-2xl bg-[#C4F12A] hover:bg-[#b5e022] active:scale-[0.98] text-slate-950 font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-sm transition cursor-pointer"
-              >
-                <ArrowUpRight className="w-4 h-4 stroke-[2.5]" />
-                <span>Transfer</span>
+                <span className="w-2 h-2 rounded-full bg-amber-500 animate-ping" />
+                <span>{pendingApps.length} Pending Onboarding</span>
+                <ArrowUpRight className="w-3.5 h-3.5" />
               </button>
-              <button
-                type="button"
-                className="py-3 px-4 rounded-2xl bg-slate-100 hover:bg-slate-200/70 text-slate-800 font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition cursor-pointer"
-              >
-                <ArrowDownLeft className="w-4 h-4 stroke-[2.5]" />
-                <span>Request</span>
-              </button>
-            </div>
+            )}
 
-            {/* Wallets / Stores Row */}
-            <div className="pt-4 border-t border-slate-100">
-              <div className="flex items-center justify-between mb-3 text-xs font-semibold text-slate-500">
-                <span>Wallets | Total 6 wallets</span>
-              </div>
+            <button
+              type="button"
+              onClick={() => setActiveTab('active-accounts')}
+              className={`px-4 py-2.5 rounded-xl border text-xs font-bold transition cursor-pointer ${
+                isDark
+                  ? 'bg-slate-800/80 border-slate-700 text-slate-200 hover:bg-slate-800'
+                  : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50 shadow-2xs'
+              }`}
+            >
+              Manage Stores
+            </button>
 
-              <div className="grid grid-cols-3 gap-2.5">
-                {/* Wallet 1 */}
-                <div className="p-3 rounded-2xl bg-slate-50/80 border border-slate-200/60 text-left space-y-1">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-bold text-slate-800 flex items-center gap-1">
-                      <span>🇺🇸</span> USD
-                    </span>
-                    <MoreVertical className="w-3 h-3 text-slate-400 cursor-pointer" />
-                  </div>
-                  <div className="text-xs font-black text-slate-950">$22,678.00</div>
-                  <div className="text-[9px] text-slate-400 truncate">Limit $50k a month</div>
-                  <div className="text-[9px] font-bold text-emerald-600">Active</div>
-                </div>
-
-                {/* Wallet 2 */}
-                <div className="p-3 rounded-2xl bg-slate-50/80 border border-slate-200/60 text-left space-y-1">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-bold text-slate-800 flex items-center gap-1">
-                      <span>🇪🇺</span> EUR
-                    </span>
-                    <MoreVertical className="w-3 h-3 text-slate-400 cursor-pointer" />
-                  </div>
-                  <div className="text-xs font-black text-slate-950">€18,345.00</div>
-                  <div className="text-[9px] text-slate-400 truncate">Limit €40k a month</div>
-                  <div className="text-[9px] font-bold text-emerald-600">Active</div>
-                </div>
-
-                {/* Wallet 3 */}
-                <div className="p-3 rounded-2xl bg-slate-50/80 border border-slate-200/60 text-left space-y-1">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-bold text-slate-800 flex items-center gap-1">
-                      <span>🇬🇧</span> GBP
-                    </span>
-                    <MoreVertical className="w-3 h-3 text-slate-400 cursor-pointer" />
-                  </div>
-                  <div className="text-xs font-black text-slate-950">£15,000.00</div>
-                  <div className="text-[9px] text-slate-400 truncate">Limit £25k a month</div>
-                  <div className="text-[9px] font-bold text-rose-500">Inactive</div>
-                </div>
-              </div>
-            </div>
+            <button
+              type="button"
+              onClick={() => openCreateStoreModal()}
+              className="px-4 py-2.5 rounded-xl bg-[#1769E8] hover:bg-[#1358C7] active:scale-[0.98] text-white font-bold text-xs shadow-primary-glow flex items-center gap-1.5 transition cursor-pointer"
+            >
+              <Plus className="w-4 h-4 stroke-[2.5]" />
+              <span>Create Store</span>
+            </button>
           </div>
+        </div>
+      </div>
 
-          {/* Card 1B: Monthly Spending Limit */}
-          <div
-            className={`p-6 rounded-[28px] border transition shadow-sm text-left ${
-              isDark ? 'bg-[#111717] border-[#232D2B]' : 'bg-white border-slate-200/80'
-            }`}
-          >
-            <div className="flex items-center justify-between mb-4">
-              <span className="text-xs font-extrabold text-slate-800">Monthly Spending Limit</span>
-            </div>
+      {/* 2. PRIMARY KPI STATISTICS CARDS */}
+      <StoreKpiGrid
+        totalStores={activeAccounts.length}
+        activeStores={activeCount}
+        suspendedStores={suspendedCount}
+        pendingQueue={pendingApps.length}
+        isDark={isDark}
+        onCardClick={(card) => {
+          if (card === 'queue') {
+            setActiveTab('inbox');
+          } else {
+            setActiveTab('active-accounts');
+          }
+        }}
+      />
 
-            {/* Custom Dual-Tone Bar (Solid Emerald + Pattern) */}
-            <div className="w-full bg-slate-100 rounded-full h-3.5 overflow-hidden flex items-center p-0.5 border border-slate-200/50 mb-3">
-              <div
-                style={{ width: '35%' }}
-                className="h-full bg-emerald-600 rounded-full shadow-xs"
-              />
-              <div
-                style={{ width: '65%' }}
-                className="h-full bg-[repeating-linear-gradient(45deg,#dcfce7,#dcfce7_4px,#bbf7d0_4px,#bbf7d0_8px)] rounded-r-full"
-              />
-            </div>
-
-            <div className="flex items-center justify-between text-xs font-bold text-slate-800">
-              <span className="text-slate-950 font-mono">$1,400.00 spent out of</span>
-              <span className="text-slate-500 font-mono">$5,500.00</span>
-            </div>
+      {/* 3. PLATFORM TELEMETRY STRIP */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <div
+          className={`p-4 rounded-2xl border flex items-center justify-between gap-3 transition ${
+            isDark
+              ? 'bg-[#0F172A] border-slate-800/90'
+              : 'bg-white border-slate-200/80 shadow-saas-xs'
+          }`}
+        >
+          <div className="text-left">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              Platform GMV
+            </p>
+            <p
+              className={`text-xl font-extrabold mt-0.5 tabular-nums ${
+                isDark ? 'text-white' : 'text-[#0B1220]'
+              }`}
+            >
+              <AnimatedNumber value={telemetry.totalGmv || 0} prefix="$" decimals={0} />
+            </p>
+            <p className="text-[11px] text-slate-400 mt-0.5">
+              {telemetry.totalOrders || 0} total orders
+            </p>
           </div>
-
-          {/* Card 1C: My Cards / POS Terminals */}
-          <div
-            className={`p-6 rounded-[28px] border transition shadow-sm text-left ${
-              isDark ? 'bg-[#111717] border-[#232D2B]' : 'bg-white border-slate-200/80'
-            }`}
-          >
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-2">
-                <CreditCard className="w-4 h-4 text-slate-800" />
-                <span className="text-xs font-extrabold text-slate-800">My Cards</span>
-              </div>
-              <button
-                type="button"
-                className="text-xs font-bold text-slate-500 hover:text-slate-950 flex items-center gap-1 transition"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>Add new</span>
-              </button>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-              {/* Sleek Black Obsidian Card */}
-              <div className="h-36 rounded-2xl bg-gradient-to-tr from-slate-950 via-slate-900 to-slate-800 text-white p-4 flex flex-col justify-between shadow-md relative overflow-hidden">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <Wifi className="w-4 h-4 text-slate-400 rotate-90" />
-                    <span className="px-2 py-0.5 rounded-full bg-white/10 text-[9px] font-bold">
-                      Active
-                    </span>
-                  </div>
-                  {/* Mastercard Circles */}
-                  <div className="flex items-center -space-x-2">
-                    <div className="w-4 h-4 rounded-full bg-red-500 opacity-90" />
-                    <div className="w-4 h-4 rounded-full bg-amber-400 opacity-90" />
-                  </div>
-                </div>
-
-                <div className="font-mono text-xs tracking-widest text-slate-300">
-                  •••• •••• 6782
-                </div>
-
-                <div className="flex items-center justify-between text-[9px] font-mono text-slate-400">
-                  <div>
-                    <span className="block text-[8px] uppercase">EXP</span>
-                    <span className="font-bold text-white">09/29</span>
-                  </div>
-                  <div>
-                    <span className="block text-[8px] uppercase">CVV</span>
-                    <span className="font-bold text-white">611</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Sleek Emerald Green Card */}
-              <div className="h-36 rounded-2xl bg-gradient-to-tr from-emerald-950 via-emerald-800 to-teal-700 text-white p-4 flex flex-col justify-between shadow-md relative overflow-hidden">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <Wifi className="w-4 h-4 text-emerald-300 rotate-90" />
-                    <span className="px-2 py-0.5 rounded-full bg-white/20 text-[9px] font-bold">
-                      Active
-                    </span>
-                  </div>
-                  <div className="w-5 h-5 rounded-full bg-white/20 flex items-center justify-center font-bold text-[9px]">
-                    O
-                  </div>
-                </div>
-
-                <div className="font-mono text-xs tracking-widest text-emerald-100">
-                  •••• •••• 4356
-                </div>
-
-                <div className="flex items-center justify-between text-[9px] font-mono text-emerald-200">
-                  <div>
-                    <span className="block text-[8px] uppercase">HOLDER</span>
-                    <span className="font-bold text-white">DEV CORE</span>
-                  </div>
-                  <div>
-                    <span className="block text-[8px] uppercase">STATUS</span>
-                    <span className="font-bold text-emerald-300">ROOT</span>
-                  </div>
-                </div>
-              </div>
-            </div>
+          <div className="w-10 h-10 rounded-xl bg-[#1769E8]/10 text-[#1769E8] flex items-center justify-center shrink-0">
+            <TrendingUp className="w-5 h-5" />
           </div>
         </div>
 
-        {/* ======================================================== */}
-        {/* COLUMN 2: 2x2 Metric Matrix & Activities Table (5 COLS)  */}
-        {/* ======================================================== */}
-        <div className="lg:col-span-5 space-y-6">
-          {/* 2x2 Metric Cards Grid */}
-          <div className="grid grid-cols-2 gap-4">
-            {/* Card 1: Emerald Green Gradient Hero Metric */}
-            <div className="p-5 rounded-[28px] bg-gradient-to-br from-emerald-500 via-emerald-600 to-green-600 text-white shadow-lg shadow-emerald-500/15 text-left flex flex-col justify-between h-36">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-emerald-100">Total Earnings</span>
-                <div className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center">
-                  <Wallet className="w-4 h-4 text-white" />
-                </div>
-              </div>
-              <div>
-                <div className="text-3xl font-extrabold tracking-tight">$950</div>
-                <div className="text-[11px] font-medium text-emerald-100 mt-1 flex items-center gap-1">
-                  <span>↑ 7%</span>
-                  <span>This month</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Card 2: Total Spending White Card */}
-            <div
-              className={`p-5 rounded-[28px] border transition shadow-sm text-left flex flex-col justify-between h-36 ${
-                isDark ? 'bg-[#111717] border-[#232D2B]' : 'bg-white border-slate-200/80'
+        <div
+          onClick={() => setActiveTab('subscription-management')}
+          className={`p-4 rounded-2xl border flex items-center justify-between gap-3 transition cursor-pointer ${
+            isDark
+              ? 'bg-[#0F172A] border-slate-800/90 hover:border-slate-700'
+              : 'bg-white border-slate-200/80 hover:border-slate-300 shadow-saas-xs'
+          }`}
+        >
+          <div className="text-left">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              Estimated MRR
+            </p>
+            <p
+              className={`text-xl font-extrabold mt-0.5 tabular-nums ${
+                isDark ? 'text-white' : 'text-[#0B1220]'
               }`}
             >
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-500">Total Spending</span>
-                <div className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-800">
-                  <ShoppingBag className="w-4 h-4" />
-                </div>
-              </div>
-              <div>
-                <div className="text-3xl font-extrabold text-slate-950 tracking-tight">$700</div>
-                <div className="text-[11px] font-medium text-rose-500 mt-1 flex items-center gap-1">
-                  <span>↓ 5%</span>
-                  <span className="text-slate-400">This month</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Card 3: Total Income White Card */}
-            <div
-              className={`p-5 rounded-[28px] border transition shadow-sm text-left flex flex-col justify-between h-36 ${
-                isDark ? 'bg-[#111717] border-[#232D2B]' : 'bg-white border-slate-200/80'
-              }`}
-            >
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-500">Total Income</span>
-                <div className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-800">
-                  <Coins className="w-4 h-4" />
-                </div>
-              </div>
-              <div>
-                <div className="text-3xl font-extrabold text-slate-950 tracking-tight">$1,050</div>
-                <div className="text-[11px] font-medium text-emerald-600 mt-1 flex items-center gap-1">
-                  <span>↑ 8%</span>
-                  <span className="text-slate-400">This month</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Card 4: Total Revenue White Card */}
-            <div
-              className={`p-5 rounded-[28px] border transition shadow-sm text-left flex flex-col justify-between h-36 ${
-                isDark ? 'bg-[#111717] border-[#232D2B]' : 'bg-white border-slate-200/80'
-              }`}
-            >
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-500">Total Revenue</span>
-                <div className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-800">
-                  <Award className="w-4 h-4" />
-                </div>
-              </div>
-              <div>
-                <div className="text-3xl font-extrabold text-slate-950 tracking-tight">$850</div>
-                <div className="text-[11px] font-medium text-emerald-600 mt-1 flex items-center gap-1">
-                  <span>↑ 4%</span>
-                  <span className="text-slate-400">This month</span>
-                </div>
-              </div>
-            </div>
+              <AnimatedNumber value={monthlyRecurringRevenue} prefix="$" decimals={0} />
+            </p>
+            <p className="text-[11px] text-emerald-500 font-semibold mt-0.5">
+              {telemetry.activeSubscriptionsCount || 0} active plans
+            </p>
           </div>
+          <div className="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-500 flex items-center justify-center shrink-0">
+            <CreditCard className="w-5 h-5" />
+          </div>
+        </div>
 
-          {/* Activities Data Table Card */}
+        <div
+          onClick={() => setActiveTab('storage-management')}
+          className={`p-4 rounded-2xl border flex items-center justify-between gap-3 transition cursor-pointer ${
+            isDark
+              ? 'bg-[#0F172A] border-slate-800/90 hover:border-slate-700'
+              : 'bg-white border-slate-200/80 hover:border-slate-300 shadow-saas-xs'
+          }`}
+        >
+          <div className="text-left">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              Storage Footprint
+            </p>
+            <p
+              className={`text-xl font-extrabold mt-0.5 tabular-nums ${
+                isDark ? 'text-white' : 'text-[#0B1220]'
+              }`}
+            >
+              <AnimatedNumber value={totalStorageUsedMb} suffix=" MB" decimals={1} />
+            </p>
+            <p className="text-[11px] text-slate-400 mt-0.5">
+              of {totalStorageLimitMb.toLocaleString()} MB allocated
+            </p>
+          </div>
+          <div className="w-10 h-10 rounded-xl bg-indigo-500/10 text-indigo-500 flex items-center justify-center shrink-0">
+            <HardDrive className="w-5 h-5" />
+          </div>
+        </div>
+
+        <div
+          onClick={() => setActiveTab('inbox')}
+          className={`p-4 rounded-2xl border flex items-center justify-between gap-3 transition cursor-pointer ${
+            isDark
+              ? 'bg-[#0F172A] border-slate-800/90 hover:border-slate-700'
+              : 'bg-white border-slate-200/80 hover:border-slate-300 shadow-saas-xs'
+          }`}
+        >
+          <div className="text-left">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              Support Inbox
+            </p>
+            <p
+              className={`text-xl font-extrabold mt-0.5 tabular-nums ${
+                isDark ? 'text-white' : 'text-[#0B1220]'
+              }`}
+            >
+              <AnimatedNumber value={unreadTickets.length} />
+            </p>
+            <p className="text-[11px] text-slate-400 mt-0.5">
+              {inboxMessages.length} total threads
+            </p>
+          </div>
+          <div className="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-500 flex items-center justify-center shrink-0">
+            <Inbox className="w-5 h-5" />
+          </div>
+        </div>
+      </div>
+
+      {/* 4. MAIN OPERATIONS & ANALYTICS GRID */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* LEFT (7 COLS): Real Audit & Activity Stream */}
+        <div
+          className={`lg:col-span-7 rounded-2xl border overflow-hidden transition ${
+            isDark
+              ? 'bg-[#0F172A] border-slate-800/90 shadow-saas-sm'
+              : 'bg-white border-slate-200/80 shadow-saas-sm'
+          }`}
+        >
           <div
-            className={`p-6 rounded-[28px] border transition shadow-sm text-left ${
-              isDark ? 'bg-[#111717] border-[#232D2B]' : 'bg-white border-slate-200/80'
+            className={`px-5 py-4 border-b flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+              isDark ? 'border-slate-800' : 'border-slate-100'
             }`}
           >
-            {/* Table Header: Title + Search + Filter */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
-              <h3 className="text-sm font-extrabold text-slate-900">Recent Activities</h3>
-
-              <div className="flex items-center gap-2">
-                <div className="relative">
-                  <Search className="w-3.5 h-3.5 absolute left-3 top-2.5 text-slate-400" />
-                  <input
-                    type="text"
-                    value={searchActivity}
-                    onChange={(e) => setSearchActivity(e.target.value)}
-                    placeholder="Search"
-                    className="pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-full text-xs text-slate-800 placeholder-slate-400 outline-none w-32 sm:w-40"
-                  />
-                </div>
-
-                <button
-                  type="button"
-                  className="px-3 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 flex items-center gap-1 transition"
+            <div className="flex items-center gap-2.5 text-left">
+              <div className="w-8 h-8 rounded-lg bg-[#1769E8]/10 text-[#1769E8] flex items-center justify-center">
+                <Activity className="w-4 h-4" />
+              </div>
+              <div>
+                <h2
+                  className={`text-sm font-extrabold ${
+                    isDark ? 'text-white' : 'text-[#0B1220]'
+                  }`}
                 >
-                  <Filter className="w-3 h-3" />
-                  <span>Filter</span>
-                </button>
+                  Recent Platform Activity
+                </h2>
+                <p className="text-[11px] text-slate-400">
+                  Live Super Admin audit & tenant events
+                </p>
               </div>
             </div>
 
-            {/* Table Content */}
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead>
-                  <tr className="border-b border-slate-100 text-[11px] font-bold text-slate-400">
-                    <th className="py-2.5 px-2 w-6">
-                      <input
-                        type="checkbox"
-                        checked={selectedRows.length === filteredActivities.length}
-                        onChange={() => {
-                          if (selectedRows.length === filteredActivities.length) setSelectedRows([]);
-                          else setSelectedRows(filteredActivities.map((a) => a.id));
-                        }}
-                        className="rounded border-slate-300 accent-slate-900"
-                      />
-                    </th>
-                    <th className="py-2.5 px-3">Order ID</th>
-                    <th className="py-2.5 px-3">Activity</th>
-                    <th className="py-2.5 px-3">Price</th>
-                    <th className="py-2.5 px-3">Status</th>
-                    <th className="py-2.5 px-3">Date</th>
-                    <th className="py-2.5 px-2 text-right"></th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-50">
-                  {filteredActivities.map((row) => {
-                    const isChecked = selectedRows.includes(row.id);
-                    const Icon = row.icon;
+            <div className="flex items-center gap-2">
+              <div className="relative">
+                <Search className="w-3.5 h-3.5 absolute left-3 top-2.5 text-slate-400" />
+                <input
+                  type="text"
+                  value={searchActivity}
+                  onChange={(e) => setSearchActivity(e.target.value)}
+                  placeholder="Filter logs..."
+                  className={`pl-8 pr-3 py-1.5 rounded-xl text-xs outline-none border w-36 sm:w-44 transition ${
+                    isDark
+                      ? 'bg-[#0B1220] border-slate-800 text-white focus:border-[#1769E8]'
+                      : 'bg-slate-50 border-slate-200 text-slate-800 focus:border-[#1769E8]'
+                  }`}
+                />
+              </div>
 
-                    return (
-                      <tr
-                        key={row.id}
-                        className={`hover:bg-slate-50/70 transition font-medium ${
-                          isChecked ? 'bg-slate-50/50' : ''
-                        }`}
-                      >
-                        <td className="py-3 px-2">
-                          <input
-                            type="checkbox"
-                            checked={isChecked}
-                            onChange={() => toggleSelectRow(row.id)}
-                            className="rounded border-slate-300 accent-slate-900 cursor-pointer"
-                          />
-                        </td>
-
-                        <td className="py-3 px-3 font-mono text-[11px] font-bold text-slate-800">
-                          {row.id}
-                        </td>
-
-                        <td className="py-3 px-3">
-                          <div className="flex items-center gap-2.5">
-                            <div
-                              className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${row.iconBg}`}
-                            >
-                              <Icon className="w-3.5 h-3.5" />
-                            </div>
-                            <span className="font-bold text-slate-900 truncate">{row.title}</span>
-                          </div>
-                        </td>
-
-                        <td className="py-3 px-3 font-bold text-slate-950">{row.price}</td>
-
-                        <td className="py-3 px-3">
-                          <span
-                            className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold ${row.statusColor}`}
-                          >
-                            <span className={`w-1.5 h-1.5 rounded-full ${row.dotColor}`} />
-                            {row.status}
-                          </span>
-                        </td>
-
-                        <td className="py-3 px-3 text-[11px] text-slate-400 font-normal whitespace-nowrap">
-                          {row.date}
-                        </td>
-
-                        <td className="py-3 px-2 text-right">
-                          <button className="text-slate-400 hover:text-slate-700 p-1">
-                            <MoreVertical className="w-3.5 h-3.5" />
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+              <select
+                value={severityFilter}
+                onChange={(e) => setSeverityFilter(e.target.value as any)}
+                className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold outline-none border cursor-pointer ${
+                  isDark
+                    ? 'bg-[#0B1220] border-slate-800 text-slate-300'
+                    : 'bg-slate-50 border-slate-200 text-slate-700'
+                }`}
+              >
+                <option value="ALL">All</option>
+                <option value="INFO">Info</option>
+                <option value="WARNING">Warning</option>
+                <option value="CRITICAL">Critical</option>
+              </select>
             </div>
+          </div>
+
+          <div className="divide-y divide-slate-100 dark:divide-slate-800/80">
+            {filteredLogs.length === 0 ? (
+              <div className="py-12 px-6 text-center text-xs text-slate-400">
+                No audit events match your current filter.
+              </div>
+            ) : (
+              filteredLogs.map((log) => (
+                <div
+                  key={log.id}
+                  className={`px-5 py-3.5 flex items-start justify-between gap-3 text-left transition ${
+                    isDark ? 'hover:bg-slate-800/40' : 'hover:bg-slate-50/80'
+                  }`}
+                >
+                  <div className="flex items-start gap-3 min-w-0">
+                    <div
+                      className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${
+                        log.severity === 'CRITICAL'
+                          ? 'bg-rose-500/15 text-rose-500'
+                          : log.severity === 'WARNING'
+                          ? 'bg-amber-500/15 text-amber-500'
+                          : 'bg-[#1769E8]/10 text-[#1769E8]'
+                      }`}
+                    >
+                      {log.severity === 'CRITICAL' || log.severity === 'WARNING' ? (
+                        <AlertTriangle className="w-4 h-4" />
+                      ) : (
+                        <Info className="w-4 h-4" />
+                      )}
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span
+                          className={`text-xs font-bold ${
+                            isDark ? 'text-white' : 'text-[#0B1220]'
+                          }`}
+                        >
+                          {log.action}
+                        </span>
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-slate-100 dark:bg-slate-800 text-slate-500">
+                          {log.actor}
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 line-clamp-1">
+                        {log.details}
+                      </p>
+                    </div>
+                  </div>
+
+                  <span className="text-[11px] font-mono text-slate-400 whitespace-nowrap shrink-0">
+                    {new Date(log.timestamp).toLocaleDateString([], {
+                      month: 'short',
+                      day: 'numeric',
+                    })}
+                  </span>
+                </div>
+              ))
+            )}
+          </div>
+
+          <div
+            className={`px-5 py-3 border-t flex items-center justify-between text-xs ${
+              isDark ? 'border-slate-800 bg-[#0B1220]/40' : 'border-slate-100 bg-slate-50/60'
+            }`}
+          >
+            <span className="text-slate-400 font-medium">
+              Showing latest {filteredLogs.length} of {auditLogs.length} events
+            </span>
+            <button
+              type="button"
+              onClick={() => setActiveTab('activity-logs')}
+              className="text-xs font-bold text-[#1769E8] hover:underline flex items-center gap-1 cursor-pointer"
+            >
+              <span>View Full Audit Logs</span>
+              <ArrowUpRight className="w-3.5 h-3.5" />
+            </button>
           </div>
         </div>
 
-        {/* ======================================================== */}
-        {/* COLUMN 3: Analytics Stacked Bar Chart (3 COLS)          */}
-        {/* ======================================================== */}
-        <div className="lg:col-span-3">
+        {/* RIGHT (5 COLS): Plan Distribution & Onboarding Queue */}
+        <div className="lg:col-span-5 space-y-6">
+          {/* Plan Tier Distribution */}
           <div
-            className={`p-6 rounded-[28px] border transition shadow-sm text-left h-full ${
-              isDark ? 'bg-[#111717] border-[#232D2B]' : 'bg-white border-slate-200/80'
+            className={`p-5 rounded-2xl border text-left transition ${
+              isDark
+                ? 'bg-[#0F172A] border-slate-800/90 shadow-saas-sm'
+                : 'bg-white border-slate-200/80 shadow-saas-sm'
             }`}
           >
-            <div className="mb-4">
-              <h3 className="text-base font-extrabold text-slate-900">Total Income</h3>
-              <p className="text-xs text-slate-400 mt-0.5">
-                View your income in a certain period of time
-              </p>
-            </div>
-
-            {/* Profit & Loss Legend */}
-            <div className="flex items-center justify-between text-xs font-bold text-slate-800 mb-6">
-              <span>Profit and Loss</span>
-              <div className="flex items-center gap-3">
-                <div className="flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-full bg-[#C4F12A]" />
-                  <span className="text-[11px] text-slate-600 font-semibold">Profit</span>
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-lg bg-[#1769E8]/10 text-[#1769E8] flex items-center justify-center">
+                  <Layers className="w-4 h-4" />
                 </div>
-                <div className="flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-full bg-slate-950" />
-                  <span className="text-[11px] text-slate-600 font-semibold">Loss</span>
+                <div>
+                  <h2
+                    className={`text-sm font-extrabold ${
+                      isDark ? 'text-white' : 'text-[#0B1220]'
+                    }`}
+                  >
+                    Plan Tier Distribution
+                  </h2>
+                  <p className="text-[11px] text-slate-400">
+                    Across {activeAccounts.length} registered stores
+                  </p>
                 </div>
               </div>
+              <button
+                type="button"
+                onClick={() => setActiveTab('subscription-management')}
+                className="text-xs font-bold text-[#1769E8] hover:underline cursor-pointer"
+              >
+                Plans
+              </button>
             </div>
 
-            {/* Stacked Vertical Bar Chart */}
-            <div className="relative pt-4 pb-2">
-              {/* Y-Axis Steps */}
-              <div className="absolute left-0 top-0 bottom-8 flex flex-col justify-between text-[10px] font-mono text-slate-400 pr-2 pointer-events-none">
-                <span>50k</span>
-                <span>40k</span>
-                <span>30k</span>
-                <span>20k</span>
-                <span>10k</span>
-                <span>00</span>
-              </div>
-
-              {/* Bars Row */}
-              <div className="ml-8 h-64 flex items-end justify-between gap-2 border-b border-slate-100 pb-2">
-                {chartData.map((d, i) => (
-                  <div key={i} className="flex-1 flex flex-col items-center gap-1.5 group">
-                    <div className="w-full max-w-[24px] h-52 flex flex-col justify-end items-center">
-                      {/* Top Section: Profit (Lime Green) */}
-                      <div
-                        style={{ height: `${d.profit}%` }}
-                        className="w-full bg-[#C4F12A] rounded-t-lg transition group-hover:brightness-105"
-                        title={`${d.month} Profit: $${d.profit * 1000}`}
-                      />
-                      {/* Bottom Section: Loss/Cost (Dark Charcoal) */}
-                      <div
-                        style={{ height: `${d.loss}%` }}
-                        className="w-full bg-slate-950 rounded-b-lg transition group-hover:bg-slate-800"
-                        title={`${d.month} Operating Cost: $${d.loss * 1000}`}
-                      />
-                    </div>
-                    <span className="text-[10px] font-mono font-bold text-slate-500">
-                      {d.month}
+            <div className="space-y-3.5">
+              {planBreakdown.map((tier) => (
+                <div key={tier.name} className="space-y-1.5">
+                  <div className="flex items-center justify-between text-xs">
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${tier.badgeColor}`}
+                    >
+                      {tier.name}
                     </span>
+                    <span className="font-mono font-bold text-slate-600 dark:text-slate-300">
+                      {tier.count} stores ({tier.pct}%)
+                    </span>
+                  </div>
+                  <div className="h-2 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                    <div
+                      style={{ width: `${tier.pct}%` }}
+                      className={`h-full rounded-full transition-all duration-500 ${tier.barColor}`}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Onboarding Queue Preview */}
+          <div
+            className={`p-5 rounded-2xl border text-left transition ${
+              isDark
+                ? 'bg-[#0F172A] border-slate-800/90 shadow-saas-sm'
+                : 'bg-white border-slate-200/80 shadow-saas-sm'
+            }`}
+          >
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-lg bg-indigo-500/10 text-indigo-500 flex items-center justify-center">
+                  <Sparkles className="w-4 h-4" />
+                </div>
+                <div>
+                  <h2
+                    className={`text-sm font-extrabold ${
+                      isDark ? 'text-white' : 'text-[#0B1220]'
+                    }`}
+                  >
+                    Onboarding Queue
+                  </h2>
+                  <p className="text-[11px] text-slate-400">
+                    {pendingApps.length} pending store applications
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveTab('active-accounts')}
+                className="text-xs font-bold text-[#1769E8] hover:underline cursor-pointer"
+              >
+                Open Accounts
+              </button>
+            </div>
+
+            {pendingApps.length === 0 ? (
+              <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 flex items-center gap-3 text-xs text-slate-500 dark:text-slate-400">
+                <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
+                <span>All store onboarding applications have been reviewed.</span>
+              </div>
+            ) : (
+              <div className="space-y-2.5">
+                {pendingApps.slice(0, 3).map((app) => (
+                  <div
+                    key={app.id}
+                    className={`p-3 rounded-xl border flex items-center justify-between gap-3 ${
+                      isDark
+                        ? 'bg-[#0B1220]/70 border-slate-800'
+                        : 'bg-slate-50/80 border-slate-200/70'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="w-8 h-8 rounded-lg bg-[#1769E8]/10 text-[#1769E8] flex items-center justify-center shrink-0">
+                        <Store className="w-4 h-4" />
+                      </div>
+                      <div className="min-w-0">
+                        <p
+                          className={`text-xs font-bold truncate ${
+                            isDark ? 'text-white' : 'text-[#0B1220]'
+                          }`}
+                        >
+                          {app.brandName}
+                        </p>
+                        <p className="text-[11px] text-slate-400 truncate">
+                          {app.ownerName} • /{app.requestedUsername}
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('inbox')}
+                      className="px-3 py-1.5 rounded-lg bg-[#1769E8] hover:bg-[#1358C7] text-white text-[11px] font-bold transition shrink-0 cursor-pointer"
+                    >
+                      Review
+                    </button>
                   </div>
                 ))}
               </div>
-            </div>
+            )}
           </div>
         </div>
       </div>

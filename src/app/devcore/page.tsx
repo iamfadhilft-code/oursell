@@ -22,6 +22,7 @@ import { DevCoreSettingsSection } from '@/components/devcore/DevCoreSettingsSect
 export default function DevCorePage() {
   const { isAuthenticated, activeTab, loadAllData, checkSession, theme } = useDevCoreStore();
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
 
   useEffect(() => {
     // Reset any legacy blocking modal state so user accesses dashboard directly
@@ -46,8 +47,8 @@ export default function DevCorePage() {
     <div
       className={`min-h-screen font-sans flex select-none transition-colors duration-200 relative overflow-x-hidden ${
         isDark
-          ? 'bg-[#070B0E] text-[#F8FAFC]'
-          : 'bg-gradient-to-br from-[#F8FAFC] via-[#F1F5F9] to-[#EEF2F6] text-slate-900'
+          ? 'bg-[#080D17] text-[#F8FAFC]'
+          : 'bg-[#F5F7FA] text-[#0B1220]'
       }`}
     >
       {/* Subtle Ambient Desktop Glow */}
@@ -55,8 +56,8 @@ export default function DevCorePage() {
         aria-hidden="true"
         className={`pointer-events-none fixed inset-0 z-0 ${
           isDark
-            ? 'bg-[radial-gradient(ellipse_at_top_left,rgba(16,185,129,0.08),transparent_45%),radial-gradient(ellipse_at_bottom_right,rgba(37,99,235,0.07),transparent_45%)]'
-            : 'bg-[radial-gradient(ellipse_at_top_left,rgba(16,185,129,0.09),transparent_45%),radial-gradient(ellipse_at_bottom_right,rgba(59,130,246,0.07),transparent_45%)]'
+            ? 'bg-[radial-gradient(ellipse_at_top_left,rgba(23,105,232,0.12),transparent_48%),radial-gradient(ellipse_at_bottom_right,rgba(37,99,235,0.08),transparent_45%)]'
+            : 'bg-[radial-gradient(ellipse_at_top_left,rgba(23,105,232,0.07),transparent_48%),radial-gradient(ellipse_at_bottom_right,rgba(11,18,32,0.04),transparent_45%)]'
         }`}
       />
       {/* Compulsory First-Login Password Change Modal */}
@@ -65,11 +66,13 @@ export default function DevCorePage() {
       {/* Global Dev Core Direct Store Creation & Auto-Activation Modal */}
       <DevCoreCreateStoreModal />
 
-      {/* Floating Left Dock Navigation (All 8 Sections + Overview) */}
-      <div className="hidden lg:block shrink-0 pl-4 py-4">
+      {/* Dark Navy Collapsible Sidebar (Desktop lg+) */}
+      <div className="hidden lg:block shrink-0 pl-3 py-3 relative z-20">
         <DevCoreSidebar
           isMobileOpen={isMobileSidebarOpen}
           onCloseMobile={() => setIsMobileSidebarOpen(false)}
+          isCollapsed={isSidebarCollapsed}
+          onToggleCollapse={() => setIsSidebarCollapsed((prev) => !prev)}
         />
       </div>
 
@@ -82,10 +85,10 @@ export default function DevCorePage() {
       </div>
 
       {/* Main Control Centre Workspace */}
-      <div className="flex-1 flex flex-col min-w-0 overflow-y-auto min-h-screen">
+      <div className="flex-1 flex flex-col min-w-0 overflow-y-auto min-h-screen relative z-10">
         <DevCoreHeader onOpenMobileMenu={() => setIsMobileSidebarOpen(true)} />
 
-        <main className="flex-1 p-3 sm:p-6 lg:p-8 max-w-[1600px] w-full mx-auto space-y-6">
+        <main className="flex-1 p-3 sm:p-6 max-w-[1600px] w-full mx-auto space-y-6">
           {activeTab === 'overview' && <DevCoreOverviewSection />}
           {activeTab === 'inbox' && <DevCoreInboxSection />}
           {activeTab === 'active-accounts' && <DevCoreAccountsSection />}
@@ -100,10 +103,10 @@ export default function DevCorePage() {
 
         {/* Global Footer */}
         <footer
-          className={`px-6 py-6 border-t text-center text-[10px] font-mono transition-colors ${
+          className={`px-6 py-4 border-t text-center text-[10px] font-mono tracking-wider transition-colors ${
             isDark
-              ? 'border-[#1D2625] text-slate-500 bg-[#0B0F12]'
-              : 'border-slate-200/80 text-slate-400 bg-[#F4F6F8]'
+              ? 'border-slate-800/80 text-slate-500 bg-[#080D17]/80'
+              : 'border-slate-200/80 text-slate-400 bg-white/60'
           }`}
         >
           OURSELL DEV CORE CONTROL CENTRE • ENTERPRISE SUPER-ADMIN CONSOLE • MULTI-STORE TENANT ARCHITECTURE

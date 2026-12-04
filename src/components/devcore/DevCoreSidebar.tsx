@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import { useDevCoreStore } from '@/store/useDevCoreStore';
 import { DevCoreTab } from '@/types/devcore';
 import {
@@ -18,39 +18,74 @@ import {
   LogOut,
   Sun,
   Moon,
+  ChevronLeft,
+  ChevronRight,
+  X,
 } from 'lucide-react';
 
 interface DevCoreSidebarProps {
   isMobileOpen?: boolean;
   onCloseMobile?: () => void;
+  isCollapsed?: boolean;
+  onToggleCollapse?: () => void;
 }
 
-export function DevCoreSidebar({ isMobileOpen = false, onCloseMobile }: DevCoreSidebarProps) {
+export function DevCoreSidebar({
+  isMobileOpen = false,
+  onCloseMobile,
+  isCollapsed: controlledCollapsed,
+  onToggleCollapse,
+}: DevCoreSidebarProps) {
   const { activeTab, setActiveTab, logout, theme, toggleTheme, telemetry } = useDevCoreStore();
+  const [internalCollapsed, setInternalCollapsed] = useState(false);
+
+  const isCollapsed = controlledCollapsed ?? internalCollapsed;
+  const handleToggleCollapse = () => {
+    if (onToggleCollapse) {
+      onToggleCollapse();
+    } else {
+      setInternalCollapsed((prev) => !prev);
+    }
+  };
 
   const isDark = theme === 'dark';
+  const inboxBadge =
+    (telemetry.pendingApplicationsCount || 0) + (telemetry.unreadTicketsCount || 0);
 
-  const dockItems: Array<{
-    id: DevCoreTab;
-    label: string;
-    icon: React.ElementType;
-    badge?: number;
+  const navGroups: Array<{
+    groupLabel: string;
+    items: Array<{
+      id: DevCoreTab;
+      label: string;
+      icon: React.ElementType;
+      badge?: number;
+    }>;
   }> = [
-    { id: 'overview', label: 'Overview', icon: LayoutGrid },
     {
-      id: 'inbox',
-      label: 'Dev Inbox',
-      icon: Inbox,
-      badge: (telemetry.pendingApplicationsCount || 0) + (telemetry.unreadTicketsCount || 0),
+      groupLabel: 'Command',
+      items: [
+        { id: 'overview', label: 'Overview', icon: LayoutGrid },
+        { id: 'inbox', label: 'Dev Inbox', icon: Inbox, badge: inboxBadge },
+        { id: 'active-accounts', label: 'Active Stores', icon: Store },
+      ],
     },
-    { id: 'active-accounts', label: 'Active Stores', icon: Store },
-    { id: 'permissions', label: 'Permissions (RBAC)', icon: ShieldCheck },
-    { id: 'user-management', label: 'User Management', icon: Users },
-    { id: 'subscription-management', label: 'Subscriptions', icon: CreditCard },
-    { id: 'storage-management', label: 'Storage & Backups', icon: HardDrive },
-    { id: 'software-management', label: 'Software Management', icon: Download },
-    { id: 'activity-logs', label: 'Activity Logs', icon: Activity },
-    { id: 'system-settings', label: 'System Settings', icon: Settings },
+    {
+      groupLabel: 'Governance',
+      items: [
+        { id: 'permissions', label: 'Permissions', icon: ShieldCheck },
+        { id: 'user-management', label: 'Users', icon: Users },
+        { id: 'subscription-management', label: 'Subscriptions', icon: CreditCard },
+      ],
+    },
+    {
+      groupLabel: 'Infrastructure',
+      items: [
+        { id: 'storage-management', label: 'Storage', icon: HardDrive },
+        { id: 'software-management', label: 'Software', icon: Download },
+        { id: 'activity-logs', label: 'Activity Logs', icon: Activity },
+        { id: 'system-settings', label: 'Settings', icon: Settings },
+      ],
+    },
   ];
 
   const handleSelect = (tab: DevCoreTab) => {
@@ -63,117 +98,244 @@ export function DevCoreSidebar({ isMobileOpen = false, onCloseMobile }: DevCoreS
       {/* Mobile Backdrop */}
       {isMobileOpen && (
         <div
-          className="fixed inset-0 bg-black/60 backdrop-blur-xs z-40 lg:hidden"
+          className="fixed inset-0 bg-[#0B1220]/70 backdrop-blur-xs z-40 lg:hidden transition-opacity"
           onClick={onCloseMobile}
         />
       )}
 
-      {/* Floating Vertical Dock on Desktop (lg+) & Full Slide-out Drawer on Mobile/Tablet (< lg) */}
+      {/* Dark Navy Enterprise Sidebar */}
       <aside
-        className={`fixed lg:sticky top-0 lg:top-4 start-0 lg:start-4 h-screen lg:h-[calc(100vh-2rem)] w-72 max-w-[85vw] lg:w-18 z-50 rounded-e-[28px] lg:rounded-[28px] border transition-all duration-300 flex flex-col justify-between items-stretch lg:items-center py-5 px-4 lg:px-0 shadow-xl lg:shadow-sm overflow-y-auto ${
-          isDark
-            ? 'bg-[#111717] border-[#232D2B] text-slate-300'
-            : 'bg-white border-slate-200/80 text-slate-600'
-        } ${
-          isMobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
-        }`}
+        className={`fixed lg:sticky top-0 lg:top-3 start-0 h-screen lg:h-[calc(100vh-1.5rem)] z-50 flex flex-col justify-between bg-gradient-to-b from-[#0B1220] via-[#0E1729] to-[#080E1A] text-slate-300 border-r lg:border border-slate-800/80 lg:rounded-3xl shadow-2xl transition-all duration-300 ease-out ${
+          isCollapsed ? 'w-72 lg:w-[78px]' : 'w-72 lg:w-[256px]'
+        } ${isMobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}
       >
-        {/* Top: Light / Dark Mode Toggle Pill */}
-        <div className="flex lg:flex-col items-center justify-between lg:justify-center gap-1.5 p-1.5 lg:p-1 rounded-full bg-slate-100 border border-slate-200/60">
-          <span className="lg:hidden text-xs font-black text-slate-700 ps-2">DevCore Nav</span>
-          <div className="flex lg:flex-col items-center gap-1">
+        {/* TOP: Oursell Logo + CORE Branding + Collapse Toggle */}
+        <div className="px-4 pt-5 pb-4 border-b border-white/[0.07]">
+          <div
+            className={`flex items-center ${
+              isCollapsed ? 'lg:justify-center justify-between' : 'justify-between'
+            } gap-2`}
+          >
             <button
-              onClick={() => {
-                if (isDark) toggleTheme();
-              }}
-              title="Light Theme"
-              className={`w-8 h-8 lg:w-7 lg:h-7 rounded-full flex items-center justify-center transition cursor-pointer ${
-                !isDark
-                  ? 'bg-white text-slate-900 shadow-xs'
-                  : 'text-slate-400 hover:text-slate-700'
-              }`}
+              type="button"
+              onClick={() => handleSelect('overview')}
+              className="flex items-center gap-3 text-left group cursor-pointer min-w-0"
             >
-              <Sun className="w-3.5 h-3.5" />
+              <div className="relative shrink-0">
+                <img
+                  src="/logo.png"
+                  alt="OURSELL"
+                  className="w-9 h-9 rounded-xl object-cover ring-2 ring-[#1769E8]/40 shadow-md group-hover:scale-105 transition-transform duration-200"
+                />
+                <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 ring-2 ring-[#0B1220]" />
+              </div>
+
+              <div className={`${isCollapsed ? 'lg:hidden' : 'block'} min-w-0`}>
+                <div className="flex items-center gap-1.5">
+                  <span className="text-sm font-black tracking-tight text-white truncate">
+                    Oursell
+                  </span>
+                  <span className="px-1.5 py-0.5 rounded-md bg-[#1769E8] text-white text-[9px] font-black uppercase tracking-widest shadow-primary-glow">
+                    CORE
+                  </span>
+                </div>
+                <p className="text-[10px] font-medium text-slate-400 truncate">
+                  Super Admin Console
+                </p>
+              </div>
             </button>
+
+            {/* Mobile Close */}
             <button
-              onClick={() => {
-                if (!isDark) toggleTheme();
-              }}
-              title="Dark Theme"
-              className={`w-8 h-8 lg:w-7 lg:h-7 rounded-full flex items-center justify-center transition cursor-pointer ${
-                isDark
-                  ? 'bg-slate-900 text-white shadow-xs'
-                  : 'text-slate-400 hover:text-slate-700'
+              type="button"
+              onClick={onCloseMobile}
+              className="lg:hidden w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white flex items-center justify-center transition cursor-pointer"
+              aria-label="Close Sidebar"
+            >
+              <X className="w-4 h-4" />
+            </button>
+
+            {/* Desktop Collapse Toggle */}
+            <button
+              type="button"
+              onClick={handleToggleCollapse}
+              title={isCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
+              className={`hidden lg:flex w-7 h-7 rounded-lg bg-white/[0.06] hover:bg-[#1769E8] text-slate-400 hover:text-white items-center justify-center transition-all duration-150 cursor-pointer shrink-0 ${
+                isCollapsed ? 'lg:hidden' : ''
               }`}
             >
-              <Moon className="w-3.5 h-3.5" />
+              <ChevronLeft className="w-4 h-4" />
             </button>
           </div>
+
+          {/* Expand button when collapsed on desktop */}
+          {isCollapsed && (
+            <button
+              type="button"
+              onClick={handleToggleCollapse}
+              title="Expand Sidebar"
+              className="hidden lg:flex w-full mt-3 py-1.5 rounded-xl bg-white/[0.05] hover:bg-[#1769E8] text-slate-400 hover:text-white items-center justify-center transition-all duration-150 cursor-pointer"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          )}
         </div>
 
-        {/* Center: Icon Stack (Desktop) / Labeled List (Mobile/Tablet) */}
-        <nav className="flex flex-col items-stretch lg:items-center gap-1.5 lg:gap-2 my-4 lg:my-0">
-          {dockItems.map((item) => {
-            const Icon = item.icon;
-            const isActive = activeTab === item.id;
+        {/* CENTER: Grouped Navigation */}
+        <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
+          {navGroups.map((group) => (
+            <div key={group.groupLabel} className="space-y-1">
+              {!isCollapsed && (
+                <div className="px-3 pb-1 text-[10px] font-bold uppercase tracking-widest text-slate-500">
+                  {group.groupLabel}
+                </div>
+              )}
 
-            return (
-              <button
-                key={item.id}
-                onClick={() => handleSelect(item.id)}
-                title={item.label}
-                className={`relative group w-full lg:w-11 min-h-[44px] lg:h-11 px-3.5 lg:px-0 rounded-2xl flex items-center justify-start lg:justify-center gap-3 transition cursor-pointer ${
-                  isActive
-                    ? 'bg-[#1769E8] text-white shadow-primary-glow'
-                    : 'text-slate-500 hover:text-[#0B1220] hover:bg-slate-100'
-                }`}
-              >
-                <Icon
-                  className={`w-4 h-4 shrink-0 transition ${
-                    isActive ? 'stroke-[2.5] text-white' : 'stroke-2'
-                  }`}
-                />
+              {group.items.map((item) => {
+                const Icon = item.icon;
+                const isActive = activeTab === item.id;
 
-                <span className="lg:hidden text-xs font-bold truncate">{item.label}</span>
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => handleSelect(item.id)}
+                    title={isCollapsed ? item.label : undefined}
+                    className={`relative group w-full min-h-[42px] px-3 rounded-xl flex items-center ${
+                      isCollapsed ? 'lg:justify-center lg:px-0' : 'justify-start'
+                    } gap-3 transition-all duration-150 cursor-pointer ${
+                      isActive
+                        ? 'bg-[#1769E8] text-white shadow-primary-glow'
+                        : 'text-slate-400 hover:text-white hover:bg-white/[0.07]'
+                    }`}
+                  >
+                    {/* Active left accent indicator when expanded */}
+                    {isActive && !isCollapsed && (
+                      <span className="absolute left-0 top-2 bottom-2 w-1 rounded-r-full bg-white/90" />
+                    )}
 
-                {/* Badge indicator */}
-                {item.badge !== undefined && item.badge > 0 && (
-                  <span className="lg:hidden ms-auto px-2 py-0.5 rounded-full bg-emerald-500 text-white text-[10px] font-black">
-                    {item.badge}
-                  </span>
-                )}
-                {item.badge !== undefined && item.badge > 0 && (
-                  <span className="hidden lg:block absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-emerald-500 ring-2 ring-white" />
-                )}
+                    <Icon
+                      className={`w-[18px] h-[18px] shrink-0 transition-transform duration-150 ${
+                        isActive
+                          ? 'text-white stroke-[2.3]'
+                          : 'text-slate-400 group-hover:text-white group-hover:scale-105 stroke-[1.9]'
+                      }`}
+                    />
 
-                {/* Tooltip on Hover (Desktop) */}
-                <span className="hidden lg:block absolute left-16 px-3 py-1.5 rounded-xl bg-slate-950 text-white text-xs font-bold whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition shadow-xl z-50">
-                  {item.label}
-                </span>
-              </button>
-            );
-          })}
+                    <span
+                      className={`${
+                        isCollapsed ? 'lg:hidden' : 'block'
+                      } text-[13px] font-semibold tracking-tight truncate`}
+                    >
+                      {item.label}
+                    </span>
+
+                    {/* Expanded Badge */}
+                    {item.badge !== undefined && item.badge > 0 && (
+                      <span
+                        className={`${
+                          isCollapsed ? 'lg:hidden' : 'inline-flex'
+                        } ms-auto px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
+                          isActive
+                            ? 'bg-white text-[#1769E8]'
+                            : 'bg-[#1769E8] text-white'
+                        }`}
+                      >
+                        {item.badge}
+                      </span>
+                    )}
+
+                    {/* Collapsed Badge Dot */}
+                    {item.badge !== undefined && item.badge > 0 && isCollapsed && (
+                      <span className="hidden lg:block absolute top-2 right-2.5 w-2 h-2 rounded-full bg-emerald-400 ring-2 ring-[#0B1220]" />
+                    )}
+
+                    {/* Collapsed Desktop Tooltip */}
+                    {isCollapsed && (
+                      <span className="hidden lg:block absolute left-[72px] px-3 py-1.5 rounded-xl bg-[#0B1220] border border-slate-700/80 text-white text-xs font-bold whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity duration-150 shadow-xl z-50">
+                        {item.label}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          ))}
         </nav>
 
-        {/* Bottom: Help & Logout Actions */}
-        <div className="flex lg:flex-col items-center justify-between lg:justify-center gap-2 pt-3 lg:pt-2 border-t border-slate-100">
-          <button
-            onClick={() => alert('OURSELL Dev Core Operating System v3.2.1 • Enterprise Build')}
-            title="System Documentation & Help"
-            className="min-h-[44px] lg:w-10 lg:h-10 px-3 lg:px-0 rounded-2xl text-slate-400 hover:text-slate-800 hover:bg-slate-100 flex items-center justify-center gap-2 transition cursor-pointer"
+        {/* BOTTOM: Theme Switcher, Help & Sign Out */}
+        <div className="p-3 border-t border-white/[0.07] space-y-2">
+          {/* Theme Switcher */}
+          <div
+            className={`flex items-center ${
+              isCollapsed ? 'lg:flex-col lg:p-1' : 'justify-between px-2.5 py-1.5'
+            } gap-1 rounded-xl bg-white/[0.04] border border-white/[0.06]`}
           >
-            <HelpCircle className="w-4 h-4" />
-            <span className="lg:hidden text-xs font-bold">Help</span>
-          </button>
+            <span className={`${isCollapsed ? 'lg:hidden' : 'block'} text-[11px] font-semibold text-slate-400`}>
+              Appearance
+            </span>
+            <div className={`flex ${isCollapsed ? 'lg:flex-col' : ''} items-center gap-1`}>
+              <button
+                type="button"
+                onClick={() => {
+                  if (isDark) toggleTheme();
+                }}
+                title="Light Theme"
+                className={`w-7 h-7 rounded-lg flex items-center justify-center transition cursor-pointer ${
+                  !isDark
+                    ? 'bg-[#1769E8] text-white shadow-xs'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                <Sun className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (!isDark) toggleTheme();
+                }}
+                title="Dark Theme"
+                className={`w-7 h-7 rounded-lg flex items-center justify-center transition cursor-pointer ${
+                  isDark
+                    ? 'bg-[#1769E8] text-white shadow-xs'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                <Moon className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
 
-          <button
-            onClick={() => logout()}
-            title="Sign Out"
-            className="min-h-[44px] lg:w-10 lg:h-10 px-3 lg:px-0 rounded-2xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center gap-2 transition cursor-pointer"
-          >
-            <LogOut className="w-4 h-4" />
-            <span className="lg:hidden text-xs font-bold">Sign Out</span>
-          </button>
+          {/* Help & Logout */}
+          <div className={`flex ${isCollapsed ? 'lg:flex-col' : ''} items-center gap-1.5`}>
+            <button
+              type="button"
+              onClick={() => alert('OURSELL Dev Core Operating System v3.2.1 • Enterprise Build')}
+              title="System Documentation & Help"
+              className={`flex-1 min-h-[38px] px-3 rounded-xl text-slate-400 hover:text-white hover:bg-white/[0.06] flex items-center justify-center gap-2 transition cursor-pointer ${
+                isCollapsed ? 'lg:px-0 lg:w-full' : ''
+              }`}
+            >
+              <HelpCircle className="w-4 h-4 shrink-0" />
+              <span className={`${isCollapsed ? 'lg:hidden' : 'block'} text-xs font-semibold`}>
+                Help
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => logout()}
+              title="Sign Out"
+              className={`flex-1 min-h-[38px] px-3 rounded-xl text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 flex items-center justify-center gap-2 transition cursor-pointer ${
+                isCollapsed ? 'lg:px-0 lg:w-full' : ''
+              }`}
+            >
+              <LogOut className="w-4 h-4 shrink-0" />
+              <span className={`${isCollapsed ? 'lg:hidden' : 'block'} text-xs font-semibold`}>
+                Sign Out
+              </span>
+            </button>
+          </div>
         </div>
       </aside>
     </>

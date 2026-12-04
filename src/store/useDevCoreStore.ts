@@ -1,6 +1,6 @@
 import { create } from 'zustand';
-import { db, seedInitialData, cleanStoreSubscriptionsTable } from '@/db/posDb';
-import { isRealStore } from '@/lib/planAccess';
+import { db, seedInitialData, cleanStoreSubscriptionsTable, purgeStoreFromIndexedDb } from '@/db/posDb';
+import { isRealStore, normalizePlanId, getPlanDisplayName, DEFAULT_PLAN_LIMITS, PLAN_PRICING } from '@/lib/planAccess';
 import {
   DevCoreUser,
   DevCoreRole,
@@ -625,35 +625,139 @@ export const useDevCoreStore = create<DevCoreState>((set, get) => ({
       // Fetch authoritative centralized Supabase snapshot from /api/devcore/data
       let remoteSnapshot: any = null;
       try {
-        const dcRes = await fetch('/api/devcore/data').then((r) => (r.ok ? r.json() : null)).catch(() => null);
+        const dcRes = await fetch('/api/devcore/data', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
         if (dcRes?.success) {
           remoteSnapshot = dcRes;
-          if (Array.isArray(dcRes.businesses) && dcRes.businesses.length > 0) {
-            const mappedBrands: Brand[] = dcRes.businesses.map((b: any) => ({
-              id: b.id,
-              brandId: (b.slug || b.id).toLowerCase(),
-              brandName: b.name,
-              ownerName: b.owner_name || 'Store Administrator',
-              username: (b.slug || b.id).toLowerCase(),
-              email: b.contact_email || `${b.slug}@oursell.app`,
-              phone: b.contact_phone || '',
-              businessCategory: b.business_category || 'Supermarket',
-              planTier: 'Starter',
-              outletCount: 1,
-              terminalCount: 1,
-              currency: b.currency || '₹',
-              taxRateDefault: 5,
-              passwordHash: '',
-              status: b.is_active === false ? 'SUSPENDED' : 'ACTIVE',
-              createdAt: b.created_at || new Date().toISOString(),
-            }));
-            await db.brands.bulkPut(mappedBrands).catch(() => {});
+          if (Array.isArray(dcRes.businesses)) {
+            const authoritativeIds = new Set<string>();
+            for (const b of dcRes.businesses) {
+              if (b.id) authoritativeIds.add(String(b.id).toLowerCase());
+              if (b.slug) authoritativeIds.add(String(b.slug).toLowerCase());
+            }
+
+            // Prune any deleted stores from local IndexedDB (brands, terminals, subscriptions, storage, etc.)
+            const localBrands = await db.brands.toArray().catch(() => []);
+            for (const lb of localBrands) {
+              if (lb.brandId === 'devcore' || lb.id === 'brand-devcore-node') continue;
+              const matchesRemote =
+                authoritativeIds.has(String(lb.id || '').toLowerCase()) ||
+                authoritativeIds.has(String(lb.brandId || '').toLowerCase()) ||
+                authoritativeIds.has(String(lb.username || '').toLowerCase());
+              if (!matchesRemote) {
+                await purgeStoreFromIndexedDb(
+                  [lb.id, lb.brandId, lb.username].filter(Boolean) as string[],
+                  lb.email
+                );
+              }
+            }
+
+            // Also prune any orphaned subscriptions, storage quotas, or terminal telemetry in IndexedDB
+            const [localSubs, localStorageRows, localTelemetry] = await Promise.all([
+              db.store_subscriptions.toArray().catch(() => []),
+              db.store_storage.toArray().catch(() => []),
+              db.terminal_telemetry.toArray().catch(() => []),
+            ]);
+            for (const ls of localSubs) {
+              if (!authoritativeIds.has(String(ls.storeId || '').toLowerCase())) {
+                await db.store_subscriptions.delete(ls.id).catch(() => {});
+              }
+            }
+            for (const lst of localStorageRows) {
+              if (!authoritativeIds.has(String(lst.storeId || '').toLowerCase())) {
+                await db.store_storage.delete(lst.id).catch(() => {});
+              }
+            }
+            for (const lt of localTelemetry) {
+              if (!authoritativeIds.has(String(lt.brandId || '').toLowerCase())) {
+                await db.terminal_telemetry.delete(lt.id).catch(() => {});
+              }
+            }
+
+            const remoteSubByBizId = new Map<string, any>(
+              (Array.isArray(dcRes.subscriptions) ? dcRes.subscriptions : []).map((s: any) => [s.business_id, s])
+            );
+
+            if (dcRes.businesses.length > 0) {
+              const mappedBrands: Brand[] = dcRes.businesses.map((b: any) => {
+                const remoteSub = remoteSubByBizId.get(b.id);
+                const planId = normalizePlanId(remoteSub?.plan_id || remoteSub?.plan_tier);
+                return {
+                  id: b.id,
+                  brandId: (b.slug || b.id).toLowerCase(),
+                  brandName: b.name,
+                  ownerName: b.owner_name || 'Store Administrator',
+                  username: (b.slug || b.id).toLowerCase(),
+                  email: b.contact_email || `${b.slug}@oursell.app`,
+                  phone: b.contact_phone || '',
+                  businessCategory: b.business_category || 'Supermarket',
+                  planTier: getPlanDisplayName(planId) as PlanTier,
+                  outletCount: 1,
+                  terminalCount: 1,
+                  currency: b.currency || '₹',
+                  taxRateDefault: 5,
+                  passwordHash: '',
+                  status: b.is_active === false ? 'SUSPENDED' : 'ACTIVE',
+                  createdAt: b.created_at || new Date().toISOString(),
+                };
+              });
+              await db.brands.bulkPut(mappedBrands).catch(() => {});
+            }
+
+            // Hydrate subscriptions from dcRes.subscriptions if /api/devcore/subscriptions did not populate them
+            if (Array.isArray(dcRes.subscriptions)) {
+              for (const b of dcRes.businesses) {
+                if (
+                  b.is_active === false ||
+                  !isRealStore({ slug: b.slug, name: b.name })
+                ) {
+                  continue;
+                }
+                const remoteSub = remoteSubByBizId.get(b.id);
+                const planId = normalizePlanId(remoteSub?.plan_id || remoteSub?.plan_tier);
+                const defaultLimits = DEFAULT_PLAN_LIMITS[planId];
+                const slugLower = String(b.slug || b.id).toLowerCase();
+                const canonicalId = `sub-${slugLower}`;
+                const existingVerified = verifiedSubs.find(
+                  (vs) => String(vs.storeId || '').toLowerCase() === slugLower
+                );
+                if (!existingVerified) {
+                  await db.store_subscriptions.put({
+                    id: canonicalId,
+                    storeId: slugLower,
+                    storeName: b.name,
+                    plan: getPlanDisplayName(planId) as any,
+                    planId,
+                    status: (remoteSub?.status || 'ACTIVE') as any,
+                    billingCycle: (remoteSub?.billing_cycle || 'MONTHLY') as any,
+                    amount: remoteSub?.monthly_price ? Number(remoteSub.monthly_price) : PLAN_PRICING[planId].monthly,
+                    annualPrice: remoteSub?.annual_price ? Number(remoteSub.annual_price) : PLAN_PRICING[planId].annual,
+                    currency: b.currency || '₹',
+                    startDate: b.created_at || new Date().toISOString(),
+                    nextBillingDate: remoteSub?.current_period_end || new Date(Date.now() + 30 * 86400000).toISOString(),
+                    paymentMethod: 'Prepaid Cloud',
+                    autoRenew: true,
+                    staffLimit: remoteSub?.staff_limit ?? defaultLimits.staff,
+                    outletLimit: remoteSub?.outlet_limit !== undefined ? remoteSub.outlet_limit : defaultLimits.outlets,
+                    terminalLimit: remoteSub?.terminal_limit !== undefined ? remoteSub.terminal_limit : defaultLimits.terminals,
+                    productLimit: remoteSub?.product_limit !== undefined ? remoteSub.product_limit : defaultLimits.products,
+                  }).catch(() => {});
+                }
+              }
+              verifiedSubs = await db.store_subscriptions.toArray().catch(() => verifiedSubs);
+            }
           }
         }
       } catch {}
 
       const refreshedBrands = remoteSnapshot ? await db.brands.toArray().catch(() => brands) : brands;
       const clientStores = refreshedBrands.filter((b) => b.brandId !== 'devcore');
+      const [refreshedInbox, refreshedApps, refreshedStorage] = remoteSnapshot
+        ? await Promise.all([
+            db.support_inbox.reverse().sortBy('createdAt').catch(() => inbox),
+            db.brand_applications.toArray().catch(() => apps),
+            db.store_storage.toArray().catch(() => storage),
+          ])
+        : [inbox, apps, storage];
 
       // Build deduplicated map of real store subscriptions
       const realSubsMap = new Map<string, StoreSubscription>();
@@ -712,19 +816,19 @@ export const useDevCoreStore = create<DevCoreState>((set, get) => ({
         : orders.reduce((sum, o) => sum + (o.grandTotal || 0), 0);
       const totalOrdersCount = remoteInvoices ? remoteInvoices.length : orders.length;
       const totalProductsCount = typeof remoteSnapshot?.totalProducts === 'number' ? remoteSnapshot.totalProducts : prods;
-      const totalStorageUsed = storage.reduce((sum, s) => sum + (s.storageUsedMb || 0), 0);
+      const totalStorageUsed = refreshedStorage.reduce((sum, s) => sum + (s.storageUsedMb || 0), 0);
       const activeSubsCount = cleanSubs.filter((s) => s.status === 'ACTIVE').length;
-      const unreadTickets = inbox.filter((m) => m.status === 'UNREAD').length;
-      const pendingApps = apps.filter((a) => a.status === 'PENDING').length;
+      const unreadTickets = refreshedInbox.filter((m) => m.status === 'UNREAD').length;
+      const pendingApps = refreshedApps.filter((a) => a.status === 'PENDING').length;
 
       set({
-        inboxMessages: inbox,
+        inboxMessages: refreshedInbox,
         activeAccounts: clientStores,
-        applications: apps,
+        applications: refreshedApps,
         roles,
         users,
         subscriptions: cleanSubs,
-        storageQuotas: storage,
+        storageQuotas: refreshedStorage,
         auditLogs: logs,
         systemSettings: settings,
         pricingPlans: latestPlans,
@@ -1825,37 +1929,7 @@ export const useDevCoreStore = create<DevCoreState>((set, get) => ({
     );
     const cleanLowerSet = new Set(idsToClean.map((v) => v.toLowerCase()));
 
-    await Promise.all([
-      ...idsToClean.flatMap((idVal) => [
-        db.brands.where('brandId').equalsIgnoreCase(idVal).delete().catch(() => {}),
-        db.brands.where('username').equalsIgnoreCase(idVal).delete().catch(() => {}),
-        db.accounts.where('storeId').equalsIgnoreCase(idVal).delete().catch(() => {}),
-        db.staff_users.where('brandId').equalsIgnoreCase(idVal).delete().catch(() => {}),
-        db.terminal_telemetry.where('brandId').equalsIgnoreCase(idVal).delete().catch(() => {}),
-        db.products.where('brandId').equalsIgnoreCase(idVal).delete().catch(() => {}),
-        db.variants.where('brandId').equalsIgnoreCase(idVal).delete().catch(() => {}),
-        db.barcodes.where('brandId').equalsIgnoreCase(idVal).delete().catch(() => {}),
-        db.barcode_prints.where('brandId').equalsIgnoreCase(idVal).delete().catch(() => {}),
-        db.orders.where('brandId').equalsIgnoreCase(idVal).delete().catch(() => {}),
-        db.order_items.where('brandId').equalsIgnoreCase(idVal).delete().catch(() => {}),
-        db.customers.where('brandId').equalsIgnoreCase(idVal).delete().catch(() => {}),
-        db.customer_credit_ledger.where('brandId').equalsIgnoreCase(idVal).delete().catch(() => {}),
-        db.suppliers.where('brandId').equalsIgnoreCase(idVal).delete().catch(() => {}),
-        db.purchase_orders.where('brandId').equalsIgnoreCase(idVal).delete().catch(() => {}),
-        db.shifts.where('brandId').equalsIgnoreCase(idVal).delete().catch(() => {}),
-        db.store_expenses.where('brandId').equalsIgnoreCase(idVal).delete().catch(() => {}),
-        db.promotions.where('brandId').equalsIgnoreCase(idVal).delete().catch(() => {}),
-        db.held_carts.where('brandId').equalsIgnoreCase(idVal).delete().catch(() => {}),
-        db.audit_logs.where('brandId').equalsIgnoreCase(idVal).delete().catch(() => {}),
-        db.store_subscriptions.where('storeId').equalsIgnoreCase(idVal).delete().catch(() => {}),
-        db.store_subscriptions.delete(`sub-${idVal.toLowerCase()}`).catch(() => {}),
-        db.store_storage.where('storeId').equalsIgnoreCase(idVal).delete().catch(() => {}),
-        db.support_inbox.where('storeId').equalsIgnoreCase(idVal).delete().catch(() => {}),
-        db.brand_applications.where('brandId').equalsIgnoreCase(idVal).delete().catch(() => {}),
-      ]),
-      ...(storeRecord?.id ? [db.brands.delete(storeRecord.id).catch(() => {})] : []),
-      ...(storeRecord?.email ? [db.brand_applications.where('email').equalsIgnoreCase(storeRecord.email).delete().catch(() => {})] : []),
-    ]);
+    await purgeStoreFromIndexedDb(idsToClean, storeRecord?.email);
 
     set((state) => ({
       activeAccounts: state.activeAccounts.filter(
@@ -1872,6 +1946,11 @@ export const useDevCoreStore = create<DevCoreState>((set, get) => ({
       ),
       inboxMessages: state.inboxMessages.filter(
         (t) => !cleanLowerSet.has(String(t.storeId || '').toLowerCase())
+      ),
+      applications: state.applications.filter(
+        (a) =>
+          !cleanLowerSet.has(String((a as any).brandId || '').toLowerCase()) &&
+          !cleanLowerSet.has(String(a.requestedUsername || '').toLowerCase())
       ),
     }));
 

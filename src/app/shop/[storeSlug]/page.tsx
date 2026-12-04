@@ -2,7 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
-import { db } from '@/db/posDb';
+import { db, purgeStoreFromIndexedDb } from '@/db/posDb';
 import { useBrandAuthStore } from '@/store/useBrandAuthStore';
 import { usePosStore } from '@/store/usePosStore';
 import { translations } from '@/lib/i18n';
@@ -54,14 +54,34 @@ export default function StoreHomePage() {
   const loadStoreData = async () => {
     setIsLoading(true);
     try {
+      // Verify with server that this store still exists (when online)
+      try {
+        const res = await fetch(`/api/store/discover?slug=${encodeURIComponent(storeSlug)}`, {
+          cache: 'no-store',
+        });
+        if (res.status === 404) {
+          await purgeStoreFromIndexedDb([storeSlug]);
+          if (
+            currentBrand &&
+            (currentBrand.brandId?.toLowerCase() === storeSlug.toLowerCase() ||
+              currentBrand.username?.toLowerCase() === storeSlug.toLowerCase())
+          ) {
+            logout();
+          }
+          setStoreData(null);
+          return;
+        }
+      } catch {
+        // Offline: fall back to local IndexedDB
+      }
+
       // Find matching store brand
-      let brand = await db.brands.where('brandId').equals(storeSlug).first();
+      let brand = await db.brands.where('brandId').equalsIgnoreCase(storeSlug).first();
       if (!brand) {
-        brand = await db.brands.where('username').equals(storeSlug).first();
+        brand = await db.brands.where('username').equalsIgnoreCase(storeSlug).first();
       }
       if (!brand && currentBrand && (currentBrand.brandId === storeSlug || currentBrand.username === storeSlug)) {
         brand = currentBrand;
-        await db.brands.put(currentBrand).catch(() => {});
       }
       if (!brand && storeSlug === 'oursell') {
         brand = await db.brands.where('brandId').equals('oursell').first();
