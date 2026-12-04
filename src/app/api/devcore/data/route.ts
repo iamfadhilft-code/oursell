@@ -136,10 +136,34 @@ export async function POST(request: NextRequest) {
       }
 
       // 1. Try SECURITY DEFINER RPC first (works even without SUPABASE_SERVICE_ROLE_KEY)
+      // Resolve slug -> UUID first so existing DB deployments of rpc_delete_store_completely
+      // always enter the UUID branch and never hit unassigned RECORD errors.
+      let rpcTargetIdentifier = storeIdentifier;
+      if (!uuidRe.test(rpcTargetIdentifier)) {
+        try {
+          const { data: bizLookup } = await (rpcSupabase as any)
+            .from('businesses')
+            .select('id')
+            .ilike('slug', rpcTargetIdentifier)
+            .maybeSingle();
+          if (bizLookup?.id) {
+            rpcTargetIdentifier = bizLookup.id;
+          } else {
+            return NextResponse.json({
+              success: true,
+              alreadyDeleted: true,
+              message: 'Store already removed from database.',
+            });
+          }
+        } catch {
+          // Proceed with original identifier if lookup fails
+        }
+      }
+
       let rpcDeleteError: string | null = null;
       try {
         const { data: rpcRes, error: rpcErr } = await (rpcSupabase as any).rpc('rpc_delete_store_completely', {
-          p_store_identifier: storeIdentifier,
+          p_store_identifier: rpcTargetIdentifier,
           p_actor: guard.user.username,
         });
         if (!rpcErr && rpcRes?.success) {
