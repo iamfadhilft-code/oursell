@@ -136,6 +136,7 @@ export async function POST(request: NextRequest) {
       }
 
       // 1. Try SECURITY DEFINER RPC first (works even without SUPABASE_SERVICE_ROLE_KEY)
+      let rpcDeleteError: string | null = null;
       try {
         const { data: rpcRes, error: rpcErr } = await (rpcSupabase as any).rpc('rpc_delete_store_completely', {
           p_store_identifier: storeIdentifier,
@@ -144,8 +145,13 @@ export async function POST(request: NextRequest) {
         if (!rpcErr && rpcRes?.success) {
           return NextResponse.json(rpcRes);
         }
-      } catch {
-        // Fallback to direct admin deletes below
+        if (rpcErr) {
+          rpcDeleteError = rpcErr.message || 'RPC delete failed';
+        } else if (rpcRes?.error) {
+          rpcDeleteError = String(rpcRes.error);
+        }
+      } catch (err: any) {
+        rpcDeleteError = err?.message || 'RPC delete failed';
       }
 
       if (!adminSupabase) {
@@ -153,7 +159,9 @@ export async function POST(request: NextRequest) {
           {
             success: false,
             code: 'CONFIGURATION_ERROR',
-            error: 'SUPABASE_SERVICE_ROLE_KEY is required on the server for DevCore mutations (or apply rpc_delete_store_completely migration).',
+            error: rpcDeleteError
+              ? `Store delete RPC failed: ${rpcDeleteError}`
+              : 'SUPABASE_SERVICE_ROLE_KEY is required on the server for DevCore mutations (or apply rpc_delete_store_completely migration).',
           },
           { status: 503 }
         );
