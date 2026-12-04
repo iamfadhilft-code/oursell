@@ -1,8 +1,8 @@
 'use client';
 import React, { useEffect, useRef, useState, useCallback } from 'react';
+import { BrowserMultiFormatReader } from '@zxing/browser';
+import { BarcodeFormat, DecodeHintType } from '@zxing/library';
 import {
-  Camera,
-  CameraOff,
   RefreshCw,
   X,
   Scan,
@@ -33,6 +33,8 @@ export function KioskCameraScannerModal({
 
   const lastScannedTimeRef = useRef<{ code: string; time: number }>({ code: '', time: 0 });
   const animFrameRef = useRef<number | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   // Handle successful detection with debounce
   const handleBarcodeFound = useCallback(
@@ -95,7 +97,9 @@ export function KioskCameraScannerModal({
           return;
         }
 
+        streamRef.current = mediaStream;
         setStream(mediaStream);
+        setIsTorchOn(false);
         if (videoRef.current) {
           videoRef.current.srcObject = mediaStream;
           videoRef.current.play().catch(() => {});
@@ -119,30 +123,35 @@ export function KioskCameraScannerModal({
 
     return () => {
       isMounted = false;
-      if (stream) {
-        stream.getTracks().forEach((t) => t.stop());
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach((t) => t.stop());
+        streamRef.current = null;
       }
+      setStream(null);
       if (animFrameRef.current) {
         cancelAnimationFrame(animFrameRef.current);
       }
     };
   }, [isOpen, facingMode]);
 
-  // Barcode Detection Loop
+  // Barcode Detection Loop (Native BarcodeDetector with @zxing/browser fallback)
   useEffect(() => {
     if (!isOpen || !stream || cameraError) return;
 
+    let cancelled = false;
     let detector: any = null;
-    const isBarcodeDetectorAvailable =
-      typeof window !== 'undefined' && 'BarcodeDetector' in window;
+    let zxingReader: BrowserMultiFormatReader | null = null;
+    let isDetecting = false;
+    let lastZxingRun = 0;
 
-    setDetectorAvailable(isBarcodeDetectorAvailable);
+    const initDetector = async () => {
+      const isBarcodeDetectorAvailable =
+        typeof window !== 'undefined' && 'BarcodeDetector' in window;
 
-    if (isBarcodeDetectorAvailable) {
-      try {
-        const BarcodeDetectorClass = (window as any).BarcodeDetector;
-        detector = new BarcodeDetectorClass({
-          formats: [
+      if (isBarcodeDetectorAvailable) {
+        try {
+          const BarcodeDetectorClass = (window as any).BarcodeDetector;
+          const desiredFormats = [
             'ean_13',
             'ean_8',
             'code_128',
@@ -150,17 +159,59 @@ export function KioskCameraScannerModal({
             'upc_a',
             'upc_e',
             'qr_code',
-          ],
-        });
-      } catch (e) {
-        console.warn('BarcodeDetector initialization fallback:', e);
-      }
-    }
+            'itf',
+            'codabar',
+          ];
 
-    let isDetecting = false;
+          let formatsToUse = desiredFormats;
+          if (typeof BarcodeDetectorClass.getSupportedFormats === 'function') {
+            const supported: string[] = await BarcodeDetectorClass.getSupportedFormats();
+            const filtered = desiredFormats.filter((f) => supported.includes(f));
+            if (filtered.length > 0) {
+              formatsToUse = filtered;
+            } else if (supported.length > 0) {
+              formatsToUse = supported;
+            }
+          }
+
+          detector = new BarcodeDetectorClass({ formats: formatsToUse });
+          if (!cancelled) {
+            setDetectorAvailable(true);
+          }
+          return;
+        } catch (e) {
+          console.warn('BarcodeDetector initialization failed, using ZXing fallback:', e);
+          detector = null;
+        }
+      }
+
+      if (!cancelled) {
+        setDetectorAvailable(false);
+      }
+
+      // Initialize @zxing/browser fallback for browsers/Electron without native BarcodeDetector
+      const hints = new Map<DecodeHintType, unknown>();
+      hints.set(DecodeHintType.POSSIBLE_FORMATS, [
+        BarcodeFormat.EAN_13,
+        BarcodeFormat.EAN_8,
+        BarcodeFormat.UPC_A,
+        BarcodeFormat.UPC_E,
+        BarcodeFormat.CODE_128,
+        BarcodeFormat.CODE_39,
+        BarcodeFormat.ITF,
+        BarcodeFormat.CODABAR,
+        BarcodeFormat.QR_CODE,
+        BarcodeFormat.DATA_MATRIX,
+      ]);
+      hints.set(DecodeHintType.TRY_HARDER, true);
+      zxingReader = new BrowserMultiFormatReader(hints);
+    };
 
     const detectFrame = async () => {
-      if (!videoRef.current || videoRef.current.readyState < 2) {
+      if (cancelled) return;
+
+      const video = videoRef.current;
+      if (!video || video.readyState < 2 || video.videoWidth === 0 || video.videoHeight === 0) {
         animFrameRef.current = requestAnimationFrame(detectFrame);
         return;
       }
@@ -168,7 +219,7 @@ export function KioskCameraScannerModal({
       if (detector && !isDetecting) {
         isDetecting = true;
         try {
-          const barcodes = await detector.detect(videoRef.current);
+          const barcodes = await detector.detect(video);
           if (barcodes && barcodes.length > 0) {
             const rawVal = barcodes[0].rawValue;
             if (rawVal) {
@@ -180,14 +231,58 @@ export function KioskCameraScannerModal({
         } finally {
           isDetecting = false;
         }
+      } else if (zxingReader && !isDetecting) {
+        const now = performance.now();
+        // Throttle software decoding to ~8 fps to keep UI smooth
+        if (now - lastZxingRun >= 120) {
+          lastZxingRun = now;
+          isDetecting = true;
+          try {
+            if (!canvasRef.current) {
+              canvasRef.current = document.createElement('canvas');
+            }
+            const canvas = canvasRef.current;
+            // Cap decode resolution to 960px wide for fast, reliable 1D/2D decoding
+            const maxDim = 960;
+            const scale = Math.min(1, maxDim / Math.max(video.videoWidth, video.videoHeight));
+            const targetW = Math.max(1, Math.round(video.videoWidth * scale));
+            const targetH = Math.max(1, Math.round(video.videoHeight * scale));
+
+            if (canvas.width !== targetW || canvas.height !== targetH) {
+              canvas.width = targetW;
+              canvas.height = targetH;
+            }
+
+            const ctx = canvas.getContext('2d', { willReadFrequently: true });
+            if (ctx) {
+              ctx.drawImage(video, 0, 0, targetW, targetH);
+              const result = zxingReader.decodeFromCanvas(canvas);
+              const text = result?.getText();
+              if (text) {
+                handleBarcodeFound(text);
+              }
+            }
+          } catch {
+            // NotFoundException is thrown on frames without a barcode; ignore
+          } finally {
+            isDetecting = false;
+          }
+        }
       }
 
-      animFrameRef.current = requestAnimationFrame(detectFrame);
+      if (!cancelled) {
+        animFrameRef.current = requestAnimationFrame(detectFrame);
+      }
     };
 
-    animFrameRef.current = requestAnimationFrame(detectFrame);
+    initDetector().then(() => {
+      if (!cancelled) {
+        animFrameRef.current = requestAnimationFrame(detectFrame);
+      }
+    });
 
     return () => {
+      cancelled = true;
       if (animFrameRef.current) {
         cancelAnimationFrame(animFrameRef.current);
       }
@@ -211,18 +306,20 @@ export function KioskCameraScannerModal({
 
   // Flip Camera
   const toggleFacingMode = () => {
-    if (stream) {
-      stream.getTracks().forEach((t) => t.stop());
-      setStream(null);
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
     }
+    setStream(null);
     setFacingMode((prev) => (prev === 'environment' ? 'user' : 'environment'));
   };
 
   const handleClose = () => {
-    if (stream) {
-      stream.getTracks().forEach((t) => t.stop());
-      setStream(null);
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
     }
+    setStream(null);
     onClose();
   };
 
@@ -336,8 +433,8 @@ export function KioskCameraScannerModal({
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="text-[11px] text-slate-400 font-medium">
-              {detectorAvailable ? '● Hardware AI Detection' : '● Optical Frame Feed'}
+            <span className="text-[11px] text-emerald-400 font-medium">
+              {detectorAvailable ? '● Hardware AI Detection' : '● Optical Barcode Scanner'}
             </span>
             <button
               onClick={handleClose}

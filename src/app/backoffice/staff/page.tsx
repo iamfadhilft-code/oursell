@@ -209,14 +209,21 @@ export default function StaffPage() {
 
       // Query backend API for live verified limits & tier
       try {
-        const res = await fetch(`/api/store/staff?storeId=${encodeURIComponent(effectiveStoreId)}`);
+        const res = await fetch(`/api/store/staff?storeId=${encodeURIComponent(effectiveStoreId)}`, {
+          cache: 'no-store',
+        });
         const data = await res.json();
-        if (data.success) {
+        if (data.success && !data.isLocalOnly) {
           setPlanTier(data.planTier || planName);
           setStaffLimit(data.staffLimit || planLimits.staff);
+        } else {
+          setPlanTier(planName);
+          setStaffLimit(planLimits.staff);
         }
       } catch (apiErr) {
         console.warn('API staff limit lookup fallback:', apiErr);
+        setPlanTier(planName);
+        setStaffLimit(planLimits.staff);
       }
     } catch (err) {
       console.error('Error loading staff and limits:', err);

@@ -17,7 +17,15 @@ import {
   UtensilsCrossed,
   ShoppingBag,
   Radio,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
+import {
+  attachAlarmAudioUnlockListeners,
+  playAlarmSound,
+  showAlarmNotification,
+  unlockAlarmAudio,
+} from '@/lib/alarmAudio';
 
 export default function PosOrderAlarmPage() {
   const { activeBrandId } = usePosStore();
@@ -30,6 +38,11 @@ export default function PosOrderAlarmPage() {
   const [ringingId, setRingingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [soundEnabled, setSoundEnabled] = useState(true);
+
+  useEffect(() => {
+    return attachAlarmAudioUnlockListeners();
+  }, []);
 
   const featureCheck = checkFeature('order_alarm');
 
@@ -62,6 +75,9 @@ export default function PosOrderAlarmPage() {
   const handleRingAlarm = async (order: CustomerOrderRecord) => {
     setRingingId(order.id);
     setError(null);
+    if (soundEnabled) {
+      await unlockAlarmAudio();
+    }
     try {
       const msg = customMessages[order.id]?.trim() || 'Your order is ready!';
       const res = await fetch(`/api/pos/orders/${order.id}/alarm`, {
@@ -73,6 +89,28 @@ export default function PosOrderAlarmPage() {
       if (!res.ok || !data?.success) {
         setError(data?.error || 'Failed to ring order alarm');
       } else {
+        if (soundEnabled) {
+          void playAlarmSound('ring');
+        }
+        if (typeof window !== 'undefined' && 'Notification' in window) {
+          if (Notification.permission === 'default') {
+            Notification.requestPermission().then((perm) => {
+              if (perm === 'granted') {
+                void showAlarmNotification(
+                  `Order Alarm — #${order.orderNumber}`,
+                  msg,
+                  `pos-alarm-${order.id}`
+                );
+              }
+            }).catch(() => {});
+          } else if (Notification.permission === 'granted') {
+            void showAlarmNotification(
+              `Order Alarm — #${order.orderNumber}`,
+              msg,
+              `pos-alarm-${order.id}`
+            );
+          }
+        }
         setToast(
           `Alarm sent for ${order.orderNumber} via ${data.alarm?.deliveryChannel || 'Realtime Alert'}! Order remains active until explicitly completed.`
         );
@@ -150,14 +188,58 @@ export default function PosOrderAlarmPage() {
               </p>
             </div>
 
-            <button
-              type="button"
-              onClick={loadAlarmOrders}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold hover:bg-slate-50"
-            >
-              <RefreshCw className="w-3.5 h-3.5" />
-              <span>Refresh</span>
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={async () => {
+                  const next = !soundEnabled;
+                  setSoundEnabled(next);
+                  if (next) {
+                    await unlockAlarmAudio();
+                    void playAlarmSound('ring');
+                  }
+                }}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border text-xs font-bold transition ${
+                  soundEnabled
+                    ? 'bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100'
+                    : 'bg-white border-slate-200 text-slate-500 hover:bg-slate-50'
+                }`}
+              >
+                {soundEnabled ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
+                <span>{soundEnabled ? 'Sound On' : 'Muted'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={async () => {
+                  await unlockAlarmAudio();
+                  void playAlarmSound('ring');
+                  if (typeof window !== 'undefined' && 'Notification' in window) {
+                    if (Notification.permission === 'default') {
+                      const perm = await Notification.requestPermission().catch(() => 'denied');
+                      if (perm === 'granted') {
+                        void showAlarmNotification('Test Order Alarm', 'Alarm sound & notification active.', 'test-alarm');
+                      }
+                    } else if (Notification.permission === 'granted') {
+                      void showAlarmNotification('Test Order Alarm', 'Alarm sound & notification active.', 'test-alarm');
+                    }
+                  }
+                }}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold hover:bg-slate-50"
+              >
+                <BellRing className="w-3.5 h-3.5 text-emerald-600" />
+                <span>Test Sound</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={loadAlarmOrders}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold hover:bg-slate-50"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                <span>Refresh</span>
+              </button>
+            </div>
           </div>
 
           {toast && (

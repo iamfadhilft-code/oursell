@@ -44,6 +44,7 @@ export function GlobalConnectProvider({ children }: { children: React.ReactNode 
     PUBLIC_OR_EXCLUDED_PREFIXES.some((prefix) => pathname?.startsWith(prefix));
 
   const showAuthorisedTools = Boolean(isAuthenticated && activeBrandId && !isExcludedRoute);
+  const showOllieAssistant = !pathname?.startsWith('/devcore');
   const currentStaffId = currentAccount?.id || activeCashier.id || '';
 
   // Presence heartbeat
@@ -152,7 +153,7 @@ export function GlobalConnectProvider({ children }: { children: React.ReactNode 
     <>
       {children}
 
-      {showAuthorisedTools && <OllieFloatingAssistant />}
+      {showOllieAssistant && <OllieFloatingAssistant />}
 
       {/* Global Incoming Call Banner */}
       {incomingCall && (

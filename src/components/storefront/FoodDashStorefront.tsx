@@ -3,6 +3,12 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
+  attachAlarmAudioUnlockListeners,
+  playAlarmSound,
+  showAlarmNotification,
+  unlockAlarmAudio,
+} from '@/lib/alarmAudio';
+import {
   Search,
   ShoppingCart,
   Menu,
@@ -48,30 +54,6 @@ interface FoodDashStorefrontProps {
   previewMode?: boolean;
   previewCustomization?: Partial<StoreCustomizationConfig>;
   forcedViewport?: 'desktop' | 'mobile';
-}
-
-function playOrderReadyChime() {
-  if (typeof window === 'undefined') return;
-  try {
-    const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
-    if (!AudioCtx) return;
-    const ctx = new AudioCtx();
-    const notes = [587.33, 783.99, 1046.5];
-    notes.forEach((freq, idx) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, ctx.currentTime + idx * 0.14);
-      gain.gain.setValueAtTime(0.18, ctx.currentTime + idx * 0.14);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.14 + 0.45);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(ctx.currentTime + idx * 0.14);
-      osc.stop(ctx.currentTime + idx * 0.14 + 0.48);
-    });
-  } catch {
-    // Ignore autoplay restriction if audio context blocked
-  }
 }
 
 function HighlightedText({
@@ -328,17 +310,12 @@ export default function FoodDashStorefront({
           if (latestAlarm) {
             seenAlarmsRef.current.add(latestAlarm.id);
             setBannerAlarm({ id: latestAlarm.id, message: latestAlarm.message });
-            playOrderReadyChime();
-
-            if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted') {
-              try {
-                new Notification(`${config.storeName} — Order #${updated.orderNumber}`, {
-                  body: latestAlarm.message,
-                });
-              } catch {
-                // Fallback handled by visible alert banner
-              }
-            }
+            void playAlarmSound('chime');
+            void showAlarmNotification(
+              `${config.storeName} — Order #${updated.orderNumber}`,
+              latestAlarm.message,
+              `order-alarm-${updated.id}`
+            );
           }
         }
       } catch {
@@ -350,7 +327,37 @@ export default function FoodDashStorefront({
     return () => clearInterval(interval);
   }, [activeOrder?.id, activeOrder?.guestSessionToken, activeOrder?.orderStatus, previewMode, store.slug, config.storeName]);
 
+  // Unlock browser audio on first customer interaction so order alarm chimes can play
+  useEffect(() => {
+    if (previewMode) return;
+    const cleanupUnlock = attachAlarmAudioUnlockListeners();
+    const handleSwMessage = (event: MessageEvent) => {
+      if (event.data?.type === 'ORDER_ALARM_PUSH') {
+        void playAlarmSound('chime');
+      }
+    };
+    if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+      navigator.serviceWorker.addEventListener('message', handleSwMessage);
+    }
+    return () => {
+      cleanupUnlock();
+      if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+        navigator.serviceWorker.removeEventListener('message', handleSwMessage);
+      }
+    };
+  }, [previewMode]);
+
+  // Repeat order-ready chime periodically while the alarm banner is active and unacknowledged
+  useEffect(() => {
+    if (previewMode || !bannerAlarm) return;
+    const repeatInterval = setInterval(() => {
+      void playAlarmSound('chime');
+    }, 8000);
+    return () => clearInterval(repeatInterval);
+  }, [bannerAlarm, previewMode]);
+
   const enableBrowserNotifications = async () => {
+    void unlockAlarmAudio();
     if (typeof window === 'undefined' || !('Notification' in window)) return;
     try {
       const perm = await Notification.requestPermission();

@@ -6,7 +6,8 @@ import { PosHeader } from '@/components/layout/PosHeader';
 import { useRoleAccess } from '@/hooks/useRoleAccess';
 import { useBrandAuthStore } from '@/store/useBrandAuthStore';
 import { CustomerOrderRecord } from '@/types/storefront';
-import { Product } from '@/types/pos';
+import { Order, Product } from '@/types/pos';
+import { ThermalReceipt } from '@/components/receipts/ThermalReceipt';
 import {
   CreditCard,
   RefreshCw,
@@ -27,6 +28,7 @@ import {
 
 export default function PosPayOrderPage() {
   const { canViewPayOrder, canProcessPayments, canManageOrders } = useRoleAccess();
+  const { currentBrand, currentAccount } = useBrandAuthStore();
   const [orders, setOrders] = useState<CustomerOrderRecord[]>([]);
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
   const [products, setProducts] = useState<Product[]>([]);
@@ -46,7 +48,9 @@ export default function PosPayOrderPage() {
     changeDue: number;
     paymentMethod: string;
     orderStatus: string;
+    order: Order;
   } | null>(null);
+  const [showReceiptModal, setShowReceiptModal] = useState(false);
 
   const loadData = useCallback(async () => {
     try {
@@ -156,12 +160,46 @@ export default function PosPayOrderPage() {
       if (!res.ok || !data?.success) {
         setError(data?.error || 'Payment failed');
       } else {
+        const orderForReceipt: Order = {
+          id: selectedOrder.id,
+          brandId: currentBrand?.brandId || '',
+          orderNumber: data.orderNumber || selectedOrder.orderNumber,
+          items: selectedOrder.items.map((item) => ({
+            productId: item.productId || item.id,
+            title: item.title,
+            quantity: Number(item.quantity),
+            unitPrice: Number(item.unitPrice),
+            discount: Number(item.discount || 0),
+            taxRate: Number(item.taxRate || 0),
+            lineTotal: Number(item.lineTotal),
+            barcode: item.barcode,
+          })),
+          subtotal: Number(selectedOrder.subtotal),
+          discountAmount: discount,
+          taxAmount: Number(selectedOrder.taxAmount),
+          grandTotal: Number(data.grandTotal),
+          paymentMethod,
+          cashTendered: paymentMethod === 'CASH' ? tendered : undefined,
+          changeDue: Number(data.changeDue || 0),
+          cardRefCode: paymentMethod === 'CARD' ? referenceId.trim() || undefined : undefined,
+          upiRef: paymentMethod === 'UPI' ? referenceId.trim() || undefined : undefined,
+          customerName:
+            selectedOrder.customerName ||
+            (selectedOrder.tableNumber ? `Table ${selectedOrder.tableNumber}` : undefined),
+          customerPhone: selectedOrder.customerPhone || undefined,
+          cashierId: currentAccount?.id || '',
+          cashierName: currentAccount?.name || currentAccount?.username || 'Cashier',
+          status: 'COMPLETED',
+          notes: selectedOrder.notes || undefined,
+          createdAt: selectedOrder.createdAt || new Date().toISOString(),
+        };
         setReceipt({
           orderNumber: data.orderNumber,
           grandTotal: Number(data.grandTotal),
           changeDue: Number(data.changeDue || 0),
           paymentMethod,
           orderStatus: data.orderStatus,
+          order: orderForReceipt,
         });
         setCashTendered('');
         setDiscountAmount('0');
@@ -320,7 +358,10 @@ export default function PosPayOrderPage() {
                 </div>
                 <button
                   type="button"
-                  onClick={() => window.print()}
+                  onClick={() => {
+                    setShowReceiptModal(true);
+                    setTimeout(() => window.print(), 100);
+                  }}
                   className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700"
                 >
                   <Printer className="w-3.5 h-3.5" />
@@ -569,6 +610,14 @@ export default function PosPayOrderPage() {
           </div>
         </div>
       </div>
+
+      {showReceiptModal && receipt && (
+        <ThermalReceipt
+          order={receipt.order}
+          currency={currentBrand?.currency || '₹'}
+          onClose={() => setShowReceiptModal(false)}
+        />
+      )}
     </div>
   );
 }

@@ -5,6 +5,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { db, purgeStoreFromIndexedDb } from '@/db/posDb';
 import { useBrandAuthStore } from '@/store/useBrandAuthStore';
 import { useRoleAccess } from '@/hooks/useRoleAccess';
+import { usePlanAccess } from '@/hooks/usePlanAccess';
 import {
   StoreAccount,
   StaffPermission,
@@ -136,9 +137,24 @@ export default function StoreAdminPage() {
     'invoice_print',
   ]);
 
-  // Subscription Plan & Staff Limit State
+  // Subscription Plan & Staff Limit State (synced with authoritative usePlanAccess)
+  const {
+    planId: livePlanId,
+    planName: livePlanName,
+    limits: livePlanLimits,
+    refetchPlan,
+  } = usePlanAccess(storeSlug);
   const [planTier, setPlanTier] = useState<string>('Starter');
   const [staffLimit, setStaffLimit] = useState<number>(1);
+
+  useEffect(() => {
+    if (livePlanName) {
+      setPlanTier(livePlanName);
+    }
+    if (livePlanLimits?.staff) {
+      setStaffLimit(livePlanLimits.staff);
+    }
+  }, [livePlanId, livePlanName, livePlanLimits]);
   const [isUpgradeModalOpen, setIsUpgradeModalOpen] = useState(false);
   const [upgradePlanObj, setUpgradePlanObj] = useState<PricingPlan | null>(null);
 
@@ -321,14 +337,18 @@ export default function StoreAdminPage() {
 
       try {
         const fallbackSlug = b?.username || storeSlug;
-        const res = await fetch(`/api/store/staff?storeId=${encodeURIComponent(targetId)}&storeSlug=${encodeURIComponent(fallbackSlug)}`);
+        const res = await fetch(
+          `/api/store/staff?storeId=${encodeURIComponent(targetId)}&storeSlug=${encodeURIComponent(fallbackSlug)}`,
+          { cache: 'no-store' }
+        );
         const data = await res.json();
-        if (data.success) {
+        if (data.success && !data.isLocalOnly) {
           currentTier = data.planTier || currentTier;
           currentLimit = data.staffLimit || currentLimit;
         }
       } catch {}
 
+      refetchPlan().catch(() => {});
       setPlanTier(currentTier);
       setStaffLimit(currentLimit);
     } catch (e) {

@@ -83,7 +83,9 @@ export function usePlanAccess(targetStoreSlug?: string) {
       }
 
       // 2. Fetch authoritative live verified plan & usage from API
-      const res = await fetch(`/api/store/plan?storeId=${encodeURIComponent(storeSlug)}`);
+      const res = await fetch(`/api/store/plan?storeId=${encodeURIComponent(storeSlug)}`, {
+        cache: 'no-store',
+      });
       const data = await res.json().catch(() => null);
 
       if (data?.success && data?.plan && !data?.isLocalOnly) {
@@ -107,12 +109,19 @@ export function usePlanAccess(targetStoreSlug?: string) {
         // Keep local Dexie synchronized only for legitimate real stores
         const isReal = isRealStore({ storeId: storeSlug, storeName: data.store?.name });
         if (isReal) {
+          const mappedTier =
+            livePlanId === 'enterprise'
+              ? 'Enterprise'
+              : livePlanId === 'professional'
+              ? 'Professional'
+              : 'Starter';
           const canonicalId = `sub-${storeSlug.trim().toLowerCase()}`;
           await db.store_subscriptions.put({
             id: canonicalId,
             storeId: storeSlug,
             storeName: data.store?.name || storeSlug,
-            plan: livePlanId === 'enterprise' ? 'Enterprise' : livePlanId === 'professional' ? 'Professional' : 'Starter',
+            plan: mappedTier,
+            planId: livePlanId,
             billingCycle: data.plan.billingCycle || 'MONTHLY',
             amount: data.plan.monthlyPrice,
             annualPrice: data.plan.annualPrice,
@@ -127,6 +136,15 @@ export function usePlanAccess(targetStoreSlug?: string) {
             terminalLimit: data.plan.limits.terminals,
             productLimit: data.plan.limits.products,
           }).catch(() => {});
+
+          const cachedBrand = await db.brands
+            .where('brandId')
+            .equalsIgnoreCase(storeSlug)
+            .first()
+            .catch(() => null);
+          if (cachedBrand && cachedBrand.planTier !== mappedTier) {
+            await db.brands.update(cachedBrand.id, { planTier: mappedTier }).catch(() => {});
+          }
         }
       } else {
         // Compute local Dexie usage for offline or local-only stores

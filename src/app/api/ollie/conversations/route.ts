@@ -1,31 +1,42 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { requireConnectContext, isValidUuid } from '@/lib/auth/connectSession';
+import { isValidUuid } from '@/lib/auth/connectSession';
+import { clearOllieSessionCookie, resolveOllieSession } from '@/lib/ollie/ollieSession';
 
 export async function GET(request: NextRequest) {
-  const auth = await requireConnectContext(request);
-  if (!auth.ok) return auth.response;
-  const { ctx } = auth;
-
-  const { data, error } = await ctx.supabase
-    .from('ollie_conversations')
-    .select('*')
-    .eq('business_id', ctx.businessId)
-    .eq('staff_id', ctx.staffId)
-    .order('updated_at', { ascending: false })
-    .limit(40);
-
-  if (error) {
-    // Graceful empty list if RLS blocks anon client when service role / JWT is unavailable
-    return NextResponse.json({ success: true, conversations: [] });
+  const auth = await resolveOllieSession(request);
+  if (!auth.ok) {
+    const res = NextResponse.json(
+      { success: false, code: auth.code, error: auth.error },
+      { status: auth.status }
+    );
+    if (auth.expired) clearOllieSessionCookie(res);
+    return res;
   }
 
-  return NextResponse.json({ success: true, conversations: data || [] });
+  const { data, error } = await (auth.supabase as any).rpc('rpc_ollie_list_conversations', {
+    p_session_token: auth.sessionToken,
+  });
+
+  if (error || !data?.success) {
+    return NextResponse.json(
+      { success: false, error: data?.error || error?.message || 'Failed to load conversations.' },
+      { status: 500 }
+    );
+  }
+
+  return NextResponse.json({ success: true, conversations: data.conversations || [] });
 }
 
 export async function POST(request: NextRequest) {
-  const auth = await requireConnectContext(request);
-  if (!auth.ok) return auth.response;
-  const { ctx } = auth;
+  const auth = await resolveOllieSession(request);
+  if (!auth.ok) {
+    const res = NextResponse.json(
+      { success: false, code: auth.code, error: auth.error },
+      { status: auth.status }
+    );
+    if (auth.expired) clearOllieSessionCookie(res);
+    return res;
+  }
 
   const body = await request.json().catch(() => ({}));
   const title =
@@ -33,30 +44,31 @@ export async function POST(request: NextRequest) {
       ? body.title.trim().slice(0, 80)
       : 'New Chat';
 
-  const { data, error } = await ctx.supabase
-    .from('ollie_conversations')
-    .insert({
-      business_id: ctx.businessId,
-      staff_id: ctx.staffId,
-      title,
-    })
-    .select('*')
-    .single();
+  const { data, error } = await (auth.supabase as any).rpc('rpc_ollie_create_conversation', {
+    p_session_token: auth.sessionToken,
+    p_title: title,
+  });
 
-  if (error || !data) {
+  if (error || !data?.success || !data?.conversation) {
     return NextResponse.json(
-      { success: false, error: error?.message || 'Failed to create Ollie conversation.' },
+      { success: false, error: data?.error || error?.message || 'Failed to create Ollie conversation.' },
       { status: 500 }
     );
   }
 
-  return NextResponse.json({ success: true, conversation: data });
+  return NextResponse.json({ success: true, conversation: data.conversation });
 }
 
 export async function DELETE(request: NextRequest) {
-  const auth = await requireConnectContext(request);
-  if (!auth.ok) return auth.response;
-  const { ctx } = auth;
+  const auth = await resolveOllieSession(request);
+  if (!auth.ok) {
+    const res = NextResponse.json(
+      { success: false, code: auth.code, error: auth.error },
+      { status: auth.status }
+    );
+    if (auth.expired) clearOllieSessionCookie(res);
+    return res;
+  }
 
   const { searchParams } = new URL(request.url);
   const id = searchParams.get('id');
@@ -65,12 +77,10 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json({ success: false, error: 'Valid conversation id required.' }, { status: 400 });
   }
 
-  await ctx.supabase
-    .from('ollie_conversations')
-    .delete()
-    .eq('id', id)
-    .eq('business_id', ctx.businessId)
-    .eq('staff_id', ctx.staffId);
+  await (auth.supabase as any).rpc('rpc_ollie_delete_conversation', {
+    p_session_token: auth.sessionToken,
+    p_conversation_id: id,
+  });
 
   return NextResponse.json({ success: true });
 }

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSupabaseServerClient } from '@/lib/supabase/server';
 import { normalizePlanId, DEFAULT_PLAN_LIMITS, PLAN_PRICING, getPlanDisplayName, isRealStore } from '@/lib/planAccess';
-import { resolveStoreBusiness } from '@/lib/supabase/storeResolver';
+import { resolveStoreBusiness, resolveSubscriptionLimits } from '@/lib/supabase/storeResolver';
 
 /**
  * GET: Retrieve all subscribed stores with live usage and subscription status for Dev Core Super Admin
@@ -42,14 +42,13 @@ export async function GET() {
     // Fetch live usage counts for each real business
     const storeUsageList = await Promise.all(
       realBusinesses.map(async (biz: any) => {
-        const sub = subsMap.get(biz.id);
-        const planId = normalizePlanId(sub?.plan_id || sub?.plan_tier);
-        const defaultLimits = DEFAULT_PLAN_LIMITS[planId];
-
-        const staffLimit = sub?.staff_limit ?? defaultLimits.staff;
-        const outletLimit = sub?.outlet_limit !== undefined ? sub.outlet_limit : defaultLimits.outlets;
-        const terminalLimit = sub?.terminal_limit !== undefined ? sub.terminal_limit : defaultLimits.terminals;
-        const productLimit = sub?.product_limit !== undefined ? sub.product_limit : defaultLimits.products;
+        const resolved = await resolveSubscriptionLimits(supabase, biz.id);
+        const sub = resolved.subscription;
+        const planId = resolved.planId;
+        const staffLimit = resolved.staffLimit;
+        const outletLimit = resolved.outletLimit;
+        const terminalLimit = resolved.terminalLimit;
+        const productLimit = resolved.productLimit;
 
         const [staffRes, outletRes, terminalRes, productRes] = await Promise.all([
           (supabase as any)

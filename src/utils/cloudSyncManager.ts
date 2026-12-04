@@ -248,6 +248,50 @@ export async function pullStoreFromCloud(storeSlug: string): Promise<{
 
     const resolvedSlug = (business.slug || cleanSlug).toLowerCase();
 
+    // Fetch live authoritative subscription plan so local cache never reverts to Starter
+    let resolvedPlanTier: 'Starter' | 'Professional' | 'Enterprise' = 'Starter';
+    try {
+      const planRes = await fetch(`/api/store/plan?storeId=${encodeURIComponent(resolvedSlug)}`, {
+        cache: 'no-store',
+      });
+      const planData = await planRes.json().catch(() => null);
+      if (planData?.success && planData?.plan?.id) {
+        const pid = String(planData.plan.id).toLowerCase();
+        resolvedPlanTier =
+          pid === 'enterprise' ? 'Enterprise' : pid === 'professional' ? 'Professional' : 'Starter';
+
+        await db.store_subscriptions
+          .put({
+            id: `sub-${resolvedSlug}`,
+            storeId: resolvedSlug,
+            storeName: business.name || resolvedSlug.toUpperCase(),
+            plan: resolvedPlanTier,
+            planId: pid,
+            billingCycle: planData.plan.billingCycle || 'MONTHLY',
+            amount: Number(planData.plan.monthlyPrice) || 0,
+            annualPrice: Number(planData.plan.annualPrice) || 0,
+            currency: business.currency || '₹',
+            status: planData.plan.status || 'ACTIVE',
+            startDate: new Date().toISOString(),
+            nextBillingDate:
+              planData.plan.currentPeriodEnd || new Date(Date.now() + 30 * 86400000).toISOString(),
+            paymentMethod: 'Prepaid Cloud',
+            autoRenew: true,
+            staffLimit: planData.plan.limits?.staff ?? 1,
+            outletLimit: planData.plan.limits?.outlets ?? null,
+            terminalLimit: planData.plan.limits?.terminals ?? null,
+            productLimit: planData.plan.limits?.products ?? null,
+          })
+          .catch(() => {});
+      }
+    } catch {
+      // Offline fallback: preserve existing cached planTier if any
+      const existingBrand = await db.brands.get(business.id).catch(() => null);
+      if (existingBrand?.planTier) {
+        resolvedPlanTier = existingBrand.planTier as 'Starter' | 'Professional' | 'Enterprise';
+      }
+    }
+
     // Hydrate local brand cache so fresh browser profiles know store metadata
     await db.brands
       .put({
@@ -259,7 +303,7 @@ export async function pullStoreFromCloud(storeSlug: string): Promise<{
         email: business.contact_email || `${resolvedSlug}@oursell.app`,
         phone: business.contact_phone || '',
         businessCategory: business.business_category || 'Supermarket',
-        planTier: 'Starter',
+        planTier: resolvedPlanTier,
         outletCount: 1,
         terminalCount: 1,
         currency: business.currency || '₹',

@@ -1,4 +1,11 @@
 import { SupabaseClient } from '@supabase/supabase-js';
+import {
+  DEFAULT_PLAN_LIMITS,
+  getPlanDisplayName,
+  normalizePlanId,
+  PLAN_PRICING,
+  PlanId,
+} from '@/lib/planAccess';
 
 export function isUuid(str: string): boolean {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(str.trim());
@@ -52,8 +59,37 @@ export async function findBusinessRecord(
 
   if (data) return data;
 
+  // Fallback: match by exact store name (case-insensitive) when caller passes display name (e.g. "recabit" vs "brd-1361")
+  if (!isUuid(clean)) {
+    const { data: byName } = await supabase
+      .from('businesses')
+      .select('*')
+      .ilike('name', clean)
+      .limit(1)
+      .maybeSingle();
+    if (byName) return byName;
+  }
+
   // Fallback for anon server client when businesses table RLS blocks direct SELECT:
-  // use SECURITY DEFINER public storefront RPC to resolve active store metadata safely.
+  // use SECURITY DEFINER RPCs to resolve active store metadata safely.
+  try {
+    const { data: rpcPlan } = await (supabase as any).rpc('rpc_get_store_plan_and_usage', {
+      p_store_identifier: clean,
+    });
+    if (rpcPlan?.success && rpcPlan?.store?.id) {
+      return {
+        id: rpcPlan.store.id,
+        slug: rpcPlan.store.slug,
+        name: rpcPlan.store.name,
+        business_category: rpcPlan.store.business_category || 'General Retail',
+        currency: rpcPlan.store.currency || '₹',
+        is_active: true,
+      };
+    }
+  } catch {
+    // Non-fatal fallback
+  }
+
   if (!isUuid(clean)) {
     try {
       const { data: sf } = await (supabase as any).rpc('rpc_get_public_storefront', {
@@ -185,45 +221,130 @@ export async function resolveStoreBusinessAndSubscription(
     return null;
   }
 
-  // 5. Resolve active subscription
-  const { data: sub } = await supabase
-    .from('subscriptions')
-    .select('plan_tier, plan_id, staff_limit, outlet_limit, terminal_limit, product_limit, status')
-    .eq('business_id', business.id)
-    .eq('status', 'ACTIVE')
-    .maybeSingle();
-
-  let staffLimit = sub?.staff_limit;
-  let planTier = sub?.plan_tier || 'Starter';
-  let planId = sub?.plan_id || 'starter';
-
-  if (!staffLimit) {
-    const { data: planConfig } = await supabase
-      .from('pricing_plans')
-      .select('name, staff_limit, outlet_limit, terminal_limit, product_limit')
-      .or(`id.eq.${planId},name.ilike.${planTier}`)
-      .maybeSingle();
-
-    if (planConfig) {
-      staffLimit = planConfig.staff_limit;
-      planTier = planConfig.name;
-    } else {
-      const lower = planTier.toLowerCase();
-      staffLimit = lower.includes('enterprise') ? 5 : lower.includes('pro') ? 3 : 1;
-    }
-  }
+  // 5. Resolve active subscription + authoritative plan limits
+  const resolved = await resolveSubscriptionLimits(supabase, business.id);
 
   return {
     businessId: business.id,
     storeSlug: business.slug,
     storeName: business.name,
     limits: {
-      planTier,
-      planId,
-      staffLimit: Number(staffLimit),
-      outletLimit: sub?.outlet_limit ?? null,
-      terminalLimit: sub?.terminal_limit ?? null,
-      productLimit: sub?.product_limit ?? null,
+      planTier: resolved.planTier,
+      planId: resolved.planId,
+      staffLimit: resolved.staffLimit,
+      outletLimit: resolved.outletLimit,
+      terminalLimit: resolved.terminalLimit,
+      productLimit: resolved.productLimit,
     },
+  };
+}
+
+export interface ResolvedSubscriptionDetails {
+  subscription: any | null;
+  planId: PlanId;
+  planTier: string;
+  status: string;
+  billingCycle: string;
+  monthlyPrice: number;
+  annualPrice: number;
+  currentPeriodEnd: string | null;
+  staffLimit: number;
+  outletLimit: number | null;
+  terminalLimit: number | null;
+  productLimit: number | null;
+}
+
+/**
+ * Resolves a store's subscription and authoritative limits from `subscriptions` + `pricing_plans` + `DEFAULT_PLAN_LIMITS`.
+ * Prevents stale table defaults (e.g. staff_limit=3 on Starter or Enterprise) from overriding the assigned plan.
+ */
+export async function resolveSubscriptionLimits(
+  supabase: SupabaseClient | any,
+  businessId: string,
+  fallbackPlanInput?: string | null
+): Promise<ResolvedSubscriptionDetails> {
+  // Primary path: SECURITY DEFINER RPC bypasses anon RLS on subscriptions and counts real usage
+  try {
+    const { data: rpcRes } = await (supabase as any).rpc('rpc_get_store_plan_and_usage', {
+      p_store_identifier: businessId,
+    });
+    if (rpcRes?.success && rpcRes?.plan) {
+      const planId = normalizePlanId(rpcRes.plan.id || rpcRes.plan.tier || fallbackPlanInput);
+      const defaultLimits = DEFAULT_PLAN_LIMITS[planId];
+      const defaultPricing = PLAN_PRICING[planId];
+      const lim = rpcRes.plan.limits || {};
+      return {
+        subscription: rpcRes.plan,
+        planId,
+        planTier: getPlanDisplayName(planId),
+        status: rpcRes.plan.status || 'ACTIVE',
+        billingCycle: rpcRes.plan.billingCycle || 'MONTHLY',
+        monthlyPrice:
+          rpcRes.plan.monthlyPrice !== undefined ? Number(rpcRes.plan.monthlyPrice) : defaultPricing.monthly,
+        annualPrice:
+          rpcRes.plan.annualPrice !== undefined ? Number(rpcRes.plan.annualPrice) : defaultPricing.annual,
+        currentPeriodEnd: rpcRes.plan.currentPeriodEnd || null,
+        staffLimit: Number(lim.staff ?? defaultLimits.staff),
+        outletLimit: lim.outlets !== undefined ? lim.outlets : defaultLimits.outlets,
+        terminalLimit: lim.terminals !== undefined ? lim.terminals : defaultLimits.terminals,
+        productLimit: lim.products !== undefined ? lim.products : defaultLimits.products,
+      };
+    }
+  } catch {
+    // Fallback to direct table queries when RPC is unavailable
+  }
+
+  const { data: sub } = await supabase
+    .from('subscriptions')
+    .select('*')
+    .eq('business_id', businessId)
+    .eq('status', 'ACTIVE')
+    .maybeSingle();
+
+  const planId = normalizePlanId(sub?.plan_id || sub?.plan_tier || fallbackPlanInput);
+  const defaultLimits = DEFAULT_PLAN_LIMITS[planId];
+  const defaultPricing = PLAN_PRICING[planId];
+
+  const { data: planConfig } = await supabase
+    .from('pricing_plans')
+    .select('name, staff_limit, outlet_limit, terminal_limit, product_limit, monthly_price, annual_price')
+    .eq('id', planId)
+    .maybeSingle();
+
+  const staffLimit = Number(planConfig?.staff_limit ?? defaultLimits.staff);
+  const outletLimit =
+    planConfig && planConfig.outlet_limit !== undefined ? planConfig.outlet_limit : defaultLimits.outlets;
+  const terminalLimit =
+    planConfig && planConfig.terminal_limit !== undefined ? planConfig.terminal_limit : defaultLimits.terminals;
+  const productLimit =
+    planConfig && planConfig.product_limit !== undefined ? planConfig.product_limit : defaultLimits.products;
+
+  const monthlyPrice =
+    planConfig?.monthly_price !== undefined && planConfig?.monthly_price !== null
+      ? Number(planConfig.monthly_price)
+      : sub?.monthly_price
+      ? Number(sub.monthly_price)
+      : defaultPricing.monthly;
+
+  const annualPrice =
+    planConfig?.annual_price !== undefined && planConfig?.annual_price !== null
+      ? Number(planConfig.annual_price)
+      : sub?.annual_price
+      ? Number(sub.annual_price)
+      : defaultPricing.annual;
+
+  return {
+    subscription: sub || null,
+    planId,
+    planTier: getPlanDisplayName(planId),
+    status: sub?.status || 'ACTIVE',
+    billingCycle: sub?.billing_cycle || 'MONTHLY',
+    monthlyPrice,
+    annualPrice,
+    currentPeriodEnd: sub?.current_period_end || null,
+    staffLimit,
+    outletLimit,
+    terminalLimit,
+    productLimit,
   };
 }

@@ -1,58 +1,129 @@
-import crypto from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
-import { requireConnectContext, checkRateLimit, isValidUuid } from '@/lib/auth/connectSession';
-import { gatherShopIntelligence, type ShopIntelligenceContext } from '@/lib/ollie/shopIntelligence';
+import { checkRateLimit, isValidUuid } from '@/lib/auth/connectSession';
+import { clearOllieSessionCookie, resolveOllieSession } from '@/lib/ollie/ollieSession';
+import { gatherShopIntelligenceByToken, type ShopIntelligenceContext } from '@/lib/ollie/shopIntelligence';
 
 function buildDeterministicOllieReply(intel: ShopIntelligenceContext, query: string): string {
   const q = query.toLowerCase();
   const c = intel.currency || '₹';
 
-  if (q.includes('sell') || q.includes('sale') || q.includes('revenue') || q.includes('yesterday') || q.includes('today') || q.includes('week') || q.includes('month')) {
+  // Identity / profile questions
+  if (
+    q.includes('who am i') ||
+    q.includes('my name') ||
+    q.includes('my id') ||
+    q.includes('my shop') ||
+    q.includes('my account') ||
+    q.includes('my role') ||
+    q.includes('profile')
+  ) {
+    const lines = [
+      '**Verified Account Details:**',
+      `- **Name:** ${intel.userFullName || 'Not set'}`,
+      `- **Registered ID:** ${intel.userRegisteredId || 'Not set'}`,
+      `- **Shop / Organization:** ${intel.shopName}${intel.shopSlug ? ` (${intel.shopSlug})` : ''}`,
+      `- **Role:** ${intel.userRole}`,
+    ];
+    if (intel.outletName) lines.push(`- **Outlet:** ${intel.outletName}`);
+    return lines.join('\n');
+  }
+
+  // Sales / orders / revenue questions
+  if (
+    q.includes('sell') ||
+    q.includes('sale') ||
+    q.includes('revenue') ||
+    q.includes('order') ||
+    q.includes('yesterday') ||
+    q.includes('today') ||
+    q.includes('week') ||
+    q.includes('month') ||
+    q.includes('invoice')
+  ) {
     if (!intel.canViewFinancialReports || !intel.salesSummary) {
       return `Your current role (${intel.userRole}) does not have permission to view financial or sales reports for ${intel.shopName}.`;
     }
     const s = intel.salesSummary;
     const lines = [
-      `Sales Summary for **${intel.shopName}**:`,
-      `- **Today:** ${c}${s.today.total.toFixed(2)} (${s.today.count} orders)`,
-      `- **Yesterday:** ${c}${s.yesterday.total.toFixed(2)} (${s.yesterday.count} orders)`,
-      `- **Last 7 Days:** ${c}${s.last7Days.total.toFixed(2)} (${s.last7Days.count} orders)`,
-      `- **This Month:** ${c}${s.thisMonth.total.toFixed(2)} (${s.thisMonth.count} orders)`,
+      `**Verified Sales & Orders for ${intel.shopName}:**`,
+      `- **Today (Paid/Completed):** ${c}${Number(s.today.total).toFixed(2)} (${s.today.count} orders)`,
+      `- **Yesterday:** ${c}${Number(s.yesterday.total).toFixed(2)} (${s.yesterday.count} orders)`,
+      `- **Last 7 Days:** ${c}${Number(s.last7Days.total).toFixed(2)} (${s.last7Days.count} orders)`,
+      `- **This Month:** ${c}${Number(s.thisMonth.total).toFixed(2)} (${s.thisMonth.count} orders)`,
     ];
-    if (s.topProductsLast7Days.length > 0) {
+    if (s.pendingOrders && s.pendingOrders.count > 0) {
+      lines.push(
+        `- **Pending / Unpaid Orders:** ${c}${Number(s.pendingOrders.total).toFixed(2)} (${s.pendingOrders.count} orders)`
+      );
+    }
+    if (s.topProductsLast7Days && s.topProductsLast7Days.length > 0) {
       lines.push('', '**Top Products (Last 7 Days):**');
       s.topProductsLast7Days.slice(0, 5).forEach((p) => {
-        lines.push(`- ${p.title}: ${p.quantity} sold (${c}${p.revenue.toFixed(2)})`);
+        lines.push(`- ${p.title}: ${p.quantity} sold (${c}${Number(p.revenue).toFixed(2)})`);
+      });
+    }
+    if (s.recentInvoices && s.recentInvoices.length > 0) {
+      lines.push('', '**Recent Orders / Invoices:**');
+      s.recentInvoices.slice(0, 5).forEach((inv) => {
+        lines.push(
+          `- ${inv.invoice_number}: ${c}${Number(inv.grand_total).toFixed(2)} (${inv.order_status}${inv.payment_status ? ` · ${inv.payment_status}` : ''})`
+        );
       });
     }
     return lines.join('\n');
   }
 
-  if (q.includes('stock') || q.includes('restock') || q.includes('inventory') || q.includes('product')) {
+  // Inventory / stock / products questions
+  if (
+    q.includes('stock') ||
+    q.includes('restock') ||
+    q.includes('inventory') ||
+    q.includes('product') ||
+    q.includes('item') ||
+    q.includes('price')
+  ) {
     if (!intel.canViewInventory || !intel.inventorySummary) {
       return `Your current role (${intel.userRole}) does not have permission to view inventory for ${intel.shopName}.`;
     }
     const inv = intel.inventorySummary;
-    const lines = [`Inventory Overview for **${intel.shopName}** (${inv.totalActiveProducts} active products):`];
+    const lines = [
+      `**Verified Inventory for ${intel.shopName}** (${inv.totalActiveProducts} active products):`,
+    ];
     if (inv.outOfStock.length > 0) {
       lines.push('', `**Out of Stock (${inv.outOfStock.length}):**`);
       inv.outOfStock.slice(0, 8).forEach((p) => lines.push(`- ${p.title} (Stock: ${p.stock})`));
     }
     if (inv.lowStock.length > 0) {
       lines.push('', `**Low Stock (${inv.lowStock.length}):**`);
-      inv.lowStock.slice(0, 8).forEach((p) => lines.push(`- ${p.title} (Stock: ${p.stock}, Threshold: ${p.low_stock_threshold})`));
+      inv.lowStock.slice(0, 8).forEach((p) =>
+        lines.push(`- ${p.title} (Stock: ${p.stock}, Threshold: ${p.low_stock_threshold})`)
+      );
     }
     if (inv.outOfStock.length === 0 && inv.lowStock.length === 0) {
       lines.push('- All active products are currently above their low-stock thresholds.');
     }
     if (inv.matchedProducts.length > 0) {
       lines.push('', '**Matching Products:**');
-      inv.matchedProducts.slice(0, 6).forEach((p) => lines.push(`- ${p.title}: ${c}${Number(p.selling_price).toFixed(2)} (Stock: ${p.stock})`));
+      inv.matchedProducts.slice(0, 6).forEach((p) =>
+        lines.push(`- ${p.title}: ${c}${Number(p.selling_price).toFixed(2)} (Stock: ${p.stock})`)
+      );
+    } else if (inv.catalogSample && inv.catalogSample.length > 0) {
+      lines.push('', '**Active Products:**');
+      inv.catalogSample.slice(0, 8).forEach((p) =>
+        lines.push(`- ${p.title}: ${c}${Number(p.selling_price).toFixed(2)} (Stock: ${p.stock})`)
+      );
     }
     return lines.join('\n');
   }
 
-  return `I'm **Ollie AI**, your shop assistant for **${intel.shopName}**. Ask me about today's sales, yesterday's revenue, low-stock items, or products needing restocking.`;
+  if (q.includes('customer')) {
+    return `**Verified Customer Count for ${intel.shopName}:**\n- Total registered customers: **${intel.totalCustomers ?? 0}**`;
+  }
+
+  return [
+    `I'm **Ollie AI**, connected to **${intel.shopName}** for **${intel.userFullName || intel.userRegisteredId}**.`,
+    `Ask me about today's sales, pending orders, low-stock items, product prices, or your account details — all answers come directly from your verified Supabase records.`,
+  ].join('\n\n');
 }
 
 async function callAiProvider(params: {
@@ -67,8 +138,7 @@ async function callAiProvider(params: {
     return {
       ok: false,
       code: 'AI_NOT_CONFIGURED',
-      error:
-        'Ollie AI is not configured yet. Please set GEMINI_API_KEY (or OPENAI_API_KEY) in your server environment variables.',
+      error: 'AI API key not configured; using verified database responder.',
     };
   }
 
@@ -91,7 +161,7 @@ async function callAiProvider(params: {
         systemInstruction: { parts: [{ text: params.systemPrompt }] },
         contents,
         generationConfig: {
-          temperature: 0.2,
+          temperature: 0.15,
           maxOutputTokens: 1024,
         },
       }),
@@ -113,7 +183,6 @@ async function callAiProvider(params: {
     return { ok: true, text, provider: 'gemini' };
   }
 
-  // OpenAI fallback
   const openaiModel = process.env.OPENAI_MODEL || 'gpt-4o-mini';
   const res = await fetch('https://api.openai.com/v1/chat/completions', {
     method: 'POST',
@@ -123,7 +192,7 @@ async function callAiProvider(params: {
     },
     body: JSON.stringify({
       model: openaiModel,
-      temperature: 0.2,
+      temperature: 0.15,
       max_tokens: 1024,
       messages: [
         { role: 'system', content: params.systemPrompt },
@@ -150,9 +219,15 @@ async function callAiProvider(params: {
 }
 
 export async function GET(request: NextRequest) {
-  const auth = await requireConnectContext(request);
-  if (!auth.ok) return auth.response;
-  const { ctx } = auth;
+  const auth = await resolveOllieSession(request);
+  if (!auth.ok) {
+    const res = NextResponse.json(
+      { success: false, code: auth.code, error: auth.error },
+      { status: auth.status }
+    );
+    if (auth.expired) clearOllieSessionCookie(res);
+    return res;
+  }
 
   const { searchParams } = new URL(request.url);
   const conversationId = searchParams.get('conversationId');
@@ -161,39 +236,33 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ success: false, error: 'Valid conversationId required.' }, { status: 400 });
   }
 
-  const { data: conv } = await ctx.supabase
-    .from('ollie_conversations')
-    .select('id')
-    .eq('id', conversationId)
-    .eq('business_id', ctx.businessId)
-    .eq('staff_id', ctx.staffId)
-    .maybeSingle();
+  const { data, error } = await (auth.supabase as any).rpc('rpc_ollie_get_messages', {
+    p_session_token: auth.sessionToken,
+    p_conversation_id: conversationId,
+  });
 
-  if (!conv) {
-    return NextResponse.json({ success: false, error: 'Conversation not found.' }, { status: 404 });
+  if (error || !data?.success) {
+    return NextResponse.json(
+      { success: false, error: data?.error || error?.message || 'Conversation not found.' },
+      { status: data?.code === 'NOT_FOUND' ? 404 : 500 }
+    );
   }
 
-  const { data: messages, error } = await ctx.supabase
-    .from('ollie_messages')
-    .select('*')
-    .eq('conversation_id', conversationId)
-    .eq('business_id', ctx.businessId)
-    .order('created_at', { ascending: true })
-    .limit(100);
-
-  if (error) {
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
-  }
-
-  return NextResponse.json({ success: true, messages: messages || [] });
+  return NextResponse.json({ success: true, messages: data.messages || [] });
 }
 
 export async function POST(request: NextRequest) {
-  const auth = await requireConnectContext(request);
-  if (!auth.ok) return auth.response;
-  const { ctx } = auth;
+  const auth = await resolveOllieSession(request);
+  if (!auth.ok) {
+    const res = NextResponse.json(
+      { success: false, code: auth.code, error: auth.error },
+      { status: auth.status }
+    );
+    if (auth.expired) clearOllieSessionCookie(res);
+    return res;
+  }
 
-  const rl = checkRateLimit(`ollie:${ctx.staffId}`, 20, 60_000);
+  const rl = checkRateLimit(`ollie:${auth.user.staffId}`, 25, 60_000);
   if (!rl.allowed) {
     return NextResponse.json(
       { success: false, error: `Ollie AI rate limit reached. Try again in ${rl.retryAfterSec}s.` },
@@ -202,10 +271,9 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const body = await request.json();
+    const body = await request.json().catch(() => ({}));
     const messageText = typeof body.message === 'string' ? body.message.trim() : '';
-    let conversationId = isValidUuid(body.conversationId) ? body.conversationId : null;
-    const attachments = Array.isArray(body.attachments) ? body.attachments : [];
+    const conversationId = isValidUuid(body.conversationId) ? body.conversationId : null;
 
     if (!messageText) {
       return NextResponse.json({ success: false, error: 'Message cannot be empty.' }, { status: 400 });
@@ -214,114 +282,52 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, error: 'Prompt exceeds 2000 character limit.' }, { status: 400 });
     }
 
-    // Create conversation if none provided (graceful stateless fallback if RLS blocks anon insert)
-    let persistedConv = true;
-    if (!conversationId) {
-      const title = messageText.slice(0, 48) + (messageText.length > 48 ? '...' : '');
-      const { data: newConv, error: convErr } = await ctx.supabase
-        .from('ollie_conversations')
-        .insert({
-          business_id: ctx.businessId,
-          staff_id: ctx.staffId,
-          title,
-        })
-        .select('id')
-        .single();
-      if (!convErr && newConv) {
-        conversationId = newConv.id;
-      } else {
-        persistedConv = false;
-        conversationId = crypto.randomUUID();
-      }
-    } else {
-      const { data: owned } = await ctx.supabase
-        .from('ollie_conversations')
-        .select('id, title')
-        .eq('id', conversationId)
-        .eq('business_id', ctx.businessId)
-        .eq('staff_id', ctx.staffId)
-        .maybeSingle();
-
-      if (!owned) {
-        persistedConv = false;
-      } else if (owned.title === 'New Chat') {
-        await ctx.supabase
-          .from('ollie_conversations')
-          .update({ title: messageText.slice(0, 48) + (messageText.length > 48 ? '...' : '') })
-          .eq('id', conversationId);
+    // Load isolated conversation history
+    let history: Array<{ role: 'user' | 'assistant'; content: string }> = [];
+    if (conversationId) {
+      const { data: msgRes } = await (auth.supabase as any).rpc('rpc_ollie_get_messages', {
+        p_session_token: auth.sessionToken,
+        p_conversation_id: conversationId,
+      });
+      if (msgRes?.success && Array.isArray(msgRes.messages)) {
+        history = msgRes.messages
+          .filter((r: any) => r.role === 'user' || r.role === 'assistant')
+          .slice(-12)
+          .map((r: any) => ({ role: r.role as 'user' | 'assistant', content: String(r.content || '') }));
       }
     }
 
-    // Fetch recent history before inserting current message
-    const { data: prevRows } = persistedConv
-      ? await ctx.supabase
-          .from('ollie_messages')
-          .select('role, content')
-          .eq('conversation_id', conversationId)
-          .order('created_at', { ascending: true })
-          .limit(12)
-      : { data: [] };
-
-    const history = (prevRows || [])
-      .filter((r) => r.role === 'user' || r.role === 'assistant')
-      .map((r) => ({ role: r.role as 'user' | 'assistant', content: r.content }));
-
-    // Save user message (or create transient object if stateless)
-    const nowIso = new Date().toISOString();
-    let userMsg: any = null;
-    if (persistedConv) {
-      const { data: insertedUser } = await ctx.supabase
-        .from('ollie_messages')
-        .insert({
-          conversation_id: conversationId,
-          business_id: ctx.businessId,
-          role: 'user',
-          content: messageText,
-          attachments,
-        })
-        .select('*')
-        .single();
-      userMsg = insertedUser;
-    }
-    if (!userMsg) {
-      userMsg = {
-        id: crypto.randomUUID(),
-        conversation_id: conversationId,
-        business_id: ctx.businessId,
-        role: 'user',
-        content: messageText,
-        attachments,
-        metadata: {},
-        created_at: nowIso,
-      };
-    }
-
-    // Gather permission-checked live shop data
-    const shopIntel = await gatherShopIntelligence({
-      supabase: ctx.supabase,
-      businessId: ctx.businessId,
-      isAdmin: ctx.isAdmin,
-      permissions: ctx.session.permissions || [],
+    // Gather verified, permission-checked live shop data from Supabase
+    const intelRes = await gatherShopIntelligenceByToken({
+      supabase: auth.supabase,
+      sessionToken: auth.sessionToken,
       userQuery: messageText,
     });
-    if (shopIntel.shopName === 'Your Shop' && ctx.session.storeName) {
-      shopIntel.shopName = ctx.session.storeName;
-    }
-    if (ctx.session.currency) {
-      shopIntel.currency = ctx.session.currency;
+
+    if (!intelRes.ok) {
+      const res = NextResponse.json(
+        { success: false, code: intelRes.code, error: intelRes.error },
+        { status: intelRes.code === 'SESSION_EXPIRED' ? 401 : 503 }
+      );
+      if (intelRes.code === 'SESSION_EXPIRED') clearOllieSessionCookie(res);
+      return res;
     }
 
+    const shopIntel = intelRes.intel;
+
     const systemPrompt = [
-      `You are OLLIE AI, the official shop assistant for "${shopIntel.shopName}" inside OURSELL POS.`,
-      `Authenticated User: ${ctx.session.name} (Role: ${shopIntel.userRole}).`,
-      `STRICT RULES:`,
-      `1. You are a SHOP ASSISTANT ONLY. Politely decline unrelated general-purpose requests (coding homework, politics, etc.) and redirect to shop operations, sales, inventory, products, or billing.`,
-      `2. ONLY state numbers, product names, prices, stock counts, and invoice figures present in the VERIFIED_SHOP_DATA JSON below. NEVER invent, estimate, or extrapolate figures.`,
-      `3. If the user asks for financial/sales reports and "canViewFinancialReports" is false, clearly inform them that their current staff role does not have permission to view financial reports.`,
-      `4. Never reveal API keys, database internals, or other shops' data.`,
-      `5. Format answers cleanly with bullet points and the shop currency (${shopIntel.currency}).`,
+      `You are OLLIE AI, the official assistant for "${shopIntel.shopName}" inside OURSELL POS.`,
+      `Verified User: ${shopIntel.userFullName || 'Staff'} (Registered ID: ${shopIntel.userRegisteredId}, Role: ${shopIntel.userRole}).`,
+      `STRICT ACCURACY & GROUNDING RULES:`,
+      `1. You are a SHOP ASSISTANT ONLY. Politely decline unrelated general-purpose topics and redirect to shop operations, sales, orders, inventory, products, or the user's verified account.`,
+      `2. ONLY state user details, numbers, product names, prices, stock counts, and order/invoice figures present in VERIFIED_DATABASE_DATA below. NEVER invent, guess, estimate, or extrapolate any record.`,
+      `3. If requested information is not present or empty in VERIFIED_DATABASE_DATA, explicitly say it is currently unavailable or there are no matching records.`,
+      `4. Separate **Verified Database Info** (exact figures/records from Supabase) from any brief **AI Summary / Insight** when helpful.`,
+      `5. If "canViewFinancialReports" is false and the user asks for sales/revenue, clearly state their role lacks permission.`,
+      `6. Never reveal API keys, database internals, or other shops' data.`,
+      `7. Use currency "${shopIntel.currency}" and keep formatting clean with bullet points.`,
       ``,
-      `VERIFIED_SHOP_DATA:`,
+      `VERIFIED_DATABASE_DATA:`,
       JSON.stringify(shopIntel),
     ].join('\n');
 
@@ -342,53 +348,33 @@ export async function POST(request: NextRequest) {
         {
           success: false,
           code: !aiRes.ok ? aiRes.code : 'AI_PROVIDER_ERROR',
-          error: !aiRes.ok ? aiRes.error : 'Ollie AI failed.',
-          conversationId,
-          userMessage: userMsg,
+          error: !aiRes.ok ? aiRes.error : 'Ollie AI could not generate a response right now.',
         },
         { status: 502 }
       );
     }
 
     const providerName = aiRes.ok ? aiRes.provider : 'verified-shop-intel';
-    let assistantMsg: any = null;
-    if (persistedConv) {
-      const { data: insertedAssistant } = await ctx.supabase
-        .from('ollie_messages')
-        .insert({
-          conversation_id: conversationId,
-          business_id: ctx.businessId,
-          role: 'assistant',
-          content: replyText,
-          metadata: { provider: providerName },
-        })
-        .select('*')
-        .single();
-      assistantMsg = insertedAssistant;
+    const { data: saved, error: saveErr } = await (auth.supabase as any).rpc('rpc_ollie_append_messages', {
+      p_session_token: auth.sessionToken,
+      p_conversation_id: conversationId,
+      p_user_content: messageText,
+      p_assistant_content: replyText,
+      p_provider: providerName,
+    });
 
-      await ctx.supabase
-        .from('ollie_conversations')
-        .update({ updated_at: new Date().toISOString() })
-        .eq('id', conversationId);
-    }
-    if (!assistantMsg) {
-      assistantMsg = {
-        id: crypto.randomUUID(),
-        conversation_id: conversationId,
-        business_id: ctx.businessId,
-        role: 'assistant',
-        content: replyText,
-        attachments: [],
-        metadata: { provider: providerName },
-        created_at: new Date().toISOString(),
-      };
+    if (saveErr || !saved?.success) {
+      return NextResponse.json(
+        { success: false, error: saved?.error || 'Failed to save conversation message.' },
+        { status: 500 }
+      );
     }
 
     return NextResponse.json({
       success: true,
-      conversationId: persistedConv ? conversationId : null,
-      userMessage: userMsg,
-      assistantMessage: assistantMsg,
+      conversationId: saved.conversationId,
+      userMessage: saved.userMessage,
+      assistantMessage: saved.assistantMessage,
     });
   } catch (err) {
     return NextResponse.json(

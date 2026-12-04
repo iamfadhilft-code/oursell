@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSupabaseServerClient } from '@/lib/supabase/server';
-import { normalizePlanId, DEFAULT_PLAN_LIMITS, getPlanDisplayName } from '@/lib/planAccess';
-import { resolveStoreBusiness } from '@/lib/supabase/storeResolver';
+import { normalizePlanId, getPlanDisplayName } from '@/lib/planAccess';
+import { resolveStoreBusinessAndSubscription } from '@/lib/supabase/storeResolver';
 import { readStoreSessionFromRequest } from '@/lib/auth/serverSession';
 
 /**
@@ -10,25 +10,16 @@ import { readStoreSessionFromRequest } from '@/lib/auth/serverSession';
 async function resolveStore(supabase: ReturnType<typeof getSupabaseServerClient>, storeId: string, fallbackSlug?: string) {
   if (!supabase || !storeId) return null;
 
-  const business = await resolveStoreBusiness(supabase, storeId, fallbackSlug);
-  if (!business) return null;
+  const subInfo = await resolveStoreBusinessAndSubscription(supabase, storeId, { fallbackSlug });
+  if (!subInfo) return null;
 
-  const { data: sub } = await (supabase as any)
-    .from('subscriptions')
-    .select('plan_id, plan_tier, outlet_limit, status')
-    .eq('business_id', business.id)
-    .eq('status', 'ACTIVE')
-    .maybeSingle();
-
-  const planId = normalizePlanId(sub?.plan_id || sub?.plan_tier);
-  const outletLimit = sub?.outlet_limit !== undefined ? sub.outlet_limit : DEFAULT_PLAN_LIMITS[planId].outlets;
-
+  const planId = normalizePlanId(subInfo.limits.planId || subInfo.limits.planTier);
   return {
-    businessId: business.id,
-    storeSlug: business.slug,
+    businessId: subInfo.businessId,
+    storeSlug: subInfo.storeSlug,
     planId,
     planName: getPlanDisplayName(planId),
-    outletLimit,
+    outletLimit: subInfo.limits.outletLimit,
   };
 }
 
