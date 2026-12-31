@@ -8,6 +8,8 @@ import { PlanContactModal } from '@/components/pricing/PlanContactModal';
 import { PricingPlan } from '@/types/pos';
 import { BarcodeRenderer } from '@/components/barcodes/BarcodeRenderer';
 import { NewYear2027HeroShowcase } from '@/components/common/NewYear2027Theme';
+import { WeeklyScheduleCard } from '@/components/common/WeeklyScheduleCard';
+import { DEFAULT_HOME_HOURS } from '@/lib/schedule';
 import { ShoppingCart, ShieldCheck, Zap, Cpu, WifiOff, ChevronRight, CheckCircle2, Layers, ArrowRight, TrendingUp, Receipt, Smartphone, Star, Check, Clock, MapPin, Phone, Search, X, Languages, Package, Barcode, BarChart3, Globe2, ChevronDown, Building2, Store } from 'lucide-react';
 
 const DEFAULT_PRICING_PLANS: PricingPlan[] = [
@@ -1136,56 +1138,14 @@ export default function HomePage() {
             </div>
           </div>
 
-          {/* Right Weekly Schedule Card (Exact match to Reference Screenshot 1) */}
-          <div className="lg:col-span-2 bg-[#F5EFE4] border border-[#E9E0D3] rounded-3xl p-6 sm:p-8 space-y-4">
-            <div className="flex items-center justify-between pb-4 border-b border-[#E9E0D3]">
-              <div className="flex items-center gap-2">
-                <Clock className="w-4 h-4 text-[#25A56A]" />
-                <h3 className="font-bold text-base text-[#24212C]">Weekly Schedule</h3>
-              </div>
-              <span className="text-[11px] text-[#77716C]">
-                Open all days including national holidays.
-              </span>
-            </div>
-
-            <div className="divide-y divide-[#E9E0D3]/60 text-xs font-mono">
-              <div className="py-3 flex items-center justify-between text-[#77716C]">
-                <span>Monday</span>
-                <span className="text-[#24212C] font-semibold">08:00 AM - 10:00 PM</span>
-              </div>
-              <div className="py-3 flex items-center justify-between text-[#77716C]">
-                <span>Tuesday</span>
-                <span className="text-[#24212C] font-semibold">08:00 AM - 10:00 PM</span>
-              </div>
-              <div className="py-3 flex items-center justify-between text-[#77716C]">
-                <span>Wednesday</span>
-                <span className="text-[#24212C] font-semibold">08:00 AM - 10:00 PM</span>
-              </div>
-              <div className="py-3 flex items-center justify-between text-[#77716C]">
-                <span>Thursday</span>
-                <span className="text-[#24212C] font-semibold">08:00 AM - 10:00 PM</span>
-              </div>
-
-              {/* Friday Highlighted Row with TODAY badge */}
-              <div className="py-3 px-3 bg-[#E9F8F0] rounded-xl border border-[#25A56A]/30 flex items-center justify-between font-bold my-1">
-                <div className="flex items-center gap-2">
-                  <span className="text-[#25A56A]">Friday</span>
-                  <span className="bg-[#25A56A] text-white text-[10px] uppercase px-2 py-0.5 rounded-full font-black">
-                    TODAY
-                  </span>
-                </div>
-                <span className="text-[#24212C]">08:00 AM - 10:00 PM</span>
-              </div>
-
-              <div className="py-3 flex items-center justify-between text-[#77716C]">
-                <span>Saturday</span>
-                <span className="text-[#24212C] font-semibold">08:00 AM - 10:30 PM</span>
-              </div>
-              <div className="py-3 flex items-center justify-between text-[#77716C]">
-                <span>Sunday</span>
-                <span className="text-[#24212C] font-semibold">08:30 AM - 10:30 PM</span>
-              </div>
-            </div>
+          {/* Right Weekly Schedule Card (Dynamic IST Day-Aware Schedule) */}
+          <div className="lg:col-span-2 bg-[#F5EFE4] border border-[#E9E0D3] rounded-3xl p-6 sm:p-8">
+            <WeeklyScheduleCard
+              title="Weekly Schedule"
+              subtitle="Open all days including national holidays."
+              hours={DEFAULT_HOME_HOURS}
+              fallbackHours={DEFAULT_HOME_HOURS}
+            />
           </div>
         </div>
       </section>

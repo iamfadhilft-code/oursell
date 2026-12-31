@@ -3,12 +3,14 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { Clock, PartyPopper, X } from 'lucide-react';
+import {
+  NEW_YEAR_START_MS,
+  NEW_YEAR_MIDNIGHT_MS,
+  NEW_YEAR_END_MS,
+  evaluateNewYear2027Schedule,
+} from '@/lib/schedule';
 
-// Exact scheduled activation window (IST / Asia/Kolkata, UTC+05:30):
-// Starts Dec 31, 2026 at 11:00:00 PM IST -> New Year Midnight Jan 1, 2027 12:00:00 AM IST -> Auto-reverts Jan 3, 2027 12:00:00 AM IST
-export const NEW_YEAR_START_MS = Date.parse('2026-12-31T23:00:00+05:30');
-export const NEW_YEAR_MIDNIGHT_MS = Date.parse('2027-01-01T00:00:00+05:30');
-export const NEW_YEAR_END_MS = Date.parse('2027-01-03T00:00:00+05:30');
+export { NEW_YEAR_START_MS, NEW_YEAR_MIDNIGHT_MS, NEW_YEAR_END_MS };
 
 const SPARKLES = [
   { left: '5%', top: '12%', size: 8, color: '#FFD84D', delay: '0s', dur: '7s', shape: 'diamond' },
@@ -161,18 +163,16 @@ export function useNewYear2027() {
       try { storedPreview = sessionStorage.getItem('oursell_preview_2027') === '1'; } catch {}
       const isPreview = q === '1' || (q !== '0' && storedPreview);
       const now = Date.now();
-      const isActive = isPreview || (now >= NEW_YEAR_START_MS && now < NEW_YEAR_END_MS);
+      const schedule = evaluateNewYear2027Schedule(now);
+      const isActive = isPreview || schedule.isActive;
 
       document.documentElement.dataset.oursellSeason = isActive ? 'newyear-2027' : 'default';
-
-      const realDiff = NEW_YEAR_MIDNIGHT_MS - now;
-      const effectiveDiff = realDiff > 0 ? realDiff : 0;
 
       setState({
         isActive,
         isPreview,
-        countdown: getCountdownParts(effectiveDiff),
-        istClock: getIstClock(now),
+        countdown: schedule.countdown,
+        istClock: schedule.istClock,
       });
     };
 

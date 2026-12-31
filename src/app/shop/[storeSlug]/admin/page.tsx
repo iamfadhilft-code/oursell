@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { db, purgeStoreFromIndexedDb } from '@/db/posDb';
 import { useBrandAuthStore } from '@/store/useBrandAuthStore';
+import { WeeklyScheduleCard } from '@/components/common/WeeklyScheduleCard';
+import { DEFAULT_STORE_HOURS } from '@/lib/schedule';
 import { useRoleAccess } from '@/hooks/useRoleAccess';
 import { usePlanAccess } from '@/hooks/usePlanAccess';
 import {
@@ -163,6 +165,7 @@ export default function StoreAdminPage() {
   const [profileCategory, setProfileCategory] = useState('');
   const [profilePhone, setProfilePhone] = useState('');
   const [profileEmail, setProfileEmail] = useState('');
+  const [storeOperatingHours, setStoreOperatingHours] = useState<any>(DEFAULT_STORE_HOURS);
 
   const loadData = async () => {
     try {
@@ -170,10 +173,14 @@ export default function StoreAdminPage() {
       if (typeof navigator === 'undefined' || navigator.onLine) {
         await pullStoreFromCloud(storeSlug).catch(() => null);
         try {
-          const [supApi, expApi] = await Promise.all([
+          const [supApi, expApi, settingsApi] = await Promise.all([
             fetch('/api/store/data?entity=suppliers').then((r) => (r.ok ? r.json() : null)).catch(() => null),
             fetch('/api/store/data?entity=expenses').then((r) => (r.ok ? r.json() : null)).catch(() => null),
+            fetch('/api/store/settings').then((r) => (r.ok ? r.json() : null)).catch(() => null),
           ]);
+          if (settingsApi?.success && settingsApi.settings?.operatingHours) {
+            setStoreOperatingHours(settingsApi.settings.operatingHours);
+          }
           if (supApi?.success && Array.isArray(supApi.data) && supApi.data.length > 0) {
             await db.suppliers.bulkPut(
               supApi.data.map((s: any) => ({
@@ -1795,25 +1802,13 @@ export default function StoreAdminPage() {
               </div>
             </div>
 
-            <div className="bg-white border border-[#E9E0D3] rounded-[14px] p-6 shadow-xs space-y-3">
-              <div className="flex items-center gap-2 text-[#24212C] font-bold pb-2 border-b border-[#E9E0D3]/70">
-                <Clock className="w-4 h-4 text-[#25A56A]" />
-                <span>Active Weekly Hours</span>
-              </div>
-              <div className="divide-y divide-[#E9E0D3]/70 text-xs font-mono">
-                <div className="py-2 flex justify-between text-slate-600">
-                  <span>Mon - Thu</span>
-                  <span className="font-bold text-[#24212C]">08:00 AM - 10:00 PM</span>
-                </div>
-                <div className="py-2 flex justify-between text-[#25A56A] font-bold bg-[#E9F8F0] px-2 rounded">
-                  <span>Friday (Today)</span>
-                  <span>08:00 AM - 10:00 PM</span>
-                </div>
-                <div className="py-2 flex justify-between text-slate-600">
-                  <span>Sat - Sun</span>
-                  <span className="font-bold text-[#24212C]">08:30 AM - 10:30 PM</span>
-                </div>
-              </div>
+            <div className="bg-white border border-[#E9E0D3] rounded-[14px] p-6 shadow-xs">
+              <WeeklyScheduleCard
+                title="Active Weekly Hours"
+                subtitle="Auto-synced with IST date"
+                hours={storeOperatingHours}
+                fallbackHours={DEFAULT_STORE_HOURS}
+              />
             </div>
           </div>
         )}

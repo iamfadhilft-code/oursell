@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireStoreSession } from '@/lib/auth/serverSession';
 import { createSupabaseServerClient, getSupabaseServerClient } from '@/lib/supabase/server';
+import { deriveLegacyOpeningHours, normalizeOperatingHours } from '@/lib/schedule';
 
 const DEFAULT_HOURS = {
   monday: { open: '09:00', close: '22:00', closed: false },
@@ -131,8 +132,9 @@ export async function PUT(request: NextRequest) {
   if (body.allowGuestOrders !== undefined) settingsPatch.allow_guest_orders = Boolean(body.allowGuestOrders);
   if (body.paymentMode !== undefined) settingsPatch.payment_mode = String(body.paymentMode);
   if (body.operatingHours !== undefined) {
-    settingsPatch.operating_hours = body.operatingHours;
-    settingsPatch.opening_hours = body.operatingHours;
+    const normalizedHours = normalizeOperatingHours(body.operatingHours);
+    settingsPatch.operating_hours = normalizedHours;
+    settingsPatch.opening_hours = deriveLegacyOpeningHours(normalizedHours);
   }
 
   const { error: setErr } = await supabase
