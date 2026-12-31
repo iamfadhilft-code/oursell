@@ -29,9 +29,29 @@ export function WeeklyScheduleCard({
   const [nowMs, setNowMs] = useState<number | null>(null);
 
   useEffect(() => {
-    setNowMs(Date.now());
-    const timer = setInterval(() => setNowMs(Date.now()), 30_000);
-    return () => clearInterval(timer);
+    let timeoutId: ReturnType<typeof setTimeout> | null = null;
+
+    const scheduleNextTick = () => {
+      const now = Date.now();
+      setNowMs(now);
+      // Align refresh to the next exact minute boundary so midnight rollover (e.g. Thu -> Fri) is immediate
+      const msUntilNextMinute = 60_000 - (now % 60_000) + 50;
+      timeoutId = setTimeout(scheduleNextTick, msUntilNextMinute);
+    };
+
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        if (timeoutId) clearTimeout(timeoutId);
+        scheduleNextTick();
+      }
+    };
+
+    scheduleNextTick();
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      if (timeoutId) clearTimeout(timeoutId);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
   }, []);
 
   const effectiveNow = nowMs ?? Date.parse('2026-12-31T12:00:00+05:30');

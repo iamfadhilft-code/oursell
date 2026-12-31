@@ -14,40 +14,183 @@ export type Database = {
   }
   public: {
     Tables: {
+      barcode_print_batches: {
+        Row: {
+          batch_name: string
+          business_id: string
+          created_at: string
+          estimated_pages: number
+          export_type: string
+          format_type: string
+          generated_by_name: string | null
+          generated_by_staff_id: string | null
+          id: string
+          items_snapshot: Json
+          paper_dimensions: string
+          settings: Json
+          status: string
+          template_id: string | null
+          template_name: string | null
+          total_labels: number
+          total_products: number
+        }
+        Insert: {
+          batch_name: string
+          business_id: string
+          created_at?: string
+          estimated_pages?: number
+          export_type: string
+          format_type: string
+          generated_by_name?: string | null
+          generated_by_staff_id?: string | null
+          id?: string
+          items_snapshot?: Json
+          paper_dimensions: string
+          settings?: Json
+          status?: string
+          template_id?: string | null
+          template_name?: string | null
+          total_labels: number
+          total_products?: number
+        }
+        Update: {
+          batch_name?: string
+          business_id?: string
+          created_at?: string
+          estimated_pages?: number
+          export_type?: string
+          format_type?: string
+          generated_by_name?: string | null
+          generated_by_staff_id?: string | null
+          id?: string
+          items_snapshot?: Json
+          paper_dimensions?: string
+          settings?: Json
+          status?: string
+          template_id?: string | null
+          template_name?: string | null
+          total_labels?: number
+          total_products?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "barcode_print_batches_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "barcode_print_batches_template_id_fkey"
+            columns: ["template_id"]
+            isOneToOne: false
+            referencedRelation: "barcode_templates"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      barcode_templates: {
+        Row: {
+          business_id: string
+          config: Json
+          created_at: string
+          created_by_name: string | null
+          created_by_staff_id: string | null
+          description: string | null
+          format_type: string
+          id: string
+          is_default: boolean
+          is_system: boolean
+          name: string
+          updated_at: string
+        }
+        Insert: {
+          business_id: string
+          config?: Json
+          created_at?: string
+          created_by_name?: string | null
+          created_by_staff_id?: string | null
+          description?: string | null
+          format_type: string
+          id?: string
+          is_default?: boolean
+          is_system?: boolean
+          name: string
+          updated_at?: string
+        }
+        Update: {
+          business_id?: string
+          config?: Json
+          created_at?: string
+          created_by_name?: string | null
+          created_by_staff_id?: string | null
+          description?: string | null
+          format_type?: string
+          id?: string
+          is_default?: boolean
+          is_system?: boolean
+          name?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "barcode_templates_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       barcode_print_logs: {
         Row: {
           barcode_value: string
+          batch_id: string | null
           business_id: string
+          dimensions_label: string | null
+          export_type: string | null
           id: string
           label_count: number
           label_size: string
+          paper_format: string | null
           printed_at: string
           printed_by: string | null
           product_id: string | null
           product_name: string
+          user_name: string | null
         }
         ComputedFields: never
         Insert: {
           barcode_value: string
+          batch_id?: string | null
           business_id: string
+          dimensions_label?: string | null
+          export_type?: string | null
           id?: string
           label_count?: number
           label_size?: string
+          paper_format?: string | null
           printed_at?: string
           printed_by?: string | null
           product_id?: string | null
           product_name: string
+          user_name?: string | null
         }
         Update: {
           barcode_value?: string
+          batch_id?: string | null
           business_id?: string
+          dimensions_label?: string | null
+          export_type?: string | null
           id?: string
           label_count?: number
           label_size?: string
+          paper_format?: string | null
           printed_at?: string
           printed_by?: string | null
           product_id?: string | null
           product_name?: string
+          user_name?: string | null
         }
         Relationships: [
           {

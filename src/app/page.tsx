@@ -1121,7 +1121,7 @@ export default function HomePage() {
 
               <div className="pt-2 flex gap-2">
                 <a
-                  href="https://maps.google.com"
+                  href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent('Main Street, Central Commercial District')}`}
                   target="_blank"
                   rel="noreferrer"
                   className="flex-1 py-2 bg-[#25A56A] hover:bg-[#25A56A]/90 text-white font-bold text-xs rounded-xl text-center transition"
