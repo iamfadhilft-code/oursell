@@ -11,11 +11,25 @@ import {
 import { resolveStoreBusiness, resolveSubscriptionLimits } from '@/lib/supabase/storeResolver';
 import { readStoreSessionFromRequest } from '@/lib/auth/serverSession';
 
+const PLAN_API_CACHE_TTL_MS = 30_000;
+const planApiCache = new Map<string, { ts: number; payload: any }>();
+
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const storeId = searchParams.get('storeId') || searchParams.get('storeSlug') || 'oursell';
     const storeSlugParam = searchParams.get('storeSlug') || undefined;
+    const bypassCache = searchParams.get('refresh') === '1';
+
+    const cacheKey = (storeSlugParam || storeId).trim().toLowerCase();
+    if (!bypassCache) {
+      const cached = planApiCache.get(cacheKey);
+      if (cached && Date.now() - cached.ts < PLAN_API_CACHE_TTL_MS) {
+        return NextResponse.json(cached.payload, {
+          headers: { 'Cache-Control': 'private, max-age=30, stale-while-revalidate=60' },
+        });
+      }
+    }
 
     const supabase = getSupabaseServerClient();
     if (!supabase) {
@@ -54,7 +68,7 @@ export async function GET(request: NextRequest) {
         featuresAccess[k] = hasFeatureAccess(planId, k as FeatureKey, dynamicOverrides);
       });
 
-      return NextResponse.json({
+      const payload = {
         success: true,
         store: {
           id: rpcPlanRes.store.id,
@@ -105,6 +119,13 @@ export async function GET(request: NextRequest) {
           },
         },
         features: featuresAccess,
+      };
+      planApiCache.set(cacheKey, { ts: Date.now(), payload });
+      if (rpcPlanRes.store.slug) {
+        planApiCache.set(String(rpcPlanRes.store.slug).toLowerCase(), { ts: Date.now(), payload });
+      }
+      return NextResponse.json(payload, {
+        headers: { 'Cache-Control': 'private, max-age=30, stale-while-revalidate=60' },
       });
     }
 

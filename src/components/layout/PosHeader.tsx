@@ -6,22 +6,7 @@ import { usePlanAccess } from '@/hooks/usePlanAccess';
 import { translations } from '@/lib/i18n';
 import { PlanGateModal } from '@/components/pricing/PlanGateModal';
 import { NotificationBellPopover } from '@/components/connect/NotificationBellPopover';
-import {
-  Wifi,
-  WifiOff,
-  Bell,
-  User,
-  ShieldCheck,
-  Sparkles,
-  Lock,
-  RefreshCw,
-  Cloud,
-  ChevronDown,
-  AlertCircle,
-  CheckCircle2,
-  X,
-  Menu,
-} from 'lucide-react';
+import { Wifi, WifiOff, Bell, User, ShieldCheck, Zap, Lock, RefreshCw, Cloud, ChevronDown, AlertCircle, CheckCircle2, X, Menu } from 'lucide-react';
 
 export function PosHeader() {
   const {
@@ -120,42 +105,42 @@ export function PosHeader() {
       return 'bg-purple-100 text-purple-800 border-purple-200';
     }
     if (planId === 'professional') {
-      return 'bg-teal-50 text-teal-700 border-teal-200';
+      return 'bg-[#E9F8F0] text-[#25A56A] border-[#25A56A]/25';
     }
-    return 'bg-slate-100 text-slate-700 border-slate-200';
+    return 'bg-[#F5EFE4] text-slate-700 border-[#E9E0D3]';
   };
 
   return (
     <>
-      <header className="no-print h-14 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-3 sm:px-6 flex items-center justify-between gap-2 z-10 shrink-0 min-w-0">
+      <header className="no-print h-14 bg-white/95 backdrop-blur-md border-b border-[#E9E0D3] px-3 sm:px-6 flex items-center justify-between gap-2 z-10 shrink-0 min-w-0">
         {/* Left: Mobile Menu Toggle, Brand, Outlet Info & Active Plan Badge */}
         <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
           <button
             type="button"
             onClick={() => setMobileNavOpen(true)}
             aria-label="Open menu"
-            className="md:hidden min-w-[44px] min-h-[44px] -ms-1 rounded-xl text-slate-600 hover:bg-slate-100 flex items-center justify-center shrink-0"
+            className="md:hidden min-w-[44px] min-h-[44px] -ms-1 rounded-[11px] text-[#5B5550] hover:bg-[#FAF3E6] flex items-center justify-center shrink-0"
           >
             <Menu className="w-5 h-5" />
           </button>
-          <span className="hidden sm:inline font-extrabold text-[#0B1220] tracking-tight text-sm shrink-0">
+          <span className="hidden sm:inline font-extrabold text-[#24212C] tracking-tight text-sm shrink-0">
             OURSELL
           </span>
-          <span className="hidden sm:inline text-slate-300 font-light shrink-0">/</span>
+          <span className="hidden sm:inline text-[#D6CCBD] font-light shrink-0">/</span>
           <div className="flex items-center gap-2 min-w-0">
-            <span className="text-xs font-bold text-[#0B1220] truncate max-w-[130px] sm:max-w-[200px]">
+            <span className="text-xs font-bold text-[#24212C] truncate max-w-[130px] sm:max-w-[200px]">
               {brandName || 'Workspace'}
             </span>
-            <span className="hidden md:inline-block text-[10px] font-mono font-semibold bg-slate-100 text-slate-500 px-2 py-0.5 rounded-md border border-slate-200 shrink-0">
+            <span className="hidden md:inline-block text-[10px] font-mono font-semibold bg-[#FAF3E6] text-[#77716C] px-2 py-0.5 rounded-md border border-[#E9E0D3] shrink-0">
               {activeBrandId}
             </span>
             {/* Active Subscription Plan Badge - Only visible to Store Admin */}
             {isAdmin && (
               <span
-                className="hidden lg:flex text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full border border-[#1769E8]/20 bg-[#EEF5FF] text-[#1769E8] items-center gap-1 shrink-0"
+                className="hidden lg:flex text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full border border-[#25A56A]/20 bg-[#E9F8F0] text-[#25A56A] items-center gap-1 shrink-0"
                 title={`Active Plan: ${planName} (Admin)`}
               >
-                <Sparkles className="w-2.5 h-2.5" />
+                <Zap className="w-2.5 h-2.5" />
                 {planName}
               </span>
             )}
@@ -165,7 +150,7 @@ export function PosHeader() {
         {/* Right: Live Clock, Online Status, Language, Cashier */}
         <div className="flex items-center gap-1.5 sm:gap-3 lg:gap-4 text-xs shrink-0">
           {/* Live Clock */}
-          <span className="hidden lg:inline font-mono text-slate-500 font-medium tracking-wide">
+          <span className="hidden lg:inline font-mono text-[#77716C] font-medium tracking-wide">
             {timeStr}
           </span>
 
@@ -182,7 +167,7 @@ export function PosHeader() {
                 disabled={isSyncing}
                 className={`px-2.5 py-1 rounded-l-full font-bold text-[11px] flex items-center gap-1.5 border transition ${
                   isSyncing
-                    ? 'bg-teal-50 text-teal-700 border-teal-200 hover:bg-teal-100'
+                    ? 'bg-[#E9F8F0] text-[#25A56A] border-[#25A56A]/25 hover:bg-[#D1F2E1]'
                     : isOnline
                     ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
                     : 'bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100'
@@ -190,7 +175,7 @@ export function PosHeader() {
               >
                 {isSyncing ? (
                   <>
-                    <RefreshCw className="w-3 h-3 text-teal-600 animate-spin" />
+                    <RefreshCw className="w-3 h-3 text-[#25A56A] animate-spin" />
                     <span>Syncing{pendingSyncCount > 0 ? ` (${pendingSyncCount})` : '...'}</span>
                   </>
                 ) : isOnline ? (
@@ -234,11 +219,11 @@ export function PosHeader() {
 
             {/* Dropdown Popover */}
             {isSyncMenuOpen && (
-              <div className="absolute right-0 top-full mt-2 w-72 bg-white rounded-2xl shadow-xl border border-slate-200 p-4 z-50 text-slate-800 space-y-3 animate-in fade-in slide-in-from-top-2 duration-150">
-                <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+              <div className="absolute right-0 top-full mt-2 w-72 bg-white rounded-[14px] shadow-xl border border-[#E9E0D3] p-4 z-50 text-slate-800 space-y-3 animate-in fade-in slide-in-from-top-2 duration-150">
+                <div className="flex items-center justify-between pb-2 border-b border-[#E9E0D3]/70">
                   <div className="flex items-center gap-2">
-                    <Cloud className="w-4 h-4 text-teal-600" />
-                    <span className="font-extrabold text-xs text-slate-900">Network & Cloud Sync</span>
+                    <Cloud className="w-4 h-4 text-[#25A56A]" />
+                    <span className="font-extrabold text-xs text-[#24212C]">Network & Cloud Sync</span>
                   </div>
                   <span
                     className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase ${
@@ -252,7 +237,7 @@ export function PosHeader() {
                 {/* Connection Status Items */}
                 <div className="space-y-2 text-[11px]">
                   <div className="flex items-center justify-between">
-                    <span className="text-slate-500">Wi-Fi / Internet:</span>
+                    <span className="text-[#77716C]">Wi-Fi / Internet:</span>
                     <span className="font-semibold flex items-center gap-1">
                       {isNetworkConnected ? (
                         <>
@@ -269,14 +254,14 @@ export function PosHeader() {
                   </div>
 
                   <div className="flex items-center justify-between">
-                    <span className="text-slate-500">Local Queue (IndexedDB):</span>
-                    <span className="font-mono font-bold text-slate-900">
+                    <span className="text-[#77716C]">Local Queue (IndexedDB):</span>
+                    <span className="font-mono font-bold text-[#24212C]">
                       {pendingSyncCount} pending
                     </span>
                   </div>
 
                   <div className="flex items-center justify-between">
-                    <span className="text-slate-500">Last Synced:</span>
+                    <span className="text-[#77716C]">Last Synced:</span>
                     <span className="font-mono text-slate-600">
                       {lastSyncAt ? new Date(lastSyncAt).toLocaleTimeString() : 'Never'}
                     </span>
@@ -291,11 +276,11 @@ export function PosHeader() {
                 </div>
 
                 {/* Action Buttons */}
-                <div className="pt-2 border-t border-slate-100 flex flex-col gap-2">
+                <div className="pt-2 border-t border-[#E9E0D3]/70 flex flex-col gap-2">
                   <button
                     onClick={handleManualSync}
                     disabled={isSyncing || !isNetworkConnected}
-                    className="w-full py-1.5 px-3 bg-teal-600 hover:bg-teal-700 disabled:opacity-50 text-white rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 shadow-xs"
+                    className="w-full py-1.5 px-3 bg-[#25A56A] hover:bg-[#1B8754] disabled:opacity-50 text-white rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 shadow-xs"
                   >
                     <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
                     <span>{isSyncing ? 'Synchronizing...' : 'Sync Pending to Cloud'}</span>
@@ -305,7 +290,7 @@ export function PosHeader() {
                     onClick={handleToggleOnlineOffline}
                     className={`w-full py-1.5 px-3 rounded-xl text-xs font-bold transition border flex items-center justify-center gap-1.5 ${
                       isOnline
-                        ? 'bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200'
+                        ? 'bg-[#F5EFE4] hover:bg-slate-200 text-slate-700 border-[#E9E0D3]'
                         : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border-emerald-200'
                     }`}
                   >
@@ -327,32 +312,32 @@ export function PosHeader() {
           </div>
 
           {/* Language selector chips */}
-          <div className="hidden md:flex bg-slate-100 p-0.5 rounded-lg border border-slate-200 items-center">
+          <div className="hidden md:flex bg-[#FAF3E6] p-0.5 rounded-[10px] border border-[#E9E0D3] items-center">
             <button
               onClick={() => handleSelectLanguage('en')}
-              className={`px-2 py-0.5 rounded-md text-[10px] font-bold transition ${
-                language === 'en' ? 'bg-white text-teal-700 shadow-sm' : 'text-slate-500'
+              className={`px-2 py-0.5 rounded-[7px] text-[10px] font-bold transition ${
+                language === 'en' ? 'bg-white text-[#25A56A] shadow-[0_1px_4px_rgba(20,35,60,0.06)]' : 'text-[#77716C]'
               }`}
             >
               EN
             </button>
             <button
               onClick={() => handleSelectLanguage('ml')}
-              className={`px-2 py-0.5 rounded-md text-[10px] font-bold transition flex items-center gap-1 ${
-                language === 'ml' ? 'bg-white text-teal-700 shadow-sm' : 'text-slate-500'
+              className={`px-2 py-0.5 rounded-[7px] text-[10px] font-bold transition flex items-center gap-1 ${
+                language === 'ml' ? 'bg-white text-[#25A56A] shadow-[0_1px_4px_rgba(20,35,60,0.06)]' : 'text-[#77716C]'
               }`}
             >
               മലയാളം
-              {planId === 'starter' && <Lock className="w-2 h-2 text-slate-400" />}
+              {planId === 'starter' && <Lock className="w-2 h-2 text-[#98A2B3]" />}
             </button>
             <button
               onClick={() => handleSelectLanguage('ar')}
-              className={`px-2 py-0.5 rounded-md text-[10px] font-bold transition flex items-center gap-1 ${
-                language === 'ar' ? 'bg-white text-teal-700 shadow-sm' : 'text-slate-500'
+              className={`px-2 py-0.5 rounded-[7px] text-[10px] font-bold transition flex items-center gap-1 ${
+                language === 'ar' ? 'bg-white text-[#25A56A] shadow-[0_1px_4px_rgba(20,35,60,0.06)]' : 'text-[#77716C]'
               }`}
             >
               العربية
-              {planId === 'starter' && <Lock className="w-2 h-2 text-slate-400" />}
+              {planId === 'starter' && <Lock className="w-2 h-2 text-[#98A2B3]" />}
             </button>
           </div>
 
@@ -365,18 +350,18 @@ export function PosHeader() {
           <div className="flex items-center gap-2">
             <div
               className={`w-7 h-7 sm:w-6 sm:h-6 rounded-full flex items-center justify-center font-bold text-[10px] ${
-                isAdmin ? 'bg-slate-900 text-white' : 'bg-teal-100 text-teal-800'
+                isAdmin ? 'bg-[#24212C] text-white' : 'bg-[#E9F8F0] text-[#25A56A]'
               }`}
             >
-              {isAdmin ? <ShieldCheck className="w-3.5 h-3.5 text-[#C4F12A]" /> : <User className="w-3.5 h-3.5" />}
+              {isAdmin ? <ShieldCheck className="w-3.5 h-3.5 text-[#FFD84D]" /> : <User className="w-3.5 h-3.5" />}
             </div>
             <div className="hidden sm:block">
-              <span className="font-bold text-slate-800 block text-[11px] leading-tight">
+              <span className="font-bold text-[#24212C] block text-[11px] leading-tight">
                 {activeCashier.name}
               </span>
               <span
                 className={`text-[9px] block uppercase font-mono font-bold leading-none mt-0.5 ${
-                  isAdmin ? 'text-slate-900' : 'text-teal-700'
+                  isAdmin ? 'text-[#6941E8]' : 'text-[#25A56A]'
                 }`}
               >
                 {roleBadge}
@@ -389,23 +374,23 @@ export function PosHeader() {
       {/* Connection & Sync Status Toast Notification */}
       {toastMsg && (
         <div
-          className={`fixed top-16 right-6 z-50 px-4 py-2.5 rounded-2xl text-xs font-bold shadow-xl border flex items-center gap-2.5 transition-all animate-in fade-in slide-in-from-top-2 duration-200 ${
+          className={`fixed top-16 end-6 z-50 px-4 py-2.5 rounded-[14px] text-xs font-bold shadow-[0_12px_32px_rgba(20,35,60,0.14)] border flex items-center gap-2.5 transition-all animate-in fade-in slide-in-from-top-2 duration-200 ${
             toastMsg.type === 'success'
-              ? 'bg-slate-900 text-emerald-400 border-emerald-500/30'
+              ? 'bg-white text-[#167A4B] border-[#25A56A]/35'
               : toastMsg.type === 'warn'
-              ? 'bg-slate-900 text-amber-400 border-amber-500/30'
-              : 'bg-slate-900 text-slate-200 border-slate-700'
+              ? 'bg-[#FFF8ED] text-[#8F6800] border-[#FFD84D]'
+              : 'bg-white text-[#24212C] border-[#E9E0D3]'
           }`}
         >
           {toastMsg.type === 'success' ? (
-            <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+            <CheckCircle2 className="w-4 h-4 text-[#25A56A] shrink-0" />
           ) : (
-            <AlertCircle className="w-4 h-4 text-amber-400 shrink-0" />
+            <AlertCircle className="w-4 h-4 text-[#D99B00] shrink-0" />
           )}
           <span>{toastMsg.text}</span>
           <button
             onClick={() => setToastMsg(null)}
-            className="ml-2 text-slate-400 hover:text-white p-0.5 rounded transition"
+            className="ms-2 text-[#77716C] hover:text-[#24212C] p-0.5 rounded transition cursor-pointer"
           >
             <X className="w-3.5 h-3.5" />
           </button>

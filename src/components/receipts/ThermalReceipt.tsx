@@ -33,12 +33,12 @@ export function ThermalReceipt({ order, onClose, currency = '₹' }: ThermalRece
 
   return (
     <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl shadow-2xl max-w-[420px] w-full flex flex-col overflow-hidden max-h-[92vh]">
+      <div className="bg-white rounded-[14px] shadow-2xl max-w-[420px] w-full flex flex-col overflow-hidden max-h-[92vh]">
         {/* Modal Top Actions (Hidden in Print) */}
-        <div className="no-print p-4 bg-slate-100 border-b border-slate-200 flex items-center justify-between">
+        <div className="no-print p-4 bg-[#F5EFE4] border-b border-[#E9E0D3] flex items-center justify-between">
           <div className="flex items-center gap-2">
             <span className="font-bold text-slate-800 text-sm">Receipt Preview</span>
-            <span className="text-[11px] bg-teal-100 text-teal-800 font-semibold px-2 py-0.5 rounded-full">80mm Thermal</span>
+            <span className="text-[11px] bg-[#D1F2E1] text-[#1B8754] font-semibold px-2 py-0.5 rounded-full">80mm Thermal</span>
           </div>
           <div className="flex items-center gap-2">
             <button
@@ -51,14 +51,14 @@ export function ThermalReceipt({ order, onClose, currency = '₹' }: ThermalRece
             </button>
             <button
               onClick={handlePrint}
-              className="px-3 py-1.5 bg-teal-600 hover:bg-teal-700 text-white rounded-lg text-xs font-bold flex items-center gap-1.5 transition shadow"
+              className="px-3 py-1.5 bg-[#25A56A] hover:bg-[#1B8754] text-white rounded-lg text-xs font-bold flex items-center gap-1.5 transition shadow"
             >
               <Printer className="w-3.5 h-3.5" />
               Print
             </button>
             <button
               onClick={onClose}
-              className="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-200"
+              className="p-1.5 text-[#77716C] hover:text-slate-600 rounded-lg hover:bg-slate-200"
             >
               <X className="w-4 h-4" />
             </button>

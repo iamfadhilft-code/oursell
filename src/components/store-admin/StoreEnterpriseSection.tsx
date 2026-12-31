@@ -334,7 +334,7 @@ export function StoreEnterpriseSection({ storeSlug }: StoreEnterpriseSectionProp
   return (
     <div className="space-y-6">
       {notice && (
-        <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs px-5 py-3 rounded-2xl flex items-center gap-2 font-semibold shadow-xs animate-in fade-in">
+        <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs px-5 py-3 rounded-[14px] flex items-center gap-2 font-semibold shadow-xs animate-in fade-in">
           <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
           <span>{notice}</span>
         </div>
@@ -345,14 +345,14 @@ export function StoreEnterpriseSection({ storeSlug }: StoreEnterpriseSectionProp
         <div>
           <div className="flex items-center gap-2">
             <Shield className="w-6 h-6 text-indigo-600" />
-            <h2 className="text-xl font-black text-slate-900 tracking-tight">
+            <h2 className="text-xl font-black text-[#24212C] tracking-tight">
               Enterprise Fleet & Architecture Suite
             </h2>
             <span className="text-[10px] font-mono font-bold bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded uppercase">
               ENTERPRISE TIER
             </span>
           </div>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <p className="text-xs text-[#77716C] mt-0.5">
             Mission-critical operations: Real-time telemetry, franchise network royalties, custom domain SSL, and REST APIs.
           </p>
         </div>
@@ -361,7 +361,7 @@ export function StoreEnterpriseSection({ storeSlug }: StoreEnterpriseSectionProp
           <button
             onClick={handlePingTelemetry}
             disabled={isPingingTelemetry}
-            className="px-3.5 py-2 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold rounded-2xl shadow-xs transition flex items-center gap-1.5 cursor-pointer"
+            className="px-3.5 py-2 bg-white border border-[#E9E0D3] hover:bg-[#FAF3E6]/70 text-slate-700 text-xs font-bold rounded-[14px] shadow-xs transition flex items-center gap-1.5 cursor-pointer"
           >
             <RefreshCw className={`w-3.5 h-3.5 text-indigo-600 ${isPingingTelemetry ? 'animate-spin' : ''}`} />
             <span>{isPingingTelemetry ? 'Pinging...' : 'Ping Telemetry'}</span>
@@ -372,13 +372,13 @@ export function StoreEnterpriseSection({ storeSlug }: StoreEnterpriseSectionProp
       {/* Grid: 4 Enterprise Modules */}
       <div className="grid lg:grid-cols-2 gap-6">
         {/* Module 1: Fleet Telemetry & Sync */}
-        <div className="bg-white border border-slate-200/80 rounded-3xl p-6 shadow-xs space-y-4">
-          <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+        <div className="bg-white border border-[#E9E0D3] rounded-[18px] p-6 shadow-xs space-y-4">
+          <div className="flex items-center justify-between pb-3 border-b border-[#E9E0D3]/70">
             <div className="flex items-center gap-2.5">
               <div className="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-700 flex items-center justify-center">
                 <Radio className="w-4 h-4" />
               </div>
-              <h3 className="font-extrabold text-sm text-slate-900">Centralized Fleet Telemetry</h3>
+              <h3 className="font-extrabold text-sm text-[#24212C]">Centralized Fleet Telemetry</h3>
             </div>
             <span className="text-[10px] font-mono font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full flex items-center gap-1">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse" />
@@ -387,28 +387,28 @@ export function StoreEnterpriseSection({ storeSlug }: StoreEnterpriseSectionProp
           </div>
 
           <div className="space-y-3 text-xs">
-            <div className="p-3 bg-slate-50 border border-slate-100 rounded-2xl flex items-center justify-between">
+            <div className="p-3 bg-[#FAF3E6]/65 border border-[#E9E0D3]/70 rounded-[14px] flex items-center justify-between">
               <div>
                 <span className="font-bold text-slate-800 block">Regional Cluster Latency</span>
-                <span className="text-[11px] text-slate-400">AWS ap-south-1 Multi-AZ cluster</span>
+                <span className="text-[11px] text-[#77716C]">AWS ap-south-1 Multi-AZ cluster</span>
               </div>
               <span className="font-mono font-bold text-emerald-600 text-sm">{clusterLatency} ms</span>
             </div>
 
-            <div className="p-3 bg-slate-50 border border-slate-100 rounded-2xl flex items-center justify-between">
+            <div className="p-3 bg-[#FAF3E6]/65 border border-[#E9E0D3]/70 rounded-[14px] flex items-center justify-between">
               <div>
                 <span className="font-bold text-slate-800 block">Fleet Sync Integrity</span>
-                <span className="text-[11px] text-slate-400">Offline-to-cloud ledger reconciliation</span>
+                <span className="text-[11px] text-[#77716C]">Offline-to-cloud ledger reconciliation</span>
               </div>
               <span className="font-mono font-bold text-indigo-600 text-sm">99.98%</span>
             </div>
 
-            <div className="p-3 bg-slate-50 border border-slate-100 rounded-2xl flex items-center justify-between">
+            <div className="p-3 bg-[#FAF3E6]/65 border border-[#E9E0D3]/70 rounded-[14px] flex items-center justify-between">
               <div>
                 <span className="font-bold text-slate-800 block">Active Outlets Monitored</span>
-                <span className="text-[11px] text-slate-400">Continuous telemetry heartbeat</span>
+                <span className="text-[11px] text-[#77716C]">Continuous telemetry heartbeat</span>
               </div>
-              <span className="font-mono font-bold text-slate-900 text-sm">
+              <span className="font-mono font-bold text-[#24212C] text-sm">
                 All Connected ({outletsCount} {outletsCount === 1 ? 'Outlet' : 'Outlets'}, {terminalsCount} {terminalsCount === 1 ? 'Terminal' : 'Terminals'})
               </span>
             </div>
@@ -416,40 +416,40 @@ export function StoreEnterpriseSection({ storeSlug }: StoreEnterpriseSectionProp
         </div>
 
         {/* Module 2: Dedicated Database Isolation */}
-        <div className="bg-white border border-slate-200/80 rounded-3xl p-6 shadow-xs space-y-4">
-          <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+        <div className="bg-white border border-[#E9E0D3] rounded-[18px] p-6 shadow-xs space-y-4">
+          <div className="flex items-center justify-between pb-3 border-b border-[#E9E0D3]/70">
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center">
+              <div className="w-8 h-8 rounded-xl bg-[#E9F8F0] text-[#25A56A] flex items-center justify-center">
                 <Database className="w-4 h-4" />
               </div>
-              <h3 className="font-extrabold text-sm text-slate-900">Dedicated Database Isolation</h3>
+              <h3 className="font-extrabold text-sm text-[#24212C]">Dedicated Database Isolation</h3>
             </div>
             <div className="flex items-center gap-2">
-              <span className="text-[10px] font-mono font-bold bg-teal-100 text-teal-800 px-2 py-0.5 rounded-full">
+              <span className="text-[10px] font-mono font-bold bg-[#D1F2E1] text-[#1B8754] px-2 py-0.5 rounded-full">
                 TENANT ISOLATED
               </span>
             </div>
           </div>
 
           <div className="space-y-3 text-xs">
-            <div className="p-3 bg-slate-50 border border-slate-100 rounded-2xl flex items-center justify-between font-mono">
-              <span className="text-slate-500 font-sans">Database Schema:</span>
+            <div className="p-3 bg-[#FAF3E6]/65 border border-[#E9E0D3]/70 rounded-[14px] flex items-center justify-between font-mono">
+              <span className="text-[#77716C] font-sans">Database Schema:</span>
               <span className="font-bold text-slate-800">tenant_isolated_{cleanSlug}</span>
             </div>
-            <div className="p-3 bg-slate-50 border border-slate-100 rounded-2xl flex items-center justify-between font-mono">
-              <span className="text-slate-500 font-sans">Encryption Level:</span>
+            <div className="p-3 bg-[#FAF3E6]/65 border border-[#E9E0D3]/70 rounded-[14px] flex items-center justify-between font-mono">
+              <span className="text-[#77716C] font-sans">Encryption Level:</span>
               <span className="font-bold text-emerald-700">AES-256 (At-Rest & In-Flight)</span>
             </div>
-            <div className="p-3 bg-slate-50 border border-slate-100 rounded-2xl flex items-center justify-between font-mono">
-              <span className="text-slate-500 font-sans">Automated Snapshots:</span>
+            <div className="p-3 bg-[#FAF3E6]/65 border border-[#E9E0D3]/70 rounded-[14px] flex items-center justify-between font-mono">
+              <span className="text-[#77716C] font-sans">Automated Snapshots:</span>
               <span className="font-bold text-slate-800">Every 6 Hours (30-day retention)</span>
             </div>
           </div>
 
-          <div className="pt-1 flex items-center justify-between text-xs text-slate-500">
+          <div className="pt-1 flex items-center justify-between text-xs text-[#77716C]">
             <button
               onClick={handleTestDatabase}
-              className="text-[11px] font-bold text-teal-700 hover:text-teal-900 flex items-center gap-1 cursor-pointer"
+              className="text-[11px] font-bold text-[#25A56A] hover:text-[#156E44] flex items-center gap-1 cursor-pointer"
             >
               <RefreshCw className={`w-3 h-3 ${dbStatus === 'TESTING' ? 'animate-spin' : ''}`} />
               <span>Ping Database ({dbLatency} ms)</span>
@@ -457,22 +457,22 @@ export function StoreEnterpriseSection({ storeSlug }: StoreEnterpriseSectionProp
             <button
               onClick={handleExportSnapshot}
               disabled={isExportingDb}
-              className="text-[11px] font-bold text-slate-700 hover:text-slate-900 flex items-center gap-1 cursor-pointer"
+              className="text-[11px] font-bold text-slate-700 hover:text-[#24212C] flex items-center gap-1 cursor-pointer"
             >
-              <Download className="w-3 h-3 text-slate-500" />
+              <Download className="w-3 h-3 text-[#77716C]" />
               <span>{isExportingDb ? 'Exporting...' : 'Export Snapshot JSON'}</span>
             </button>
           </div>
         </div>
 
         {/* Module 3: Custom Domain Mapping */}
-        <div className="bg-white border border-slate-200/80 rounded-3xl p-6 shadow-xs space-y-4">
-          <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+        <div className="bg-white border border-[#E9E0D3] rounded-[18px] p-6 shadow-xs space-y-4">
+          <div className="flex items-center justify-between pb-3 border-b border-[#E9E0D3]/70">
             <div className="flex items-center gap-2.5">
               <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center">
                 <Globe className="w-4 h-4" />
               </div>
-              <h3 className="font-extrabold text-sm text-slate-900">Custom Domain & SSL Mapping</h3>
+              <h3 className="font-extrabold text-sm text-[#24212C]">Custom Domain & SSL Mapping</h3>
             </div>
             <span
               className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-full ${
@@ -492,7 +492,7 @@ export function StoreEnterpriseSection({ storeSlug }: StoreEnterpriseSectionProp
                   value={customDomain}
                   onChange={(e) => setCustomDomain(e.target.value)}
                   placeholder={`pos.${cleanSlug}.com`}
-                  className="flex-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-mono font-bold text-slate-900 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                  className="flex-1 px-3 py-2 bg-[#FAF3E6]/65 border border-[#E9E0D3] rounded-xl font-mono font-bold text-[#24212C] focus:outline-none focus:ring-1 focus:ring-blue-500"
                 />
                 <button
                   onClick={handleVerifyDns}
@@ -505,7 +505,7 @@ export function StoreEnterpriseSection({ storeSlug }: StoreEnterpriseSectionProp
               </div>
             </div>
 
-            <div className="p-3 bg-slate-50 border border-slate-100 rounded-2xl text-[11px] font-mono text-slate-600 space-y-1.5">
+            <div className="p-3 bg-[#FAF3E6]/65 border border-[#E9E0D3]/70 rounded-[14px] text-[11px] font-mono text-slate-600 space-y-1.5">
               <div className="flex items-center justify-between">
                 <span>CNAME Host: <strong>{customDomain}</strong></span>
               </div>
@@ -525,13 +525,13 @@ export function StoreEnterpriseSection({ storeSlug }: StoreEnterpriseSectionProp
         </div>
 
         {/* Module 4: Enterprise REST APIs & Integrations */}
-        <div className="bg-white border border-slate-200/80 rounded-3xl p-6 shadow-xs space-y-4">
-          <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+        <div className="bg-white border border-[#E9E0D3] rounded-[18px] p-6 shadow-xs space-y-4">
+          <div className="flex items-center justify-between pb-3 border-b border-[#E9E0D3]/70">
             <div className="flex items-center gap-2.5">
               <div className="w-8 h-8 rounded-xl bg-purple-50 text-purple-700 flex items-center justify-center">
                 <Key className="w-4 h-4" />
               </div>
-              <h3 className="font-extrabold text-sm text-slate-900">Enterprise REST API Keys</h3>
+              <h3 className="font-extrabold text-sm text-[#24212C]">Enterprise REST API Keys</h3>
             </div>
             <span className="text-[10px] font-mono font-bold bg-purple-100 text-purple-800 px-2 py-0.5 rounded-full">
               UNLIMITED QUOTA
@@ -545,7 +545,7 @@ export function StoreEnterpriseSection({ storeSlug }: StoreEnterpriseSectionProp
                 <button
                   type="button"
                   onClick={() => setShowApiKey(!showApiKey)}
-                  className="text-[11px] font-bold text-slate-500 hover:text-slate-800 flex items-center gap-1 cursor-pointer"
+                  className="text-[11px] font-bold text-[#77716C] hover:text-slate-800 flex items-center gap-1 cursor-pointer"
                 >
                   {showApiKey ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                   <span>{showApiKey ? 'Hide' : 'Reveal'}</span>
@@ -556,12 +556,12 @@ export function StoreEnterpriseSection({ storeSlug }: StoreEnterpriseSectionProp
                   type={showApiKey ? 'text' : 'password'}
                   readOnly
                   value={apiKey}
-                  className="flex-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-mono text-slate-900 select-all"
+                  className="flex-1 px-3 py-2 bg-[#FAF3E6]/65 border border-[#E9E0D3] rounded-xl font-mono text-[#24212C] select-all"
                 />
                 <button
                   onClick={handleCopyKey}
                   title="Copy API Key"
-                  className="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl flex items-center gap-1 transition cursor-pointer"
+                  className="px-3 py-2 bg-[#F5EFE4] hover:bg-slate-200 text-slate-700 font-bold rounded-xl flex items-center gap-1 transition cursor-pointer"
                 >
                   {isCopied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
                   <span>{isCopied ? 'Copied' : 'Copy'}</span>
@@ -576,13 +576,13 @@ export function StoreEnterpriseSection({ storeSlug }: StoreEnterpriseSectionProp
               </div>
             </div>
 
-            <div className="p-3 bg-slate-50 border border-slate-100 rounded-2xl text-[11px] text-slate-600 flex items-center justify-between flex-wrap gap-2">
+            <div className="p-3 bg-[#FAF3E6]/65 border border-[#E9E0D3]/70 rounded-[14px] text-[11px] text-slate-600 flex items-center justify-between flex-wrap gap-2">
               <div>
                 <span className="font-bold text-slate-800 block">Endpoints Available</span>
                 <span>/api/v1/orders, /api/v1/catalog, /api/v1/inventory</span>
               </div>
               <div className="flex items-center gap-2">
-                <span className="text-teal-700 font-bold">250 req/sec SLA</span>
+                <span className="text-[#25A56A] font-bold">250 req/sec SLA</span>
                 <button
                   onClick={() => handleRunApiTest('/api/v1/catalog')}
                   disabled={isTestingApi}
@@ -598,15 +598,15 @@ export function StoreEnterpriseSection({ storeSlug }: StoreEnterpriseSectionProp
       </div>
 
       {/* Module 5: Franchise Network & Royalty Automation */}
-      <div className="bg-white border border-slate-200/80 rounded-3xl p-6 shadow-xs space-y-4">
-        <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+      <div className="bg-white border border-[#E9E0D3] rounded-[18px] p-6 shadow-xs space-y-4">
+        <div className="flex items-center justify-between pb-3 border-b border-[#E9E0D3]/70">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center">
               <Sliders className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="font-extrabold text-sm text-slate-900">Franchise Network & Royalty Tracking</h3>
-              <p className="text-[11px] text-slate-400">Automated gross revenue distribution, franchisee agreements, and ledger split.</p>
+              <h3 className="font-extrabold text-sm text-[#24212C]">Franchise Network & Royalty Tracking</h3>
+              <p className="text-[11px] text-[#77716C]">Automated gross revenue distribution, franchisee agreements, and ledger split.</p>
             </div>
           </div>
           <span className="text-[10px] font-mono font-bold bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full">
@@ -615,7 +615,7 @@ export function StoreEnterpriseSection({ storeSlug }: StoreEnterpriseSectionProp
         </div>
 
         <div className="grid md:grid-cols-3 gap-4 text-xs">
-          <div className="p-4 bg-slate-50 border border-slate-100 rounded-2xl space-y-2">
+          <div className="p-4 bg-[#FAF3E6]/65 border border-[#E9E0D3]/70 rounded-[14px] space-y-2">
             <label className="font-bold text-slate-800 block">Franchise Royalty Rate (%)</label>
             <div className="flex items-center gap-2">
               <div className="relative flex-1">
@@ -626,9 +626,9 @@ export function StoreEnterpriseSection({ storeSlug }: StoreEnterpriseSectionProp
                   max="50"
                   value={royaltyRate}
                   onChange={(e) => setRoyaltyRate(parseFloat(e.target.value) || 0)}
-                  className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl font-mono font-bold text-slate-900 pr-7"
+                  className="w-full px-3 py-2 bg-white border border-[#E9E0D3] rounded-xl font-mono font-bold text-[#24212C] pr-7"
                 />
-                <Percent className="w-3.5 h-3.5 text-slate-400 absolute right-2.5 top-3 pointer-events-none" />
+                <Percent className="w-3.5 h-3.5 text-[#77716C] absolute right-2.5 top-3 pointer-events-none" />
               </div>
               <button
                 onClick={handleSaveRoyalty}
@@ -638,19 +638,19 @@ export function StoreEnterpriseSection({ storeSlug }: StoreEnterpriseSectionProp
                 {isSavingRoyalty ? 'Saving...' : 'Save'}
               </button>
             </div>
-            <span className="text-[10px] text-slate-400 block">Standard royalty deducted at POS close</span>
+            <span className="text-[10px] text-[#77716C] block">Standard royalty deducted at POS close</span>
           </div>
 
-          <div className="p-4 bg-slate-50 border border-slate-100 rounded-2xl space-y-1">
+          <div className="p-4 bg-[#FAF3E6]/65 border border-[#E9E0D3]/70 rounded-[14px] space-y-1">
             <span className="font-bold text-slate-800 block">Settlement Period</span>
-            <span className="font-mono text-sm font-bold text-slate-900 block pt-1">Monthly Billing Cycle</span>
-            <span className="text-[10px] text-slate-400 block">Reconciled on 1st of every calendar month</span>
+            <span className="font-mono text-sm font-bold text-[#24212C] block pt-1">Monthly Billing Cycle</span>
+            <span className="text-[10px] text-[#77716C] block">Reconciled on 1st of every calendar month</span>
           </div>
 
-          <div className="p-4 bg-slate-50 border border-slate-100 rounded-2xl space-y-1">
+          <div className="p-4 bg-[#FAF3E6]/65 border border-[#E9E0D3]/70 rounded-[14px] space-y-1">
             <span className="font-bold text-slate-800 block">Multi-Chain Ledger Split</span>
             <span className="font-mono text-sm font-bold text-emerald-700 block pt-1">Automated Multi-Tenant Sync</span>
-            <span className="text-[10px] text-slate-400 block">Franchise fee credited to central headquarters</span>
+            <span className="text-[10px] text-[#77716C] block">Franchise fee credited to central headquarters</span>
           </div>
         </div>
       </div>
@@ -658,21 +658,21 @@ export function StoreEnterpriseSection({ storeSlug }: StoreEnterpriseSectionProp
       {/* Live API Tester Modal */}
       {isApiTestOpen && apiTestResult && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in">
-          <div className="bg-white rounded-3xl shadow-2xl max-w-xl w-full p-6 space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+          <div className="bg-white rounded-[18px] shadow-2xl max-w-xl w-full p-6 space-y-4">
+            <div className="flex items-center justify-between border-b border-[#E9E0D3]/70 pb-3">
               <div className="flex items-center gap-2">
                 <Terminal className="w-5 h-5 text-purple-600" />
-                <h3 className="font-extrabold text-base text-slate-900">Enterprise REST API Response</h3>
+                <h3 className="font-extrabold text-base text-[#24212C]">Enterprise REST API Response</h3>
               </div>
               <button
                 onClick={() => setIsApiTestOpen(false)}
-                className="p-1.5 text-slate-400 hover:text-slate-600 rounded-xl"
+                className="p-1.5 text-[#77716C] hover:text-slate-600 rounded-xl"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <div className="flex items-center justify-between text-xs bg-slate-50 p-3 rounded-2xl border border-slate-100">
+            <div className="flex items-center justify-between text-xs bg-[#FAF3E6]/65 p-3 rounded-[14px] border border-[#E9E0D3]/70">
               <div className="flex items-center gap-2 font-mono">
                 <span className="px-2 py-0.5 rounded font-bold bg-purple-100 text-purple-800">GET</span>
                 <span className="text-slate-700 font-bold">{apiTestResult.endpoint}</span>
@@ -681,7 +681,7 @@ export function StoreEnterpriseSection({ storeSlug }: StoreEnterpriseSectionProp
                 <span className={`px-2 py-0.5 rounded font-bold ${apiTestResult.status === 200 ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}`}>
                   {apiTestResult.status} {apiTestResult.statusText}
                 </span>
-                <span className="text-slate-500">{apiTestResult.latencyMs} ms</span>
+                <span className="text-[#77716C]">{apiTestResult.latencyMs} ms</span>
               </div>
             </div>
 
@@ -702,7 +702,7 @@ export function StoreEnterpriseSection({ storeSlug }: StoreEnterpriseSectionProp
                 </button>
               </div>
 
-              <pre className="p-3.5 bg-slate-900 text-emerald-400 text-[11px] font-mono rounded-2xl overflow-x-auto max-h-60 leading-relaxed">
+              <pre className="p-3.5 bg-slate-900 text-emerald-400 text-[11px] font-mono rounded-[14px] overflow-x-auto max-h-60 leading-relaxed">
                 {JSON.stringify(apiTestResult.data, null, 2)}
               </pre>
             </div>
@@ -710,13 +710,13 @@ export function StoreEnterpriseSection({ storeSlug }: StoreEnterpriseSectionProp
             <div className="pt-2 flex justify-end gap-2">
               <button
                 onClick={() => handleRunApiTest('/api/v1/orders')}
-                className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl cursor-pointer"
+                className="px-3 py-1.5 bg-[#F5EFE4] hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl cursor-pointer"
               >
                 Test /orders
               </button>
               <button
                 onClick={() => handleRunApiTest('/api/v1/inventory')}
-                className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl cursor-pointer"
+                className="px-3 py-1.5 bg-[#F5EFE4] hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl cursor-pointer"
               >
                 Test /inventory
               </button>

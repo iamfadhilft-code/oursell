@@ -44,16 +44,28 @@ export function AppInitializer({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (isReady) {
+    if (!isReady) return;
+    const path = typeof window !== 'undefined' ? window.location.pathname : '';
+    const isPublicRoute =
+      path === '/' ||
+      path === '/stores' ||
+      path === '/downloads' ||
+      path.startsWith('/store/') ||
+      path.startsWith('/login') ||
+      path === '/register-brand';
+
+    // Avoid unnecessary unauthenticated Supabase session roundtrips (and 401 noise) on public pages
+    const hasLocalAuth = useBrandAuthStore.getState().isAuthenticated;
+    if (!isPublicRoute || hasLocalAuth) {
       checkSession();
-      // Initialize pending sync count and auto-sync if connected
-      const posState = usePosStore.getState();
-      posState.refreshPendingSyncCount().then((count) => {
-        if (count > 0 && posState.isOnline && typeof navigator !== 'undefined' && navigator.onLine) {
-          posState.syncNow().catch((e) => console.warn('Initial sync deferred:', e));
-        }
-      });
     }
+
+    const posState = usePosStore.getState();
+    posState.refreshPendingSyncCount().then((count) => {
+      if (count > 0 && posState.isOnline && typeof navigator !== 'undefined' && navigator.onLine) {
+        posState.syncNow().catch((e) => console.warn('Initial sync deferred:', e));
+      }
+    });
   }, [isReady, checkSession]);
 
   // Refresh session & staff permissions on window focus/visibility without requiring logout
@@ -82,14 +94,14 @@ export function AppInitializer({ children }: { children: React.ReactNode }) {
 
   if (!isReady) {
     return (
-      <div className="min-h-screen bg-[#080B12] text-white flex flex-col items-center justify-center p-4">
+      <div className="min-h-screen bg-[#FAF3E6] text-[#24212C] flex flex-col items-center justify-center p-4">
         <img
           src="/logo.png"
           alt="OURSELL"
           className="w-12 h-12 rounded-full object-cover shadow-xl animate-pulse mb-4"
         />
-        <h2 className="text-base font-bold text-slate-200">Initializing OURSELL POS...</h2>
-        <p className="text-xs text-slate-500 mt-1">Starting offline database & tenant runtime</p>
+        <h2 className="text-base font-bold text-[#24212C]">Initializing OURSELL POS...</h2>
+        <p className="text-xs text-[#77716C] mt-1">Starting offline database & tenant runtime</p>
       </div>
     );
   }

@@ -1,21 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import {
-  Monitor,
-  Plus,
-  Building,
-  Key,
-  CheckCircle2,
-  AlertTriangle,
-  Lock,
-  Sparkles,
-  RefreshCw,
-  X,
-  Shield,
-  Wifi,
-  WifiOff,
-} from 'lucide-react';
+import { Monitor, Plus, Building, Key, CheckCircle2, AlertTriangle, Lock, Zap, RefreshCw, X, Shield, Wifi, WifiOff } from 'lucide-react';
 import { usePlanAccess } from '@/hooks/usePlanAccess';
 import { PlanGateModal } from '@/components/pricing/PlanGateModal';
 
@@ -159,7 +145,7 @@ export function StoreTerminalsSection({ storeSlug }: StoreTerminalsSectionProps)
     <div className="space-y-6">
       {/* Messages */}
       {successMessage && (
-        <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs px-5 py-3 rounded-2xl flex items-center gap-2 font-semibold">
+        <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs px-5 py-3 rounded-[14px] flex items-center gap-2 font-semibold">
           <CheckCircle2 className="w-4 h-4 text-emerald-600" />
           <span>{successMessage}</span>
         </div>
@@ -170,14 +156,14 @@ export function StoreTerminalsSection({ storeSlug }: StoreTerminalsSectionProps)
         <div>
           <div className="flex items-center gap-2">
             <Monitor className="w-6 h-6 text-purple-600" />
-            <h2 className="text-xl font-black text-slate-900 tracking-tight">
+            <h2 className="text-xl font-black text-[#24212C] tracking-tight">
               POS Billing Terminals & Hardware Registers
             </h2>
             <span className="text-[10px] font-mono font-bold bg-purple-100 text-purple-800 px-2 py-0.5 rounded uppercase">
               {planName}
             </span>
           </div>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <p className="text-xs text-[#77716C] mt-0.5">
             Register hardware billing counters, thermal printer stations, and device security fingerprints.
           </p>
         </div>
@@ -187,7 +173,7 @@ export function StoreTerminalsSection({ storeSlug }: StoreTerminalsSectionProps)
             onClick={handleOpenAdd}
             className={`px-4 py-2 font-bold text-xs rounded-xl flex items-center gap-1.5 transition shadow-xs cursor-pointer ${
               isLimitReached
-                ? 'bg-slate-200 text-slate-500 hover:bg-slate-300'
+                ? 'bg-slate-200 text-[#77716C] hover:bg-slate-300'
                 : 'bg-purple-700 hover:bg-purple-800 text-white'
             }`}
           >
@@ -198,7 +184,7 @@ export function StoreTerminalsSection({ storeSlug }: StoreTerminalsSectionProps)
       </div>
 
       {/* Terminal Capacity Bar */}
-      <div className="bg-white border border-slate-200/80 rounded-3xl p-5 shadow-xs space-y-3">
+      <div className="bg-white border border-[#E9E0D3] rounded-[18px] p-5 shadow-xs space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
             <div
@@ -210,17 +196,17 @@ export function StoreTerminalsSection({ storeSlug }: StoreTerminalsSectionProps)
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-xs font-bold text-slate-900">
+                <span className="text-xs font-bold text-[#24212C]">
                   Terminal Usage:{' '}
                   <strong className={isLimitReached ? 'text-rose-600' : 'text-purple-700'}>
                     {activeCount}/{isUnlimited ? 'Unlimited' : effectiveLimit} Terminals Registered
                   </strong>
                 </span>
-                <span className="text-[11px] font-mono text-slate-500">
+                <span className="text-[11px] font-mono text-[#77716C]">
                   ({planName} Plan Limit)
                 </span>
               </div>
-              <span className="text-[11px] text-slate-500">
+              <span className="text-[11px] text-[#77716C]">
                 {isUnlimited
                   ? 'Unlimited POS terminals supported across all outlets on Enterprise.'
                   : isLimitReached
@@ -235,14 +221,14 @@ export function StoreTerminalsSection({ storeSlug }: StoreTerminalsSectionProps)
               onClick={() => setIsGateModalOpen(true)}
               className="px-3.5 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-xs cursor-pointer self-start sm:self-auto"
             >
-              <Sparkles className="w-3.5 h-3.5" />
+              <Zap className="w-3.5 h-3.5" />
               <span>Upgrade Plan to Add Terminals</span>
             </button>
           )}
         </div>
 
         {/* Progress bar */}
-        <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+        <div className="w-full bg-[#F5EFE4] rounded-full h-2 overflow-hidden">
           <div
             className={`h-2 rounded-full transition-all duration-500 ${
               isUnlimited ? 'bg-purple-600' : isLimitReached ? 'bg-rose-500' : usagePct >= 80 ? 'bg-amber-500' : 'bg-purple-600'
@@ -254,12 +240,12 @@ export function StoreTerminalsSection({ storeSlug }: StoreTerminalsSectionProps)
 
       {/* Terminals Table / Grid */}
       {isLoading ? (
-        <div className="p-12 text-center text-xs text-slate-400">Loading POS billing terminals...</div>
+        <div className="p-12 text-center text-xs text-[#77716C]">Loading POS billing terminals...</div>
       ) : terminals.length === 0 ? (
-        <div className="bg-white border border-slate-200/80 rounded-3xl p-8 text-center text-xs text-slate-500 space-y-3">
+        <div className="bg-white border border-[#E9E0D3] rounded-[18px] p-8 text-center text-xs text-[#77716C] space-y-3">
           <Monitor className="w-10 h-10 text-slate-300 mx-auto" />
           <h4 className="font-bold text-sm text-slate-800">No POS Terminals Registered</h4>
-          <p className="max-w-md mx-auto text-slate-500">
+          <p className="max-w-md mx-auto text-[#77716C]">
             Register your cashier checkout counters and barcode scan stations to begin high-speed billing.
           </p>
           <button
@@ -274,16 +260,16 @@ export function StoreTerminalsSection({ storeSlug }: StoreTerminalsSectionProps)
           {terminals.map((term) => (
             <div
               key={term.id}
-              className="bg-white border border-slate-200/80 rounded-3xl p-5 shadow-xs space-y-4 hover:border-slate-300 transition"
+              className="bg-white border border-[#E9E0D3] rounded-[18px] p-5 shadow-xs space-y-4 hover:border-slate-300 transition"
             >
               <div className="flex items-start justify-between">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-2xl bg-purple-50 text-purple-700 flex items-center justify-center font-black text-sm">
+                  <div className="w-10 h-10 rounded-[14px] bg-purple-50 text-purple-700 flex items-center justify-center font-black text-sm">
                     {term.code.slice(0, 3)}
                   </div>
                   <div>
-                    <h3 className="font-extrabold text-sm text-slate-900">{term.name}</h3>
-                    <span className="text-[10px] font-mono font-bold bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded uppercase mt-0.5 inline-block">
+                    <h3 className="font-extrabold text-sm text-[#24212C]">{term.name}</h3>
+                    <span className="text-[10px] font-mono font-bold bg-[#F5EFE4] text-slate-700 px-1.5 py-0.5 rounded uppercase mt-0.5 inline-block">
                       {term.code}
                     </span>
                   </div>
@@ -294,30 +280,30 @@ export function StoreTerminalsSection({ storeSlug }: StoreTerminalsSectionProps)
                     className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase flex items-center gap-1 ${
                       term.status === 'ONLINE'
                         ? 'bg-emerald-50 text-emerald-700'
-                        : 'bg-slate-100 text-slate-600'
+                        : 'bg-[#F5EFE4] text-slate-600'
                     }`}
                   >
                     {term.status === 'ONLINE' ? (
                       <Wifi className="w-3 h-3 text-emerald-600" />
                     ) : (
-                      <WifiOff className="w-3 h-3 text-slate-400" />
+                      <WifiOff className="w-3 h-3 text-[#77716C]" />
                     )}
                     <span>{term.status}</span>
                   </span>
                 </div>
               </div>
 
-              <div className="bg-slate-50 p-3 rounded-2xl space-y-2 text-xs border border-slate-100 text-slate-600 font-mono">
+              <div className="bg-[#FAF3E6]/65 p-3 rounded-[14px] space-y-2 text-xs border border-[#E9E0D3]/70 text-slate-600 font-mono">
                 <div className="flex items-center justify-between">
-                  <span className="text-slate-400">Assigned Branch:</span>
+                  <span className="text-[#77716C]">Assigned Branch:</span>
                   <span className="font-bold text-slate-800">{term.outlets?.name || 'Main Branch'}</span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-slate-400">Device Fingerprint:</span>
+                  <span className="text-[#77716C]">Device Fingerprint:</span>
                   <span className="text-[11px] text-slate-700">{term.device_fingerprint || 'DEV-NATIVE'}</span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-slate-400">Active Operator:</span>
+                  <span className="text-[#77716C]">Active Operator:</span>
                   <span className="text-slate-800 font-sans">{term.cashier_assigned || 'Default Cashier'}</span>
                 </div>
               </div>
@@ -329,15 +315,15 @@ export function StoreTerminalsSection({ storeSlug }: StoreTerminalsSectionProps)
       {/* Register Terminal Modal */}
       {isAddModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl shadow-2xl max-w-md w-full p-6 space-y-4">
-            <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+          <div className="bg-white rounded-[18px] shadow-2xl max-w-md w-full p-6 space-y-4">
+            <div className="flex items-center justify-between pb-2 border-b border-[#E9E0D3]/70">
               <div className="flex items-center gap-2">
                 <Monitor className="w-5 h-5 text-purple-600" />
-                <h3 className="font-bold text-sm text-slate-900">Register POS Terminal</h3>
+                <h3 className="font-bold text-sm text-[#24212C]">Register POS Terminal</h3>
               </div>
               <button
                 onClick={() => setIsAddModalOpen(false)}
-                className="p-1 text-slate-400 hover:text-slate-600"
+                className="p-1 text-[#77716C] hover:text-slate-600"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -358,7 +344,7 @@ export function StoreTerminalsSection({ storeSlug }: StoreTerminalsSectionProps)
                   placeholder="e.g. Counter Register 1 - Front Lane"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-semibold"
+                  className="w-full px-3 py-2 bg-[#FAF3E6]/65 border border-[#E9E0D3] rounded-xl font-semibold"
                 />
               </div>
 
@@ -371,7 +357,7 @@ export function StoreTerminalsSection({ storeSlug }: StoreTerminalsSectionProps)
                     placeholder="e.g. POS-01"
                     value={code}
                     onChange={(e) => setCode(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-mono uppercase font-bold"
+                    className="w-full px-3 py-2 bg-[#FAF3E6]/65 border border-[#E9E0D3] rounded-xl font-mono uppercase font-bold"
                   />
                 </div>
                 <div>
@@ -379,7 +365,7 @@ export function StoreTerminalsSection({ storeSlug }: StoreTerminalsSectionProps)
                   <select
                     value={outletId}
                     onChange={(e) => setOutletId(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-bold"
+                    className="w-full px-3 py-2 bg-[#FAF3E6]/65 border border-[#E9E0D3] rounded-xl font-bold"
                   >
                     {outlets.map((o) => (
                       <option key={o.id} value={o.id}>
@@ -398,7 +384,7 @@ export function StoreTerminalsSection({ storeSlug }: StoreTerminalsSectionProps)
                   placeholder="e.g. DEV-HW-9A4F"
                   value={deviceFingerprint}
                   onChange={(e) => setDeviceFingerprint(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-mono"
+                  className="w-full px-3 py-2 bg-[#FAF3E6]/65 border border-[#E9E0D3] rounded-xl font-mono"
                 />
               </div>
 
@@ -409,7 +395,7 @@ export function StoreTerminalsSection({ storeSlug }: StoreTerminalsSectionProps)
                   placeholder="e.g. Lead Cashier"
                   value={cashierAssigned}
                   onChange={(e) => setCashierAssigned(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl"
+                  className="w-full px-3 py-2 bg-[#FAF3E6]/65 border border-[#E9E0D3] rounded-xl"
                 />
               </div>
 
@@ -417,7 +403,7 @@ export function StoreTerminalsSection({ storeSlug }: StoreTerminalsSectionProps)
                 <button
                   type="button"
                   onClick={() => setIsAddModalOpen(false)}
-                  className="flex-1 py-2 font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition"
+                  className="flex-1 py-2 font-bold text-slate-600 bg-[#F5EFE4] hover:bg-slate-200 rounded-xl transition"
                 >
                   Cancel
                 </button>

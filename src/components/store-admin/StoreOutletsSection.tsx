@@ -1,21 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import {
-  Building,
-  Plus,
-  MapPin,
-  Phone,
-  User,
-  CheckCircle2,
-  AlertTriangle,
-  Lock,
-  Sparkles,
-  RefreshCw,
-  X,
-  Shield,
-  Layers,
-} from 'lucide-react';
+import { Building, Plus, MapPin, Phone, User, CheckCircle2, AlertTriangle, Lock, Zap, RefreshCw, X, Shield, Layers } from 'lucide-react';
 import { usePlanAccess } from '@/hooks/usePlanAccess';
 import { PlanGateModal } from '@/components/pricing/PlanGateModal';
 
@@ -148,7 +134,7 @@ export function StoreOutletsSection({ storeSlug }: StoreOutletsSectionProps) {
     <div className="space-y-6">
       {/* Messages */}
       {successMessage && (
-        <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs px-5 py-3 rounded-2xl flex items-center gap-2 font-semibold">
+        <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs px-5 py-3 rounded-[14px] flex items-center gap-2 font-semibold">
           <CheckCircle2 className="w-4 h-4 text-emerald-600" />
           <span>{successMessage}</span>
         </div>
@@ -158,15 +144,15 @@ export function StoreOutletsSection({ storeSlug }: StoreOutletsSectionProps) {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <Building className="w-6 h-6 text-teal-600" />
-            <h2 className="text-xl font-black text-slate-900 tracking-tight">
+            <Building className="w-6 h-6 text-[#25A56A]" />
+            <h2 className="text-xl font-black text-[#24212C] tracking-tight">
               Physical Store Outlets & Branches
             </h2>
-            <span className="text-[10px] font-mono font-bold bg-teal-100 text-teal-800 px-2 py-0.5 rounded uppercase">
+            <span className="text-[10px] font-mono font-bold bg-[#D1F2E1] text-[#1B8754] px-2 py-0.5 rounded uppercase">
               {planName}
             </span>
           </div>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <p className="text-xs text-[#77716C] mt-0.5">
             Administer brick-and-mortar branch locations, branch managers, and terminal allocations.
           </p>
         </div>
@@ -176,8 +162,8 @@ export function StoreOutletsSection({ storeSlug }: StoreOutletsSectionProps) {
             onClick={handleOpenAdd}
             className={`px-4 py-2 font-bold text-xs rounded-xl flex items-center gap-1.5 transition shadow-xs cursor-pointer ${
               isLimitReached
-                ? 'bg-slate-200 text-slate-500 hover:bg-slate-300'
-                : 'bg-teal-700 hover:bg-teal-800 text-white'
+                ? 'bg-slate-200 text-[#77716C] hover:bg-slate-300'
+                : 'bg-[#25A56A] hover:bg-[#1B8754] text-white'
             }`}
           >
             {isLimitReached ? <Lock className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
@@ -187,29 +173,29 @@ export function StoreOutletsSection({ storeSlug }: StoreOutletsSectionProps) {
       </div>
 
       {/* Outlet Capacity Bar */}
-      <div className="bg-white border border-slate-200/80 rounded-3xl p-5 shadow-xs space-y-3">
+      <div className="bg-white border border-[#E9E0D3] rounded-[18px] p-5 shadow-xs space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
             <div
               className={`w-8 h-8 rounded-xl flex items-center justify-center ${
-                isLimitReached ? 'bg-rose-50 text-rose-600' : 'bg-teal-50 text-teal-600'
+                isLimitReached ? 'bg-rose-50 text-rose-600' : 'bg-[#E9F8F0] text-[#25A56A]'
               }`}
             >
               <Building className="w-4 h-4" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-xs font-bold text-slate-900">
+                <span className="text-xs font-bold text-[#24212C]">
                   Outlet Usage:{' '}
-                  <strong className={isLimitReached ? 'text-rose-600' : 'text-teal-700'}>
+                  <strong className={isLimitReached ? 'text-rose-600' : 'text-[#25A56A]'}>
                     {activeCount}/{isUnlimited ? 'Unlimited' : effectiveLimit} Outlets Used
                   </strong>
                 </span>
-                <span className="text-[11px] font-mono text-slate-500">
+                <span className="text-[11px] font-mono text-[#77716C]">
                   ({planName} Plan Limit)
                 </span>
               </div>
-              <span className="text-[11px] text-slate-500">
+              <span className="text-[11px] text-[#77716C]">
                 {isUnlimited
                   ? 'Unlimited physical outlet branch locations supported on Enterprise.'
                   : isLimitReached
@@ -222,19 +208,19 @@ export function StoreOutletsSection({ storeSlug }: StoreOutletsSectionProps) {
           {isLimitReached && (
             <button
               onClick={() => setIsGateModalOpen(true)}
-              className="px-3.5 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-xs cursor-pointer self-start sm:self-auto"
+              className="px-3.5 py-1.5 rounded-xl bg-[#25A56A] hover:bg-[#1B8754] text-white text-xs font-bold transition flex items-center gap-1.5 shadow-xs cursor-pointer self-start sm:self-auto"
             >
-              <Sparkles className="w-3.5 h-3.5" />
+              <Zap className="w-3.5 h-3.5" />
               <span>Upgrade Plan to Add Branches</span>
             </button>
           )}
         </div>
 
         {/* Progress bar */}
-        <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+        <div className="w-full bg-[#F5EFE4] rounded-full h-2 overflow-hidden">
           <div
             className={`h-2 rounded-full transition-all duration-500 ${
-              isUnlimited ? 'bg-blue-600' : isLimitReached ? 'bg-rose-500' : usagePct >= 80 ? 'bg-amber-500' : 'bg-teal-600'
+              isUnlimited ? 'bg-blue-600' : isLimitReached ? 'bg-rose-500' : usagePct >= 80 ? 'bg-amber-500' : 'bg-[#25A56A]'
             }`}
             style={{ width: `${usagePct}%` }}
           />
@@ -243,17 +229,17 @@ export function StoreOutletsSection({ storeSlug }: StoreOutletsSectionProps) {
 
       {/* Outlets Grid */}
       {isLoading ? (
-        <div className="p-12 text-center text-xs text-slate-400">Loading store outlets...</div>
+        <div className="p-12 text-center text-xs text-[#77716C]">Loading store outlets...</div>
       ) : outlets.length === 0 ? (
-        <div className="bg-white border border-slate-200/80 rounded-3xl p-8 text-center text-xs text-slate-500 space-y-3">
+        <div className="bg-white border border-[#E9E0D3] rounded-[18px] p-8 text-center text-xs text-[#77716C] space-y-3">
           <Building className="w-10 h-10 text-slate-300 mx-auto" />
           <h4 className="font-bold text-sm text-slate-800">No Store Outlets Configured</h4>
-          <p className="max-w-md mx-auto text-slate-500">
+          <p className="max-w-md mx-auto text-[#77716C]">
             Create your primary retail location to register POS billing counters and assign cashier terminals.
           </p>
           <button
             onClick={handleOpenAdd}
-            className="px-4 py-2 bg-teal-700 hover:bg-teal-800 text-white font-bold rounded-xl"
+            className="px-4 py-2 bg-[#25A56A] hover:bg-[#1B8754] text-white font-bold rounded-xl"
           >
             + Create First Outlet
           </button>
@@ -263,17 +249,17 @@ export function StoreOutletsSection({ storeSlug }: StoreOutletsSectionProps) {
           {outlets.map((outlet) => (
             <div
               key={outlet.id}
-              className="bg-white border border-slate-200/80 rounded-3xl p-5 shadow-xs space-y-4 hover:border-slate-300 transition"
+              className="bg-white border border-[#E9E0D3] rounded-[18px] p-5 shadow-xs space-y-4 hover:border-slate-300 transition"
             >
               <div className="flex items-start justify-between">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-2xl bg-teal-50 text-teal-700 flex items-center justify-center font-black text-sm">
+                  <div className="w-10 h-10 rounded-[14px] bg-[#E9F8F0] text-[#25A56A] flex items-center justify-center font-black text-sm">
                     {outlet.code.slice(0, 3)}
                   </div>
                   <div>
-                    <h3 className="font-extrabold text-sm text-slate-900">{outlet.name}</h3>
+                    <h3 className="font-extrabold text-sm text-[#24212C]">{outlet.name}</h3>
                     <div className="flex items-center gap-1.5 mt-0.5">
-                      <span className="text-[10px] font-mono font-bold bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded uppercase">
+                      <span className="text-[10px] font-mono font-bold bg-[#F5EFE4] text-slate-700 px-1.5 py-0.5 rounded uppercase">
                         {outlet.code}
                       </span>
                       {outlet.is_primary && (
@@ -287,24 +273,24 @@ export function StoreOutletsSection({ storeSlug }: StoreOutletsSectionProps) {
 
                 <span
                   className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase ${
-                    outlet.is_active ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'
+                    outlet.is_active ? 'bg-emerald-50 text-emerald-700' : 'bg-[#F5EFE4] text-[#77716C]'
                   }`}
                 >
                   {outlet.is_active ? 'ACTIVE' : 'INACTIVE'}
                 </span>
               </div>
 
-              <div className="bg-slate-50 p-3 rounded-2xl space-y-2 text-xs border border-slate-100 text-slate-600">
+              <div className="bg-[#FAF3E6]/65 p-3 rounded-[14px] space-y-2 text-xs border border-[#E9E0D3]/70 text-slate-600">
                 <div className="flex items-center gap-2">
-                  <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                  <MapPin className="w-3.5 h-3.5 text-[#77716C] shrink-0" />
                   <span className="truncate">{outlet.address || 'Address not configured'}</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Phone className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                  <Phone className="w-3.5 h-3.5 text-[#77716C] shrink-0" />
                   <span className="font-mono">{outlet.phone || 'Phone not configured'}</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <User className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                  <User className="w-3.5 h-3.5 text-[#77716C] shrink-0" />
                   <span>Manager: {outlet.manager_name || 'General Manager'}</span>
                 </div>
               </div>
@@ -316,15 +302,15 @@ export function StoreOutletsSection({ storeSlug }: StoreOutletsSectionProps) {
       {/* Add Outlet Modal */}
       {isAddModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl shadow-2xl max-w-md w-full p-6 space-y-4">
-            <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+          <div className="bg-white rounded-[18px] shadow-2xl max-w-md w-full p-6 space-y-4">
+            <div className="flex items-center justify-between pb-2 border-b border-[#E9E0D3]/70">
               <div className="flex items-center gap-2">
-                <Building className="w-5 h-5 text-teal-600" />
-                <h3 className="font-bold text-sm text-slate-900">Add New Outlet Branch</h3>
+                <Building className="w-5 h-5 text-[#25A56A]" />
+                <h3 className="font-bold text-sm text-[#24212C]">Add New Outlet Branch</h3>
               </div>
               <button
                 onClick={() => setIsAddModalOpen(false)}
-                className="p-1 text-slate-400 hover:text-slate-600"
+                className="p-1 text-[#77716C] hover:text-slate-600"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -345,7 +331,7 @@ export function StoreOutletsSection({ storeSlug }: StoreOutletsSectionProps) {
                   placeholder="e.g. MG Road Flagship Store"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-semibold"
+                  className="w-full px-3 py-2 bg-[#FAF3E6]/65 border border-[#E9E0D3] rounded-xl font-semibold"
                 />
               </div>
 
@@ -358,7 +344,7 @@ export function StoreOutletsSection({ storeSlug }: StoreOutletsSectionProps) {
                     placeholder="e.g. OUT-01"
                     value={code}
                     onChange={(e) => setCode(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-mono uppercase font-bold"
+                    className="w-full px-3 py-2 bg-[#FAF3E6]/65 border border-[#E9E0D3] rounded-xl font-mono uppercase font-bold"
                   />
                 </div>
                 <div>
@@ -368,7 +354,7 @@ export function StoreOutletsSection({ storeSlug }: StoreOutletsSectionProps) {
                     placeholder="+91 98..."
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-mono"
+                    className="w-full px-3 py-2 bg-[#FAF3E6]/65 border border-[#E9E0D3] rounded-xl font-mono"
                   />
                 </div>
               </div>
@@ -380,7 +366,7 @@ export function StoreOutletsSection({ storeSlug }: StoreOutletsSectionProps) {
                   placeholder="e.g. Rahul Sharma"
                   value={managerName}
                   onChange={(e) => setManagerName(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl"
+                  className="w-full px-3 py-2 bg-[#FAF3E6]/65 border border-[#E9E0D3] rounded-xl"
                 />
               </div>
 
@@ -391,7 +377,7 @@ export function StoreOutletsSection({ storeSlug }: StoreOutletsSectionProps) {
                   placeholder="e.g. 144 Commercial Street, Bangalore"
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl resize-none"
+                  className="w-full px-3 py-2 bg-[#FAF3E6]/65 border border-[#E9E0D3] rounded-xl resize-none"
                 />
               </div>
 
@@ -400,7 +386,7 @@ export function StoreOutletsSection({ storeSlug }: StoreOutletsSectionProps) {
                   type="checkbox"
                   checked={isPrimary}
                   onChange={(e) => setIsPrimary(e.target.checked)}
-                  className="w-4 h-4 rounded text-teal-600 focus:ring-teal-500"
+                  className="w-4 h-4 rounded text-[#25A56A] focus:ring-[#25A56A]/20"
                 />
                 <span className="font-semibold text-slate-700">Set as Primary Flagship Branch</span>
               </label>
@@ -409,14 +395,14 @@ export function StoreOutletsSection({ storeSlug }: StoreOutletsSectionProps) {
                 <button
                   type="button"
                   onClick={() => setIsAddModalOpen(false)}
-                  className="flex-1 py-2 font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition"
+                  className="flex-1 py-2 font-bold text-slate-600 bg-[#F5EFE4] hover:bg-slate-200 rounded-xl transition"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="flex-[2] py-2 font-bold text-white bg-teal-700 hover:bg-teal-800 rounded-xl shadow transition"
+                  className="flex-[2] py-2 font-bold text-white bg-[#25A56A] hover:bg-[#1B8754] rounded-xl shadow transition"
                 >
                   {isSubmitting ? 'Creating...' : 'Create Outlet'}
                 </button>

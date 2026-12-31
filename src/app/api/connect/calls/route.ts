@@ -16,6 +16,16 @@ export async function GET(request: NextRequest) {
   const { ctx } = auth;
 
   try {
+    if (ctx.session.sessionToken) {
+      const { data: rpcRes, error: rpcErr } = await (ctx.supabase as any).rpc(
+        'rpc_connect_list_calls',
+        { p_session_token: ctx.session.sessionToken }
+      );
+      if (!rpcErr && rpcRes?.success) {
+        return NextResponse.json(rpcRes);
+      }
+    }
+
     const { data: myParticipantRows } = await ctx.supabase
       .from('call_participants')
       .select('call_id')
@@ -100,6 +110,27 @@ export async function POST(request: NextRequest) {
         },
         { status: 400 }
       );
+    }
+
+    // Use session-token-verified SECURITY DEFINER RPC first (works without SUPABASE_SERVICE_ROLE_KEY)
+    if (ctx.session.sessionToken) {
+      const { data: rpcRes, error: rpcErr } = await (ctx.supabase as any).rpc(
+        'rpc_connect_start_call',
+        {
+          p_session_token: ctx.session.sessionToken,
+          p_call_type: callType,
+          p_participant_ids: participantIds,
+          p_is_group: isGroup,
+          p_conversation_id: conversationId,
+          p_max_participants: DEFAULT_MAX_GROUP_PARTICIPANTS,
+        }
+      );
+      if (!rpcErr && rpcRes) {
+        if (rpcRes.success && rpcRes.call) {
+          return NextResponse.json(rpcRes);
+        }
+        return NextResponse.json(rpcRes, { status: 400 });
+      }
     }
 
     // Verify all participants belong to this business

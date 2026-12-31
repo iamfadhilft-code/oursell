@@ -3,24 +3,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useDevCoreStore } from '@/store/useDevCoreStore';
 import { StoreKpiGrid, AnimatedNumber } from './DevCoreStatCards';
-import {
-  Plus,
-  Search,
-  ArrowUpRight,
-  TrendingUp,
-  CreditCard,
-  HardDrive,
-  Inbox,
-  Activity,
-  ShieldCheck,
-  Store,
-  Clock,
-  CheckCircle2,
-  AlertTriangle,
-  Info,
-  Sparkles,
-  Layers,
-} from 'lucide-react';
+import { Plus, Search, ArrowUpRight, TrendingUp, CreditCard, HardDrive, Inbox, Activity, ShieldCheck, Store, Clock, CheckCircle2, AlertTriangle, Info, Zap, Layers } from 'lucide-react';
 
 export function DevCoreOverviewSection() {
   const {
@@ -104,10 +87,10 @@ export function DevCoreOverviewSection() {
         name: 'Professional',
         count: professional,
         pct: Math.round((professional / total) * 100),
-        barColor: 'bg-[#1769E8]',
+        barColor: 'bg-[#25A56A]',
         badgeColor: isDark
-          ? 'bg-[#1769E8]/20 text-blue-300'
-          : 'bg-[#EEF5FF] text-[#1769E8]',
+          ? 'bg-[#25A56A]/20 text-blue-300'
+          : 'bg-[#E9F8F0] text-[#25A56A]',
       },
       {
         name: 'Starter',
@@ -147,28 +130,28 @@ export function DevCoreOverviewSection() {
     <div className="space-y-6 animate-in fade-in duration-300">
       {/* 1. HERO GREETING & COMMAND HEADER */}
       <div
-        className={`relative overflow-hidden rounded-3xl border p-6 sm:p-7 transition-colors ${
+        className={`relative overflow-hidden rounded-[18px] border p-6 sm:p-7 transition-colors ${
           isDark
             ? 'bg-gradient-to-br from-[#0F172A] via-[#0F172A] to-[#13203A] border-slate-800/90 shadow-saas-md'
-            : 'bg-gradient-to-br from-white via-white to-[#EEF5FF]/70 border-slate-200/90 shadow-saas-sm'
+            : 'bg-gradient-to-br from-white via-white to-[#E9F8F0]/70 border-[#E9E0D3] shadow-saas-sm'
         }`}
       >
         {/* Subtle decorative blue accent */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -right-12 -top-12 h-48 w-48 rounded-full bg-[#1769E8]/10 blur-2xl"
+          className="pointer-events-none absolute -right-12 -top-12 h-48 w-48 rounded-full bg-[#25A56A]/10 blur-2xl"
         />
 
         <div className="relative flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-1.5 text-left">
-            <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-[#1769E8]/10 text-[#1769E8] dark:text-blue-300 text-[11px] font-bold">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#1769E8] animate-pulse" />
+            <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-[#25A56A]/10 text-[#25A56A] dark:text-blue-300 text-[11px] font-bold">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#25A56A] animate-pulse" />
               <span>Oursell DevCore Control Centre</span>
             </div>
 
             <h1
               className={`text-2xl sm:text-3xl font-extrabold tracking-tight ${
-                isDark ? 'text-white' : 'text-[#0B1220]'
+                isDark ? 'text-white' : 'text-[#24212C]'
               }`}
             >
               {greeting}, Dev Core
@@ -206,7 +189,7 @@ export function DevCoreOverviewSection() {
               className={`px-4 py-2.5 rounded-xl border text-xs font-bold transition cursor-pointer ${
                 isDark
                   ? 'bg-slate-800/80 border-slate-700 text-slate-200 hover:bg-slate-800'
-                  : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50 shadow-2xs'
+                  : 'bg-white border-[#E9E0D3] text-slate-700 hover:bg-slate-50 shadow-2xs'
               }`}
             >
               Manage Stores
@@ -215,7 +198,7 @@ export function DevCoreOverviewSection() {
             <button
               type="button"
               onClick={() => openCreateStoreModal()}
-              className="px-4 py-2.5 rounded-xl bg-[#1769E8] hover:bg-[#1358C7] active:scale-[0.98] text-white font-bold text-xs shadow-primary-glow flex items-center gap-1.5 transition cursor-pointer"
+              className="px-4 py-2.5 rounded-xl bg-[#25A56A] hover:bg-[#1B8754] active:scale-[0.98] text-white font-bold text-xs shadow-primary-glow flex items-center gap-1.5 transition cursor-pointer"
             >
               <Plus className="w-4 h-4 stroke-[2.5]" />
               <span>Create Store</span>
@@ -243,10 +226,10 @@ export function DevCoreOverviewSection() {
       {/* 3. PLATFORM TELEMETRY STRIP */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <div
-          className={`p-4 rounded-2xl border flex items-center justify-between gap-3 transition ${
+          className={`p-4 rounded-[14px] border flex items-center justify-between gap-3 transition ${
             isDark
               ? 'bg-[#0F172A] border-slate-800/90'
-              : 'bg-white border-slate-200/80 shadow-saas-xs'
+              : 'bg-white border-[#E9E0D3] shadow-saas-xs'
           }`}
         >
           <div className="text-left">
@@ -255,7 +238,7 @@ export function DevCoreOverviewSection() {
             </p>
             <p
               className={`text-xl font-extrabold mt-0.5 tabular-nums ${
-                isDark ? 'text-white' : 'text-[#0B1220]'
+                isDark ? 'text-white' : 'text-[#24212C]'
               }`}
             >
               <AnimatedNumber value={telemetry.totalGmv || 0} prefix="$" decimals={0} />
@@ -264,17 +247,17 @@ export function DevCoreOverviewSection() {
               {telemetry.totalOrders || 0} total orders
             </p>
           </div>
-          <div className="w-10 h-10 rounded-xl bg-[#1769E8]/10 text-[#1769E8] flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-[#25A56A]/10 text-[#25A56A] flex items-center justify-center shrink-0">
             <TrendingUp className="w-5 h-5" />
           </div>
         </div>
 
         <div
           onClick={() => setActiveTab('subscription-management')}
-          className={`p-4 rounded-2xl border flex items-center justify-between gap-3 transition cursor-pointer ${
+          className={`p-4 rounded-[14px] border flex items-center justify-between gap-3 transition cursor-pointer ${
             isDark
               ? 'bg-[#0F172A] border-slate-800/90 hover:border-slate-700'
-              : 'bg-white border-slate-200/80 hover:border-slate-300 shadow-saas-xs'
+              : 'bg-white border-[#E9E0D3] hover:border-slate-300 shadow-saas-xs'
           }`}
         >
           <div className="text-left">
@@ -283,7 +266,7 @@ export function DevCoreOverviewSection() {
             </p>
             <p
               className={`text-xl font-extrabold mt-0.5 tabular-nums ${
-                isDark ? 'text-white' : 'text-[#0B1220]'
+                isDark ? 'text-white' : 'text-[#24212C]'
               }`}
             >
               <AnimatedNumber value={monthlyRecurringRevenue} prefix="$" decimals={0} />
@@ -299,10 +282,10 @@ export function DevCoreOverviewSection() {
 
         <div
           onClick={() => setActiveTab('storage-management')}
-          className={`p-4 rounded-2xl border flex items-center justify-between gap-3 transition cursor-pointer ${
+          className={`p-4 rounded-[14px] border flex items-center justify-between gap-3 transition cursor-pointer ${
             isDark
               ? 'bg-[#0F172A] border-slate-800/90 hover:border-slate-700'
-              : 'bg-white border-slate-200/80 hover:border-slate-300 shadow-saas-xs'
+              : 'bg-white border-[#E9E0D3] hover:border-slate-300 shadow-saas-xs'
           }`}
         >
           <div className="text-left">
@@ -311,7 +294,7 @@ export function DevCoreOverviewSection() {
             </p>
             <p
               className={`text-xl font-extrabold mt-0.5 tabular-nums ${
-                isDark ? 'text-white' : 'text-[#0B1220]'
+                isDark ? 'text-white' : 'text-[#24212C]'
               }`}
             >
               <AnimatedNumber value={totalStorageUsedMb} suffix=" MB" decimals={1} />
@@ -327,10 +310,10 @@ export function DevCoreOverviewSection() {
 
         <div
           onClick={() => setActiveTab('inbox')}
-          className={`p-4 rounded-2xl border flex items-center justify-between gap-3 transition cursor-pointer ${
+          className={`p-4 rounded-[14px] border flex items-center justify-between gap-3 transition cursor-pointer ${
             isDark
               ? 'bg-[#0F172A] border-slate-800/90 hover:border-slate-700'
-              : 'bg-white border-slate-200/80 hover:border-slate-300 shadow-saas-xs'
+              : 'bg-white border-[#E9E0D3] hover:border-slate-300 shadow-saas-xs'
           }`}
         >
           <div className="text-left">
@@ -339,7 +322,7 @@ export function DevCoreOverviewSection() {
             </p>
             <p
               className={`text-xl font-extrabold mt-0.5 tabular-nums ${
-                isDark ? 'text-white' : 'text-[#0B1220]'
+                isDark ? 'text-white' : 'text-[#24212C]'
               }`}
             >
               <AnimatedNumber value={unreadTickets.length} />
@@ -358,25 +341,25 @@ export function DevCoreOverviewSection() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* LEFT (7 COLS): Real Audit & Activity Stream */}
         <div
-          className={`lg:col-span-7 rounded-2xl border overflow-hidden transition ${
+          className={`lg:col-span-7 rounded-[14px] border overflow-hidden transition ${
             isDark
               ? 'bg-[#0F172A] border-slate-800/90 shadow-saas-sm'
-              : 'bg-white border-slate-200/80 shadow-saas-sm'
+              : 'bg-white border-[#E9E0D3] shadow-saas-sm'
           }`}
         >
           <div
             className={`px-5 py-4 border-b flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
-              isDark ? 'border-slate-800' : 'border-slate-100'
+              isDark ? 'border-slate-800' : 'border-[#E9E0D3]/70'
             }`}
           >
             <div className="flex items-center gap-2.5 text-left">
-              <div className="w-8 h-8 rounded-lg bg-[#1769E8]/10 text-[#1769E8] flex items-center justify-center">
+              <div className="w-8 h-8 rounded-lg bg-[#25A56A]/10 text-[#25A56A] flex items-center justify-center">
                 <Activity className="w-4 h-4" />
               </div>
               <div>
                 <h2
                   className={`text-sm font-extrabold ${
-                    isDark ? 'text-white' : 'text-[#0B1220]'
+                    isDark ? 'text-white' : 'text-[#24212C]'
                   }`}
                 >
                   Recent Platform Activity
@@ -397,8 +380,8 @@ export function DevCoreOverviewSection() {
                   placeholder="Filter logs..."
                   className={`pl-8 pr-3 py-1.5 rounded-xl text-xs outline-none border w-36 sm:w-44 transition ${
                     isDark
-                      ? 'bg-[#0B1220] border-slate-800 text-white focus:border-[#1769E8]'
-                      : 'bg-slate-50 border-slate-200 text-slate-800 focus:border-[#1769E8]'
+                      ? 'bg-[#24212C] border-slate-800 text-white focus:border-[#25A56A]'
+                      : 'bg-[#FAF3E6] border-[#E9E0D3] text-slate-800 focus:border-[#25A56A]'
                   }`}
                 />
               </div>
@@ -408,8 +391,8 @@ export function DevCoreOverviewSection() {
                 onChange={(e) => setSeverityFilter(e.target.value as any)}
                 className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold outline-none border cursor-pointer ${
                   isDark
-                    ? 'bg-[#0B1220] border-slate-800 text-slate-300'
-                    : 'bg-slate-50 border-slate-200 text-slate-700'
+                    ? 'bg-[#24212C] border-slate-800 text-slate-300'
+                    : 'bg-[#FAF3E6] border-[#E9E0D3] text-slate-700'
                 }`}
               >
                 <option value="ALL">All</option>
@@ -420,7 +403,7 @@ export function DevCoreOverviewSection() {
             </div>
           </div>
 
-          <div className="divide-y divide-slate-100 dark:divide-slate-800/80">
+          <div className="divide-y divide-[#E9E0D3]/70 dark:divide-slate-800/80">
             {filteredLogs.length === 0 ? (
               <div className="py-12 px-6 text-center text-xs text-slate-400">
                 No audit events match your current filter.
@@ -440,7 +423,7 @@ export function DevCoreOverviewSection() {
                           ? 'bg-rose-500/15 text-rose-500'
                           : log.severity === 'WARNING'
                           ? 'bg-amber-500/15 text-amber-500'
-                          : 'bg-[#1769E8]/10 text-[#1769E8]'
+                          : 'bg-[#25A56A]/10 text-[#25A56A]'
                       }`}
                     >
                       {log.severity === 'CRITICAL' || log.severity === 'WARNING' ? (
@@ -453,7 +436,7 @@ export function DevCoreOverviewSection() {
                       <div className="flex items-center gap-2 flex-wrap">
                         <span
                           className={`text-xs font-bold ${
-                            isDark ? 'text-white' : 'text-[#0B1220]'
+                            isDark ? 'text-white' : 'text-[#24212C]'
                           }`}
                         >
                           {log.action}
@@ -481,7 +464,7 @@ export function DevCoreOverviewSection() {
 
           <div
             className={`px-5 py-3 border-t flex items-center justify-between text-xs ${
-              isDark ? 'border-slate-800 bg-[#0B1220]/40' : 'border-slate-100 bg-slate-50/60'
+              isDark ? 'border-slate-800 bg-[#24212C]/40' : 'border-[#E9E0D3]/70 bg-slate-50/60'
             }`}
           >
             <span className="text-slate-400 font-medium">
@@ -490,7 +473,7 @@ export function DevCoreOverviewSection() {
             <button
               type="button"
               onClick={() => setActiveTab('activity-logs')}
-              className="text-xs font-bold text-[#1769E8] hover:underline flex items-center gap-1 cursor-pointer"
+              className="text-xs font-bold text-[#25A56A] hover:underline flex items-center gap-1 cursor-pointer"
             >
               <span>View Full Audit Logs</span>
               <ArrowUpRight className="w-3.5 h-3.5" />
@@ -502,21 +485,21 @@ export function DevCoreOverviewSection() {
         <div className="lg:col-span-5 space-y-6">
           {/* Plan Tier Distribution */}
           <div
-            className={`p-5 rounded-2xl border text-left transition ${
+            className={`p-5 rounded-[14px] border text-left transition ${
               isDark
                 ? 'bg-[#0F172A] border-slate-800/90 shadow-saas-sm'
-                : 'bg-white border-slate-200/80 shadow-saas-sm'
+                : 'bg-white border-[#E9E0D3] shadow-saas-sm'
             }`}
           >
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-lg bg-[#1769E8]/10 text-[#1769E8] flex items-center justify-center">
+                <div className="w-8 h-8 rounded-lg bg-[#25A56A]/10 text-[#25A56A] flex items-center justify-center">
                   <Layers className="w-4 h-4" />
                 </div>
                 <div>
                   <h2
                     className={`text-sm font-extrabold ${
-                      isDark ? 'text-white' : 'text-[#0B1220]'
+                      isDark ? 'text-white' : 'text-[#24212C]'
                     }`}
                   >
                     Plan Tier Distribution
@@ -529,7 +512,7 @@ export function DevCoreOverviewSection() {
               <button
                 type="button"
                 onClick={() => setActiveTab('subscription-management')}
-                className="text-xs font-bold text-[#1769E8] hover:underline cursor-pointer"
+                className="text-xs font-bold text-[#25A56A] hover:underline cursor-pointer"
               >
                 Plans
               </button>
@@ -561,21 +544,21 @@ export function DevCoreOverviewSection() {
 
           {/* Onboarding Queue Preview */}
           <div
-            className={`p-5 rounded-2xl border text-left transition ${
+            className={`p-5 rounded-[14px] border text-left transition ${
               isDark
                 ? 'bg-[#0F172A] border-slate-800/90 shadow-saas-sm'
-                : 'bg-white border-slate-200/80 shadow-saas-sm'
+                : 'bg-white border-[#E9E0D3] shadow-saas-sm'
             }`}
           >
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-lg bg-indigo-500/10 text-indigo-500 flex items-center justify-center">
-                  <Sparkles className="w-4 h-4" />
+                  <Zap className="w-4 h-4" />
                 </div>
                 <div>
                   <h2
                     className={`text-sm font-extrabold ${
-                      isDark ? 'text-white' : 'text-[#0B1220]'
+                      isDark ? 'text-white' : 'text-[#24212C]'
                     }`}
                   >
                     Onboarding Queue
@@ -588,7 +571,7 @@ export function DevCoreOverviewSection() {
               <button
                 type="button"
                 onClick={() => setActiveTab('active-accounts')}
-                className="text-xs font-bold text-[#1769E8] hover:underline cursor-pointer"
+                className="text-xs font-bold text-[#25A56A] hover:underline cursor-pointer"
               >
                 Open Accounts
               </button>
@@ -606,18 +589,18 @@ export function DevCoreOverviewSection() {
                     key={app.id}
                     className={`p-3 rounded-xl border flex items-center justify-between gap-3 ${
                       isDark
-                        ? 'bg-[#0B1220]/70 border-slate-800'
-                        : 'bg-slate-50/80 border-slate-200/70'
+                        ? 'bg-[#24212C]/70 border-slate-800'
+                        : 'bg-slate-50/80 border-[#E9E0D3]'
                     }`}
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <div className="w-8 h-8 rounded-lg bg-[#1769E8]/10 text-[#1769E8] flex items-center justify-center shrink-0">
+                      <div className="w-8 h-8 rounded-lg bg-[#25A56A]/10 text-[#25A56A] flex items-center justify-center shrink-0">
                         <Store className="w-4 h-4" />
                       </div>
                       <div className="min-w-0">
                         <p
                           className={`text-xs font-bold truncate ${
-                            isDark ? 'text-white' : 'text-[#0B1220]'
+                            isDark ? 'text-white' : 'text-[#24212C]'
                           }`}
                         >
                           {app.brandName}
@@ -630,7 +613,7 @@ export function DevCoreOverviewSection() {
                     <button
                       type="button"
                       onClick={() => setActiveTab('inbox')}
-                      className="px-3 py-1.5 rounded-lg bg-[#1769E8] hover:bg-[#1358C7] text-white text-[11px] font-bold transition shrink-0 cursor-pointer"
+                      className="px-3 py-1.5 rounded-lg bg-[#25A56A] hover:bg-[#1B8754] text-white text-[11px] font-bold transition shrink-0 cursor-pointer"
                     >
                       Review
                     </button>

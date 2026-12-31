@@ -145,7 +145,7 @@ export function BarcodeRenderer({
 
   if (renderError) {
     return (
-      <div className={`flex flex-col items-center justify-center p-2 text-center bg-slate-50 border border-dashed border-slate-300 rounded-lg text-slate-400 font-mono text-[11px] ${className}`}>
+      <div className={`flex flex-col items-center justify-center p-2 text-center bg-[#FAF3E6]/65 border border-dashed border-slate-300 rounded-lg text-[#77716C] font-mono text-[11px] ${className}`}>
         <span>[Barcode Error]</span>
         <span className="text-[9px] text-red-500 mt-0.5">{renderError}</span>
       </div>

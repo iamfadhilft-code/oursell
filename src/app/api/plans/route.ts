@@ -78,9 +78,20 @@ const DEFAULT_PLANS: PricingPlan[] = [
   },
 ];
 
+const PLANS_CACHE_TTL_MS = 60_000;
+const plansCache = new Map<string, { ts: number; data: PricingPlan[]; isFallback: boolean }>();
+
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
   const includeAll = searchParams.get('all') === 'true';
+  const cacheKey = includeAll ? 'all' : 'active';
+  const cached = plansCache.get(cacheKey);
+  if (cached && Date.now() - cached.ts < PLANS_CACHE_TTL_MS) {
+    return NextResponse.json(
+      { success: true, plans: cached.data, isFallback: cached.isFallback, cached: true },
+      { headers: { 'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300' } }
+    );
+  }
 
   const supabase = getSupabaseServerClient();
   if (supabase) {
@@ -109,12 +120,20 @@ export async function GET(request: NextRequest) {
           sortOrder: p.sort_order,
           updatedAt: p.updated_at,
         }));
-        return NextResponse.json({ success: true, plans, isFallback: false });
+        plansCache.set(cacheKey, { ts: Date.now(), data: plans, isFallback: false });
+        return NextResponse.json(
+          { success: true, plans, isFallback: false },
+          { headers: { 'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300' } }
+        );
       }
     } catch (e) {
       console.warn('Supabase fetch pricing_plans failed, using default:', e);
     }
   }
 
-  return NextResponse.json({ success: true, plans: DEFAULT_PLANS, isFallback: true });
+  plansCache.set(cacheKey, { ts: Date.now(), data: DEFAULT_PLANS, isFallback: true });
+  return NextResponse.json(
+    { success: true, plans: DEFAULT_PLANS, isFallback: true },
+    { headers: { 'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300' } }
+  );
 }

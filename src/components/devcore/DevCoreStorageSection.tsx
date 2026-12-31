@@ -86,7 +86,7 @@ export function DevCoreStorageSection() {
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         <div
           className={`p-5 rounded-[28px] border transition shadow-sm text-left ${
-            isDark ? 'bg-[#111717] border-[#232D2B]' : 'bg-white border-slate-200/80'
+            isDark ? 'bg-[#111717] border-[#232D2B]' : 'bg-white border-[#E9E0D3]'
           }`}
         >
           <span className="text-xs font-bold text-slate-400 block">TOTAL STORAGE USED</span>
@@ -100,7 +100,7 @@ export function DevCoreStorageSection() {
 
         <div
           className={`p-5 rounded-[28px] border transition shadow-sm text-left ${
-            isDark ? 'bg-[#111717] border-[#232D2B]' : 'bg-white border-slate-200/80'
+            isDark ? 'bg-[#111717] border-[#232D2B]' : 'bg-white border-[#E9E0D3]'
           }`}
         >
           <span className="text-xs font-bold text-emerald-600 block">CATALOG INVENTORY</span>
@@ -114,7 +114,7 @@ export function DevCoreStorageSection() {
 
         <div
           className={`p-5 rounded-[28px] border transition shadow-sm text-left ${
-            isDark ? 'bg-[#111717] border-[#232D2B]' : 'bg-white border-slate-200/80'
+            isDark ? 'bg-[#111717] border-[#232D2B]' : 'bg-white border-[#E9E0D3]'
           }`}
         >
           <span className="text-xs font-bold text-slate-500 block">REGISTER TRANSACTIONS</span>
@@ -128,7 +128,7 @@ export function DevCoreStorageSection() {
 
         <div
           className={`p-5 rounded-[28px] border transition shadow-sm text-left ${
-            isDark ? 'bg-[#111717] border-[#232D2B]' : 'bg-white border-slate-200/80'
+            isDark ? 'bg-[#111717] border-[#232D2B]' : 'bg-white border-[#E9E0D3]'
           }`}
         >
           <span className="text-xs font-bold text-emerald-600 block">ENGINE STATUS</span>
@@ -144,12 +144,12 @@ export function DevCoreStorageSection() {
       {/* Main Quotas Table */}
       <div
         className={`border rounded-[28px] overflow-hidden shadow-sm transition-colors ${
-          isDark ? 'bg-[#111717] border-[#232D2B]' : 'bg-white border-slate-200/80'
+          isDark ? 'bg-[#111717] border-[#232D2B]' : 'bg-white border-[#E9E0D3]'
         }`}
       >
         <div
           className={`p-4 border-b flex items-center justify-between gap-3 ${
-            isDark ? 'border-[#232D2B]' : 'border-slate-200/80'
+            isDark ? 'border-[#232D2B]' : 'border-[#E9E0D3]'
           }`}
         >
           <div className="relative">
@@ -162,7 +162,7 @@ export function DevCoreStorageSection() {
               className={`pl-8 pr-3 py-1.5 rounded-full text-xs outline-none border transition w-64 ${
                 isDark
                   ? 'bg-[#080B0B] border-[#232D2B] text-white focus:border-emerald-500'
-                  : 'bg-slate-50 border-slate-200 text-slate-900 focus:border-slate-400'
+                  : 'bg-[#FAF3E6] border-[#E9E0D3] text-slate-900 focus:border-slate-400'
               }`}
             />
           </div>
@@ -175,7 +175,7 @@ export function DevCoreStorageSection() {
                 className={`border-b text-[10px] font-mono uppercase tracking-wider ${
                   isDark
                     ? 'border-[#232D2B] bg-[#0E1413] text-slate-400'
-                    : 'border-slate-200/80 bg-slate-50 text-slate-500'
+                    : 'border-[#E9E0D3] bg-slate-50 text-slate-500'
                 }`}
               >
                 <th className="py-3 px-6">Store & Node</th>
@@ -185,7 +185,7 @@ export function DevCoreStorageSection() {
                 <th className="py-3 px-6 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className={`divide-y ${isDark ? 'divide-[#1D2625]' : 'divide-slate-100'}`}>
+            <tbody className={`divide-y ${isDark ? 'divide-[#1D2625]' : 'divide-[#E9E0D3]/70'}`}>
               {filteredQuotas.map((item) => {
                 const used = item.storageUsedMb || 0;
                 const limit = item.storageLimitMb || 100;
@@ -264,11 +264,11 @@ export function DevCoreStorageSection() {
       {editingStorage && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
           <div
-            className={`w-full max-w-md rounded-3xl p-6 border shadow-2xl space-y-4 text-left ${
-              isDark ? 'bg-[#111717] border-[#232D2B] text-white' : 'bg-white border-slate-200 text-slate-900'
+            className={`w-full max-w-md rounded-[18px] p-6 border shadow-2xl space-y-4 text-left ${
+              isDark ? 'bg-[#111717] border-[#232D2B] text-white' : 'bg-white border-[#E9E0D3] text-slate-900'
             }`}
           >
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+            <div className="flex items-center justify-between pb-3 border-b border-[#E9E0D3]/70 dark:border-slate-800">
               <h3 className="font-extrabold text-base">Adjust Storage Quota</h3>
               <button
                 onClick={() => setEditingStorage(null)}
@@ -296,7 +296,7 @@ export function DevCoreStorageSection() {
                   value={newQuotaInput}
                   onChange={(e) => setNewQuotaInput(Number(e.target.value))}
                   className={`w-full px-3 py-2 rounded-xl text-xs outline-none border ${
-                    isDark ? 'bg-slate-900 border-slate-800 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'
+                    isDark ? 'bg-slate-900 border-slate-800 text-white' : 'bg-[#FAF3E6] border-[#E9E0D3] text-slate-900'
                   }`}
                 />
               </div>

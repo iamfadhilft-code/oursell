@@ -52,24 +52,20 @@ export async function resolveStoreBusinessId(storeSlugOrId: string): Promise<str
       }
     }
 
-    // Fallback: check active brand in local Dexie database
-    const activeBrand = await db.brands.toCollection().first().catch(() => null);
-    if (activeBrand?.brandId && activeBrand.brandId.toLowerCase() !== clean) {
-      const { data: fallbackData } = await supabase
-        .from('businesses')
-        .select('id')
-        .eq('slug', activeBrand.brandId.toLowerCase())
-        .maybeSingle();
-      if (fallbackData?.id) return fallbackData.id;
+    // Never fall back to an arbitrary other store (.limit(1)) to prevent cross-tenant writes.
+    // Instead, check exact slug via public RPC if direct RLS read returned nothing.
+    if (clean) {
+      const { data: rpcStores } = await (supabase as any).rpc('rpc_list_public_stores', {
+        p_query: clean,
+        p_category: null,
+      });
+      if (Array.isArray(rpcStores)) {
+        const exact = rpcStores.find(
+          (row: any) => String(row?.slug || '').trim().toLowerCase() === clean
+        );
+        if (exact?.id) return exact.id;
+      }
     }
-
-    // Default to the first registered business node in Cloud (e.g. 'oursell')
-    const { data: defaultBiz } = await supabase
-      .from('businesses')
-      .select('id')
-      .limit(1)
-      .maybeSingle();
-    if (defaultBiz?.id) return defaultBiz.id;
   } catch (err) {
     console.warn('Failed to resolve business UUID by slug:', err);
   }

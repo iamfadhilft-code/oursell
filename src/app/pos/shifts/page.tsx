@@ -234,7 +234,7 @@ export default function ShiftsPage() {
   };
 
   return (
-    <div className="flex h-screen w-full bg-[#F8FAFC] text-slate-800 font-sans overflow-hidden select-none">
+    <div className="flex h-screen w-full bg-[#FAF3E6] text-slate-800 font-sans overflow-hidden select-none">
       <PosSidebar />
 
       <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
@@ -245,12 +245,12 @@ export default function ShiftsPage() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <div className="flex items-center gap-2">
-                <Clock className="w-6 h-6 text-teal-600" />
-                <h1 className="text-xl font-black text-slate-900 tracking-tight">
+                <Clock className="w-6 h-6 text-[#25A56A]" />
+                <h1 className="text-xl font-black text-[#24212C] tracking-tight">
                   Shift Float Management & Z-Report
                 </h1>
               </div>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs text-[#77716C] mt-0.5">
                 Manage cash drawer floats, mid-shift payouts, and blind reconciliation closeout slips.
               </p>
             </div>
@@ -260,7 +260,7 @@ export default function ShiftsPage() {
                 <>
                   <button
                     onClick={() => setIsCashMoveOpen(true)}
-                    className="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition flex items-center gap-1.5"
+                    className="px-3.5 py-2 bg-[#F5EFE4] hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition flex items-center gap-1.5"
                   >
                     <ArrowDownLeft className="w-4 h-4 text-amber-600" />
                     Cash In / Out
@@ -275,7 +275,7 @@ export default function ShiftsPage() {
               ) : (
                 <button
                   onClick={handleOpenNewShift}
-                  className="px-4 py-2.5 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-xs font-black transition flex items-center gap-1.5 shadow"
+                  className="px-4 py-2.5 bg-[#25A56A] hover:bg-[#1B8754] text-white rounded-xl text-xs font-black transition flex items-center gap-1.5 shadow"
                 >
                   <CheckCircle2 className="w-4 h-4" />
                   Open New Shift
@@ -286,21 +286,21 @@ export default function ShiftsPage() {
 
           {/* Active Shift Live Overview Card */}
           {activeShift ? (
-            <div className="bg-white border border-teal-300 rounded-3xl p-6 shadow-xs space-y-4">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+            <div className="bg-white border border-[#25A56A]/35 rounded-[18px] p-6 shadow-xs space-y-4">
+              <div className="flex items-center justify-between border-b border-[#E9E0D3]/70 pb-4">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-2xl bg-teal-50 text-teal-700 flex items-center justify-center font-black">
+                  <div className="w-10 h-10 rounded-[14px] bg-[#E9F8F0] text-[#25A56A] flex items-center justify-center font-black">
                     {activeShift.shiftNumber.slice(-2)}
                   </div>
                   <div>
                     <div className="flex items-center gap-2">
-                      <h3 className="font-extrabold text-base text-slate-900">{activeShift.shiftNumber}</h3>
+                      <h3 className="font-extrabold text-base text-[#24212C]">{activeShift.shiftNumber}</h3>
                       <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
                       <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.2 rounded-full">
                         ACTIVE LIVE
                       </span>
                     </div>
-                    <span className="text-xs text-slate-500">
+                    <span className="text-xs text-[#77716C]">
                       Opened by: <strong>{activeShift.cashierName}</strong> at{' '}
                       {new Date(activeShift.openedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                     </span>
@@ -308,8 +308,8 @@ export default function ShiftsPage() {
                 </div>
 
                 <div className="text-right">
-                  <span className="text-[10px] uppercase font-bold text-slate-400 block">Total Shift Sales</span>
-                  <span className="text-2xl font-black font-mono text-teal-700">
+                  <span className="text-[10px] uppercase font-bold text-[#77716C] block">Total Shift Sales</span>
+                  <span className="text-2xl font-black font-mono text-[#25A56A]">
                     {currency}{activeShift.totalSales.toFixed(2)}
                   </span>
                 </div>
@@ -317,25 +317,25 @@ export default function ShiftsPage() {
 
               {/* 4 Shift Breakdown Metric Blocks */}
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-200/80">
-                  <span className="text-[10.5px] uppercase font-bold text-slate-400 block">Opening Float</span>
+                <div className="bg-[#FAF3E6]/65 p-3.5 rounded-[14px] border border-[#E9E0D3]">
+                  <span className="text-[10.5px] uppercase font-bold text-[#77716C] block">Opening Float</span>
                   <span className="text-lg font-black font-mono text-slate-800">
                     {currency}{activeShift.openingFloat.toFixed(2)}
                   </span>
                 </div>
-                <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-200/80">
-                  <span className="text-[10.5px] uppercase font-bold text-slate-400 block">Cash Sales</span>
+                <div className="bg-[#FAF3E6]/65 p-3.5 rounded-[14px] border border-[#E9E0D3]">
+                  <span className="text-[10.5px] uppercase font-bold text-[#77716C] block">Cash Sales</span>
                   <span className="text-lg font-black font-mono text-slate-800">
                     {currency}{activeShift.cashSales.toFixed(2)}
                   </span>
                 </div>
-                <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-200/80">
-                  <span className="text-[10.5px] uppercase font-bold text-slate-400 block">Card + UPI Sales</span>
+                <div className="bg-[#FAF3E6]/65 p-3.5 rounded-[14px] border border-[#E9E0D3]">
+                  <span className="text-[10.5px] uppercase font-bold text-[#77716C] block">Card + UPI Sales</span>
                   <span className="text-lg font-black font-mono text-slate-800">
                     {currency}{(activeShift.cardSales + activeShift.upiSales).toFixed(2)}
                   </span>
                 </div>
-                <div className="bg-amber-50 p-3.5 rounded-2xl border border-amber-200">
+                <div className="bg-amber-50 p-3.5 rounded-[14px] border border-amber-200">
                   <span className="text-[10.5px] uppercase font-bold text-amber-800 block">Expected Drawer Cash</span>
                   <span className="text-lg font-black font-mono text-amber-950">
                     {currency}{expectedCash.toFixed(2)}
@@ -344,22 +344,22 @@ export default function ShiftsPage() {
               </div>
             </div>
           ) : (
-            <div className="bg-white border border-slate-200 rounded-3xl p-8 text-center space-y-2">
+            <div className="bg-white border border-[#E9E0D3] rounded-[18px] p-8 text-center space-y-2">
               <Clock className="w-8 h-8 text-slate-300 mx-auto" />
               <h3 className="font-bold text-slate-800 text-sm">No Active Shift Currently Open</h3>
-              <p className="text-xs text-slate-400">Click &quot;Open New Shift&quot; above to declare opening cash float.</p>
+              <p className="text-xs text-[#77716C]">Click &quot;Open New Shift&quot; above to declare opening cash float.</p>
             </div>
           )}
 
           {/* Historical Shifts Table */}
           <div className="space-y-3">
-            <h2 className="text-xs font-bold text-slate-400 uppercase tracking-wider">
+            <h2 className="text-xs font-bold text-[#77716C] uppercase tracking-wider">
               Previous Shift Reconciliation History
             </h2>
 
-            <div className="bg-white border border-slate-200/80 rounded-3xl overflow-x-auto shadow-xs">
+            <div className="bg-white border border-[#E9E0D3] rounded-[18px] overflow-x-auto shadow-xs">
               <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50 text-slate-400 uppercase font-mono text-[10px] border-b border-slate-200">
+                <thead className="bg-[#FAF3E6]/65 text-[#77716C] uppercase font-mono text-[10px] border-b border-[#E9E0D3]">
                   <tr>
                     <th className="p-3.5 pl-5">Shift ID</th>
                     <th className="p-3.5">Cashier</th>
@@ -371,16 +371,16 @@ export default function ShiftsPage() {
                     <th className="p-3.5 pr-5 text-right">Z-Report</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-[#E9E0D3]/70">
                   {shifts.map((s) => (
-                    <tr key={s.id} className="hover:bg-slate-50/60 transition">
-                      <td className="p-3.5 pl-5 font-bold font-mono text-slate-900">{s.shiftNumber}</td>
+                    <tr key={s.id} className="hover:bg-[#FAF3E6]/70 transition">
+                      <td className="p-3.5 pl-5 font-bold font-mono text-[#24212C]">{s.shiftNumber}</td>
                       <td className="p-3.5 font-medium text-slate-700">{s.cashierName}</td>
-                      <td className="p-3.5 text-slate-500 font-mono text-[11px]">
+                      <td className="p-3.5 text-[#77716C] font-mono text-[11px]">
                         {new Date(s.openedAt).toLocaleDateString()} {new Date(s.openedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                       </td>
                       <td className="p-3.5 font-mono text-slate-600">{currency}{s.openingFloat.toFixed(2)}</td>
-                      <td className="p-3.5 font-mono font-bold text-slate-900">{currency}{s.totalSales.toFixed(2)}</td>
+                      <td className="p-3.5 font-mono font-bold text-[#24212C]">{currency}{s.totalSales.toFixed(2)}</td>
                       <td className="p-3.5 font-mono text-slate-600">
                         {s.closingCashCounted !== undefined ? `${currency}${s.closingCashCounted.toFixed(2)}` : 'In Progress'}
                       </td>
@@ -404,7 +404,7 @@ export default function ShiftsPage() {
                       <td className="p-3.5 pr-5 text-right">
                         <button
                           onClick={() => setClosedZReport(s)}
-                          className="px-2.5 py-1 text-[11px] font-bold text-slate-600 hover:text-teal-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition"
+                          className="px-2.5 py-1 text-[11px] font-bold text-slate-600 hover:text-[#25A56A] bg-[#F5EFE4] hover:bg-slate-200 rounded-lg transition"
                         >
                           View Slip
                         </button>
@@ -421,8 +421,8 @@ export default function ShiftsPage() {
       {/* MID-SHIFT CASH MOVE MODAL */}
       {isCashMoveOpen && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-6 space-y-4">
-            <h3 className="font-extrabold text-sm text-slate-900">Record Mid-Shift Cash Move</h3>
+          <div className="bg-white rounded-[18px] shadow-2xl max-w-sm w-full p-6 space-y-4">
+            <h3 className="font-extrabold text-sm text-[#24212C]">Record Mid-Shift Cash Move</h3>
 
             <form onSubmit={handleCashMove} className="space-y-3 text-xs">
               <div className="grid grid-cols-2 gap-2">
@@ -432,7 +432,7 @@ export default function ShiftsPage() {
                   className={`py-2 rounded-xl font-bold border transition ${
                     moveType === 'PAY_OUT'
                       ? 'bg-amber-600 text-white border-amber-600 shadow'
-                      : 'bg-slate-50 text-slate-600'
+                      : 'bg-[#FAF3E6]/65 text-slate-600'
                   }`}
                 >
                   Cash Out (Expense)
@@ -442,8 +442,8 @@ export default function ShiftsPage() {
                   onClick={() => setMoveType('PAY_IN')}
                   className={`py-2 rounded-xl font-bold border transition ${
                     moveType === 'PAY_IN'
-                      ? 'bg-teal-600 text-white border-teal-600 shadow'
-                      : 'bg-slate-50 text-slate-600'
+                      ? 'bg-[#25A56A] text-white border-teal-600 shadow'
+                      : 'bg-[#FAF3E6]/65 text-slate-600'
                   }`}
                 >
                   Cash In (Float Add)
@@ -458,7 +458,7 @@ export default function ShiftsPage() {
                   min="1"
                   value={moveAmount}
                   onChange={(e) => setMoveAmount(Number(e.target.value))}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-mono font-bold"
+                  className="w-full px-3 py-2 bg-[#FAF3E6]/65 border border-[#E9E0D3] rounded-xl font-mono font-bold"
                 />
               </div>
 
@@ -470,7 +470,7 @@ export default function ShiftsPage() {
                   value={moveReason}
                   onChange={(e) => setMoveReason(e.target.value)}
                   placeholder="e.g. Tea / Snacks, Courier, Emergency"
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl"
+                  className="w-full px-3 py-2 bg-[#FAF3E6]/65 border border-[#E9E0D3] rounded-xl"
                 />
               </div>
 
@@ -478,13 +478,13 @@ export default function ShiftsPage() {
                 <button
                   type="button"
                   onClick={() => setIsCashMoveOpen(false)}
-                  className="flex-1 py-2 text-xs font-bold text-slate-600 bg-slate-100 rounded-xl"
+                  className="flex-1 py-2 text-xs font-bold text-slate-600 bg-[#F5EFE4] rounded-xl"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="flex-[2] py-2 text-xs font-black text-white bg-teal-600 hover:bg-teal-700 rounded-xl shadow"
+                  className="flex-[2] py-2 text-xs font-black text-white bg-[#25A56A] hover:bg-[#1B8754] rounded-xl shadow"
                 >
                   Confirm Cash Move
                 </button>
@@ -497,16 +497,16 @@ export default function ShiftsPage() {
       {/* CLOSE SHIFT BLIND COUNT MODAL */}
       {isCloseShiftOpen && activeShift && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl shadow-2xl max-w-md w-full p-6 space-y-4 max-h-[90vh] flex flex-col">
+          <div className="bg-white rounded-[18px] shadow-2xl max-w-md w-full p-6 space-y-4 max-h-[90vh] flex flex-col">
             <div>
-              <h3 className="font-extrabold text-sm text-slate-900">Close Shift & Blind Cash Count</h3>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <h3 className="font-extrabold text-sm text-[#24212C]">Close Shift & Blind Cash Count</h3>
+              <p className="text-xs text-[#77716C] mt-0.5">
                 Count the physical bills and coins in your drawer before system comparison.
               </p>
             </div>
 
             <div className="flex-1 overflow-y-auto space-y-3 pr-1 text-xs">
-              <span className="font-bold text-slate-400 uppercase tracking-wider text-[10px] block">
+              <span className="font-bold text-[#77716C] uppercase tracking-wider text-[10px] block">
                 Currency Denomination Counter
               </span>
 
@@ -521,9 +521,9 @@ export default function ShiftsPage() {
                     onChange={(e) =>
                       setDenomCounts({ ...denomCounts, [denom]: parseInt(e.target.value) || 0 })
                     }
-                    className="w-24 px-2.5 py-1 bg-slate-50 border border-slate-200 rounded-lg text-center font-mono font-bold"
+                    className="w-24 px-2.5 py-1 bg-[#FAF3E6]/65 border border-[#E9E0D3] rounded-lg text-center font-mono font-bold"
                   />
-                  <span className="font-mono text-slate-500 w-20 text-right">
+                  <span className="font-mono text-[#77716C] w-20 text-right">
                     = {currency}{((denomCounts[denom] || 0) * parseInt(denom)).toFixed(2)}
                   </span>
                 </div>
@@ -539,24 +539,24 @@ export default function ShiftsPage() {
                   onChange={(e) =>
                     setDenomCounts({ ...denomCounts, coins: parseFloat(e.target.value) || 0 })
                   }
-                  className="w-24 px-2.5 py-1 bg-slate-50 border border-slate-200 rounded-lg text-center font-mono font-bold"
+                  className="w-24 px-2.5 py-1 bg-[#FAF3E6]/65 border border-[#E9E0D3] rounded-lg text-center font-mono font-bold"
                 />
-                <span className="font-mono text-slate-500 w-20 text-right">
+                <span className="font-mono text-[#77716C] w-20 text-right">
                   = {currency}{(denomCounts['coins'] || 0).toFixed(2)}
                 </span>
               </div>
 
               {/* Summary Calculation */}
-              <div className="p-3 bg-slate-50 border border-slate-200 rounded-2xl space-y-1.5 text-xs mt-3">
+              <div className="p-3 bg-[#FAF3E6]/65 border border-[#E9E0D3] rounded-[14px] space-y-1.5 text-xs mt-3">
                 <div className="flex justify-between font-bold">
                   <span>Counted Cash:</span>
-                  <span className="font-mono text-slate-900">{currency}{effectiveCounted.toFixed(2)}</span>
+                  <span className="font-mono text-[#24212C]">{currency}{effectiveCounted.toFixed(2)}</span>
                 </div>
-                <div className="flex justify-between text-slate-500">
+                <div className="flex justify-between text-[#77716C]">
                   <span>Expected System Cash:</span>
                   <span className="font-mono">{currency}{expectedCash.toFixed(2)}</span>
                 </div>
-                <div className="flex justify-between font-black pt-1 border-t border-slate-200">
+                <div className="flex justify-between font-black pt-1 border-t border-[#E9E0D3]">
                   <span>Variance:</span>
                   <span
                     className={`font-mono ${
@@ -577,7 +577,7 @@ export default function ShiftsPage() {
               <button
                 type="button"
                 onClick={() => setIsCloseShiftOpen(false)}
-                className="flex-1 py-2.5 text-xs font-bold text-slate-600 bg-slate-100 rounded-xl"
+                className="flex-1 py-2.5 text-xs font-bold text-slate-600 bg-[#F5EFE4] rounded-xl"
               >
                 Cancel
               </button>
@@ -596,7 +596,7 @@ export default function ShiftsPage() {
       {/* PRINTABLE Z-REPORT SUMMARY SLIP */}
       {closedZReport && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-6 space-y-4 font-mono text-[11px] leading-tight text-black">
+          <div className="bg-white rounded-[18px] shadow-2xl max-w-sm w-full p-6 space-y-4 font-mono text-[11px] leading-tight text-black">
             <div className="text-center border-b border-dashed border-black/40 pb-3">
               <h3 className="font-black text-base uppercase">OURSELL POS</h3>
               <p className="font-bold">SHIFT RECONCILIATION Z-REPORT</p>
@@ -662,14 +662,14 @@ export default function ShiftsPage() {
               <button
                 type="button"
                 onClick={() => setClosedZReport(null)}
-                className="flex-1 py-2 text-xs font-bold text-slate-600 bg-slate-100 rounded-xl"
+                className="flex-1 py-2 text-xs font-bold text-slate-600 bg-[#F5EFE4] rounded-xl"
               >
                 Close
               </button>
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="flex-1 py-2 text-xs font-black text-white bg-teal-600 hover:bg-teal-700 rounded-xl shadow flex items-center justify-center gap-1.5"
+                className="flex-1 py-2 text-xs font-black text-white bg-[#25A56A] hover:bg-[#1B8754] rounded-xl shadow flex items-center justify-center gap-1.5"
               >
                 <Printer className="w-4 h-4" />
                 Print Slip

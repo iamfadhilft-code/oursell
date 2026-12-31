@@ -11,23 +11,7 @@ import { useRoleAccess } from '@/hooks/useRoleAccess';
 import { PlanGateModal } from '@/components/pricing/PlanGateModal';
 import { ImageFileInput } from '@/components/common/ImageFileInput';
 import { generateCompliantBarcode } from '@/utils/barcodeUtils';
-import {
-  Package,
-  Plus,
-  Search,
-  Filter,
-  AlertTriangle,
-  Edit2,
-  Trash2,
-  RefreshCw,
-  Barcode,
-  Layers,
-  ArrowUpDown,
-  Check,
-  X,
-  Lock,
-  Sparkles,
-} from 'lucide-react';
+import { Package, Plus, Search, Filter, AlertTriangle, Edit2, Trash2, RefreshCw, Barcode, Layers, ArrowUpDown, Check, X, Lock, Zap } from 'lucide-react';
 
 export default function InventoryPage() {
   const { activeBrandId, currency, language } = usePosStore();
@@ -71,9 +55,11 @@ export default function InventoryPage() {
   const [adjustReason, setAdjustReason] = useState<'RESTOCK' | 'DAMAGE' | 'EXPIRY'>('RESTOCK');
 
   const loadProducts = async () => {
-    let list = await db.products.toArray();
+    const localList = await db.products.toArray();
+    // Instant 0ms paint from IndexedDB before remote sync
+    setProducts(localList);
     try {
-      const res = await fetch('/api/pos/products', { cache: 'no-store' });
+      const res = await fetch('/api/pos/products');
       if (res.ok) {
         const data = await res.json();
         if (data?.success && Array.isArray(data.products)) {
@@ -96,15 +82,14 @@ export default function InventoryPage() {
             isActive: p.isActive !== false,
           }));
           if (remote.length > 0) {
-            list = remote;
-            await db.products.bulkPut(remote).catch(() => {});
+            setProducts(remote);
+            db.products.bulkPut(remote).catch(() => {});
           }
         }
       }
     } catch {
       // Offline Dexie fallback preserved
     }
-    setProducts(list);
   };
 
   useEffect(() => {
@@ -316,7 +301,7 @@ export default function InventoryPage() {
   });
 
   return (
-    <div className="flex h-screen w-full bg-[#F8FAFC] text-slate-800 font-sans overflow-hidden select-none">
+    <div className="flex h-screen w-full bg-[#FAF3E6] text-[#24212C] font-sans overflow-hidden select-none">
       <PosSidebar />
 
       <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
@@ -325,7 +310,7 @@ export default function InventoryPage() {
         <main className="flex-1 overflow-y-auto p-3 sm:p-6 pb-24 md:pb-6 space-y-5">
           {/* Limit Reached Warning Alert */}
           {isLimitReached && (
-            <div className="p-4 bg-amber-50 border border-amber-200 rounded-2xl flex items-center justify-between text-xs text-amber-900">
+            <div className="p-4 bg-amber-50 border border-amber-200 rounded-[14px] flex items-center justify-between text-xs text-amber-900">
               <div className="flex items-center gap-2">
                 <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
                 <span>
@@ -345,21 +330,21 @@ export default function InventoryPage() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <div className="flex items-center gap-2">
-                <Package className="w-6 h-6 text-teal-600" />
-                <h1 className="text-xl font-extrabold text-slate-900 tracking-tight">
+                <Package className="w-6 h-6 text-[#25A56A]" />
+                <h1 className="text-xl font-extrabold text-[#24212C] tracking-tight">
                   Inventory & Stock Management
                 </h1>
               </div>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs text-[#77716C] mt-0.5">
                 Manage SKUs, automated barcode generation, pricing tiers, and physical stocktakes.
               </p>
             </div>
 
             <div className="flex items-center gap-3">
               {/* Product Catalog Usage Badge */}
-              <div className="px-3.5 py-2 rounded-2xl bg-white border border-slate-200 text-xs font-semibold text-slate-700 flex items-center gap-2 shadow-xs">
-                <span className="text-[11px] text-slate-500 uppercase tracking-wider font-bold">Catalog:</span>
-                <strong className="font-mono text-slate-900">
+              <div className="px-3.5 py-2 rounded-[14px] bg-white border border-[#E9E0D3] text-xs font-semibold text-slate-700 flex items-center gap-2 shadow-xs">
+                <span className="text-[11px] text-[#77716C] uppercase tracking-wider font-bold">Catalog:</span>
+                <strong className="font-mono text-[#24212C]">
                   {products.length} {limits.products !== null ? `/ ${limits.products}` : 'Products'}
                 </strong>
                 {limits.products === null ? (
@@ -371,7 +356,7 @@ export default function InventoryPage() {
                     className={`text-[10px] font-black px-2 py-0.5 rounded-full uppercase ${
                       isLimitReached
                         ? 'bg-red-100 text-red-800 border border-red-200'
-                        : 'bg-slate-100 text-slate-700 border border-slate-200'
+                        : 'bg-[#F5EFE4] text-slate-700 border border-[#E9E0D3]'
                     }`}
                   >
                     {isLimitReached ? 'Limit Reached' : `${limits.products - products.length} left`}
@@ -382,7 +367,7 @@ export default function InventoryPage() {
               {isAdmin ? (
                 <button
                   onClick={handleOpenAdd}
-                  className="px-4 py-2.5 bg-teal-600 hover:bg-teal-700 text-white rounded-2xl text-xs font-bold transition flex items-center gap-1.5 shadow-md shadow-teal-600/20 active:scale-95 self-start sm:self-auto"
+                  className="px-4 py-2.5 bg-[#25A56A] hover:bg-[#1B8754] text-white rounded-[14px] text-xs font-bold transition flex items-center gap-1.5 shadow-md shadow-teal-600/20 active:scale-95 self-start sm:self-auto"
                 >
                   <Plus className="w-4 h-4" />
                   <span>{t.addProduct}</span>
@@ -390,7 +375,7 @@ export default function InventoryPage() {
               ) : (
                 <div
                   title="Restricted: Only Store Administrators can add products"
-                  className="px-4 py-2.5 bg-slate-100 text-slate-400 border border-slate-200 rounded-2xl text-xs font-bold flex items-center gap-1.5 cursor-not-allowed select-none self-start sm:self-auto"
+                  className="px-4 py-2.5 bg-[#F5EFE4] text-[#77716C] border border-[#E9E0D3] rounded-[14px] text-xs font-bold flex items-center gap-1.5 cursor-not-allowed select-none self-start sm:self-auto"
                 >
                   <Lock className="w-3.5 h-3.5" />
                   <span>{t.addProduct} (Admin Only)</span>
@@ -401,7 +386,7 @@ export default function InventoryPage() {
 
           {/* Role Mode Banner for Staff */}
           {isStaff && (
-            <div className="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 flex items-center gap-2 text-xs text-amber-900 shadow-xs">
+            <div className="bg-amber-50 border border-amber-200 rounded-[14px] p-3.5 flex items-center gap-2 text-xs text-amber-900 shadow-xs">
               <Lock className="w-4 h-4 text-amber-600 shrink-0" />
               <span>
                 <strong>Store Staff Mode (Read-Only):</strong> Staff associates can search the catalog and check stock levels. Adding, editing, or deleting products is restricted to Store Administrators.
@@ -410,16 +395,16 @@ export default function InventoryPage() {
           )}
 
           {/* Filters Bar */}
-          <div className="bg-white p-4 rounded-3xl border border-slate-200/80 shadow-xs flex flex-wrap items-center justify-between gap-3">
+          <div className="bg-white p-4 rounded-[18px] border border-[#E9E0D3] shadow-xs flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-1 items-center gap-3 min-w-[240px]">
               <div className="relative flex-1">
-                <Search className="w-4 h-4 absolute left-3.5 top-3 text-slate-400" />
+                <Search className="w-4 h-4 absolute left-3.5 top-3 text-[#77716C]" />
                 <input
                   type="text"
                   placeholder="Search by title, SKU, or barcode..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:border-teal-500"
+                  className="w-full pl-10 pr-4 py-2 text-xs bg-[#FAF3E6]/65 border border-[#E9E0D3] rounded-xl focus:bg-white focus:outline-none focus:border-[#25A56A]"
                 />
               </div>
 
@@ -427,7 +412,7 @@ export default function InventoryPage() {
               <select
                 value={selectedCategory}
                 onChange={(e) => setSelectedCategory(e.target.value)}
-                className="px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl font-semibold text-slate-700 focus:outline-none focus:border-teal-500"
+                className="px-3 py-2 text-xs bg-[#FAF3E6]/65 border border-[#E9E0D3] rounded-xl font-semibold text-slate-700 focus:outline-none focus:border-[#25A56A]"
               >
                 {categories.map((c) => (
                   <option key={c} value={c}>
@@ -443,7 +428,7 @@ export default function InventoryPage() {
                 type="checkbox"
                 checked={lowStockOnly}
                 onChange={(e) => setLowStockOnly(e.target.checked)}
-                className="w-4 h-4 rounded text-teal-600 focus:ring-teal-500"
+                className="w-4 h-4 rounded text-[#25A56A] focus:ring-[#25A56A]/20"
               />
               <span className="flex items-center gap-1 text-amber-700">
                 <AlertTriangle className="w-3.5 h-3.5" />
@@ -453,10 +438,10 @@ export default function InventoryPage() {
           </div>
 
           {/* Product Data Table */}
-          <div className="bg-white border border-slate-200/80 rounded-3xl overflow-hidden shadow-xs">
+          <div className="bg-white border border-[#E9E0D3] rounded-[18px] overflow-hidden shadow-xs">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50 text-slate-400 uppercase font-mono text-[10px] border-b border-slate-200">
+                <thead className="bg-[#FAF3E6]/65 text-[#77716C] uppercase font-mono text-[10px] border-b border-[#E9E0D3]">
                   <tr>
                     <th className="p-3.5 pl-5">Product Details</th>
                     <th className="p-3.5">Category</th>
@@ -468,10 +453,10 @@ export default function InventoryPage() {
                     <th className="p-3.5 pr-5 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-[#E9E0D3]/70">
                   {filtered.length === 0 ? (
                     <tr>
-                      <td colSpan={8} className="p-10 text-center text-slate-400 text-xs">
+                      <td colSpan={8} className="p-10 text-center text-[#77716C] text-xs">
                         No products found matching filters.
                       </td>
                     </tr>
@@ -481,10 +466,10 @@ export default function InventoryPage() {
                       const isOutOfStock = prod.stock === 0;
 
                       return (
-                        <tr key={prod.id} className="hover:bg-slate-50/60 transition">
+                        <tr key={prod.id} className="hover:bg-[#FAF3E6]/70 transition">
                           <td className="p-3.5 pl-5">
                             <div className="flex items-center gap-3">
-                              <div className="w-10 h-10 rounded-xl overflow-hidden bg-slate-100 shrink-0 border border-slate-200">
+                              <div className="w-10 h-10 rounded-xl overflow-hidden bg-[#F5EFE4] shrink-0 border border-[#E9E0D3]">
                                 {prod.image && (
                                   <img
                                     src={prod.image}
@@ -497,7 +482,7 @@ export default function InventoryPage() {
                                 <span className="font-bold text-slate-800 text-xs block leading-tight">
                                   {prod.title}
                                 </span>
-                                <span className="font-mono text-[10px] text-slate-400">
+                                <span className="font-mono text-[10px] text-[#77716C]">
                                   SKU: {prod.sku}
                                 </span>
                               </div>
@@ -505,8 +490,8 @@ export default function InventoryPage() {
                           </td>
                           <td className="p-3.5 font-medium text-slate-600">{prod.category}</td>
                           <td className="p-3.5 font-mono text-slate-600 font-semibold">{prod.barcode}</td>
-                          <td className="p-3.5 font-mono text-slate-500">{currency}{prod.costPrice.toFixed(2)}</td>
-                          <td className="p-3.5 font-mono font-bold text-slate-900">{currency}{prod.sellingPrice.toFixed(2)}</td>
+                          <td className="p-3.5 font-mono text-[#77716C]">{currency}{prod.costPrice.toFixed(2)}</td>
+                          <td className="p-3.5 font-mono font-bold text-[#24212C]">{currency}{prod.sellingPrice.toFixed(2)}</td>
                           <td className="p-3.5 font-mono text-slate-600">{prod.taxRate}%</td>
                           <td className="p-3.5">
                             {isOutOfStock ? (
@@ -529,21 +514,21 @@ export default function InventoryPage() {
                               <>
                                 <button
                                   onClick={() => setAdjustingProduct(prod)}
-                                  className="px-2.5 py-1 text-[11px] font-bold text-teal-700 bg-teal-50 hover:bg-teal-100 rounded-lg transition"
+                                  className="px-2.5 py-1 text-[11px] font-bold text-[#25A56A] bg-[#E9F8F0] hover:bg-[#D1F2E1] rounded-lg transition"
                                   title="Adjust Stock"
                                 >
                                   Stock +/-
                                 </button>
                                 <button
                                   onClick={() => handleOpenEdit(prod)}
-                                  className="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100 transition"
+                                  className="p-1.5 text-[#77716C] hover:text-slate-700 rounded-lg hover:bg-[#F5EFE4] transition"
                                   title="Edit"
                                 >
                                   <Edit2 className="w-3.5 h-3.5" />
                                 </button>
                                 <button
                                   onClick={() => handleDeleteProduct(prod.id)}
-                                  className="p-1.5 text-slate-400 hover:text-red-600 rounded-lg hover:bg-red-50 transition"
+                                  className="p-1.5 text-[#77716C] hover:text-red-600 rounded-lg hover:bg-red-50 transition"
                                   title="Delete"
                                 >
                                   <Trash2 className="w-3.5 h-3.5" />
@@ -552,9 +537,9 @@ export default function InventoryPage() {
                             ) : (
                               <span
                                 title="Product modifications and deletions restricted to Store Administrators"
-                                className="inline-flex items-center gap-1 text-[10px] font-bold text-slate-400 bg-slate-100 px-2.5 py-1 rounded-lg"
+                                className="inline-flex items-center gap-1 text-[10px] font-bold text-[#77716C] bg-[#F5EFE4] px-2.5 py-1 rounded-lg"
                               >
-                                <Lock className="w-3 h-3 text-slate-400" />
+                                <Lock className="w-3 h-3 text-[#77716C]" />
                                 <span>Read Only</span>
                               </span>
                             )}
@@ -573,14 +558,14 @@ export default function InventoryPage() {
       {/* ADD / EDIT PRODUCT MODAL */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl shadow-2xl max-w-lg w-full overflow-hidden max-h-[90vh] flex flex-col">
+          <div className="bg-white rounded-[18px] shadow-2xl max-w-lg w-full overflow-hidden max-h-[90vh] flex flex-col">
             <div className="p-5 bg-slate-900 text-white flex items-center justify-between">
               <h3 className="font-bold text-sm">
                 {editingProduct ? 'Edit Product SKU' : 'Add New Retail Product'}
               </h3>
               <button
                 onClick={() => setIsModalOpen(false)}
-                className="p-1 text-slate-400 hover:text-white rounded-lg"
+                className="p-1 text-[#77716C] hover:text-white rounded-lg"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -595,7 +580,7 @@ export default function InventoryPage() {
                   value={formTitle}
                   onChange={(e) => setFormTitle(e.target.value)}
                   placeholder="e.g. Organic Almond Milk 1L"
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:border-teal-500"
+                  className="w-full px-3 py-2 bg-[#FAF3E6]/65 border border-[#E9E0D3] rounded-xl focus:bg-white focus:outline-none focus:border-[#25A56A]"
                 />
               </div>
 
@@ -606,7 +591,7 @@ export default function InventoryPage() {
                     <button
                       type="button"
                       onClick={generateBarcode}
-                      className="text-[10px] text-teal-600 font-bold hover:underline"
+                      className="text-[10px] text-[#25A56A] font-bold hover:underline"
                     >
                       Auto-generate
                     </button>
@@ -616,7 +601,7 @@ export default function InventoryPage() {
                     required
                     value={formBarcode}
                     onChange={(e) => setFormBarcode(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-mono focus:bg-white focus:outline-none focus:border-teal-500"
+                    className="w-full px-3 py-2 bg-[#FAF3E6]/65 border border-[#E9E0D3] rounded-xl font-mono focus:bg-white focus:outline-none focus:border-[#25A56A]"
                   />
                 </div>
                 <div>
@@ -625,7 +610,7 @@ export default function InventoryPage() {
                     type="text"
                     value={formSku}
                     onChange={(e) => setFormSku(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-mono focus:bg-white focus:outline-none focus:border-teal-500"
+                    className="w-full px-3 py-2 bg-[#FAF3E6]/65 border border-[#E9E0D3] rounded-xl font-mono focus:bg-white focus:outline-none focus:border-[#25A56A]"
                   />
                 </div>
               </div>
@@ -636,7 +621,7 @@ export default function InventoryPage() {
                   <select
                     value={formCategory}
                     onChange={(e) => setFormCategory(e.target.value)}
-                    className="w-full px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:border-teal-500"
+                    className="w-full px-2.5 py-2 bg-[#FAF3E6]/65 border border-[#E9E0D3] rounded-xl focus:bg-white focus:outline-none focus:border-[#25A56A]"
                   >
                     {categories.filter((c) => c !== 'All').map((c) => (
                       <option key={c} value={c}>{c}</option>
@@ -650,7 +635,7 @@ export default function InventoryPage() {
                     step="0.01"
                     value={formCost}
                     onChange={(e) => setFormCost(Number(e.target.value))}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-mono"
+                    className="w-full px-3 py-2 bg-[#FAF3E6]/65 border border-[#E9E0D3] rounded-xl font-mono"
                   />
                 </div>
                 <div>
@@ -661,7 +646,7 @@ export default function InventoryPage() {
                     required
                     value={formPrice}
                     onChange={(e) => setFormPrice(Number(e.target.value))}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-mono font-bold text-slate-900"
+                    className="w-full px-3 py-2 bg-[#FAF3E6]/65 border border-[#E9E0D3] rounded-xl font-mono font-bold text-[#24212C]"
                   />
                 </div>
               </div>
@@ -673,7 +658,7 @@ export default function InventoryPage() {
                     type="number"
                     value={formTax}
                     onChange={(e) => setFormTax(Number(e.target.value))}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-mono"
+                    className="w-full px-3 py-2 bg-[#FAF3E6]/65 border border-[#E9E0D3] rounded-xl font-mono"
                   />
                 </div>
                 <div>
@@ -683,7 +668,7 @@ export default function InventoryPage() {
                     required
                     value={formStock}
                     onChange={(e) => setFormStock(Number(e.target.value))}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-mono font-bold"
+                    className="w-full px-3 py-2 bg-[#FAF3E6]/65 border border-[#E9E0D3] rounded-xl font-mono font-bold"
                   />
                 </div>
                 <div>
@@ -692,7 +677,7 @@ export default function InventoryPage() {
                     type="number"
                     value={formLowThreshold}
                     onChange={(e) => setFormLowThreshold(Number(e.target.value))}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-mono"
+                    className="w-full px-3 py-2 bg-[#FAF3E6]/65 border border-[#E9E0D3] rounded-xl font-mono"
                   />
                 </div>
               </div>
@@ -703,17 +688,17 @@ export default function InventoryPage() {
                 label="Product Image (Upload from Files or Link)"
               />
 
-              <div className="pt-3 flex gap-2 border-t border-slate-100">
+              <div className="pt-3 flex gap-2 border-t border-[#E9E0D3]/70">
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="flex-1 py-2.5 text-xs font-bold text-slate-600 bg-slate-100 rounded-xl hover:bg-slate-200"
+                  className="flex-1 py-2.5 text-xs font-bold text-slate-600 bg-[#F5EFE4] rounded-xl hover:bg-slate-200"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="flex-[2] py-2.5 text-xs font-extrabold text-white bg-teal-600 hover:bg-teal-700 rounded-xl shadow"
+                  className="flex-[2] py-2.5 text-xs font-extrabold text-white bg-[#25A56A] hover:bg-[#1B8754] rounded-xl shadow"
                 >
                   Save Product Record
                 </button>
@@ -726,10 +711,10 @@ export default function InventoryPage() {
       {/* STOCK ADJUSTMENT MODAL */}
       {adjustingProduct && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-6 space-y-4">
+          <div className="bg-white rounded-[18px] shadow-2xl max-w-sm w-full p-6 space-y-4">
             <div>
-              <h3 className="font-extrabold text-sm text-slate-900">Physical Stock Adjustment</h3>
-              <p className="text-xs text-slate-500 mt-0.5">{adjustingProduct.title}</p>
+              <h3 className="font-extrabold text-sm text-[#24212C]">Physical Stock Adjustment</h3>
+              <p className="text-xs text-[#77716C] mt-0.5">{adjustingProduct.title}</p>
             </div>
 
             <form onSubmit={handleStockAdjust} className="space-y-3 text-xs">
@@ -738,7 +723,7 @@ export default function InventoryPage() {
                 <select
                   value={adjustReason}
                   onChange={(e) => setAdjustReason(e.target.value as 'RESTOCK' | 'DAMAGE' | 'EXPIRY')}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-semibold"
+                  className="w-full px-3 py-2 bg-[#FAF3E6]/65 border border-[#E9E0D3] rounded-xl font-semibold"
                 >
                   <option value="RESTOCK">Restock / Add Inward Stock (+)</option>
                   <option value="DAMAGE">Damaged / Broken Scrap (-)</option>
@@ -754,16 +739,16 @@ export default function InventoryPage() {
                   required
                   value={adjustQty}
                   onChange={(e) => setAdjustQty(Number(e.target.value))}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-mono font-bold"
+                  className="w-full px-3 py-2 bg-[#FAF3E6]/65 border border-[#E9E0D3] rounded-xl font-mono font-bold"
                 />
               </div>
 
-              <div className="p-3 bg-slate-50 rounded-xl text-[11px] text-slate-600 space-y-0.5">
+              <div className="p-3 bg-[#FAF3E6]/65 rounded-xl text-[11px] text-slate-600 space-y-0.5">
                 <div className="flex justify-between">
                   <span>Current Stock:</span>
                   <strong>{adjustingProduct.stock}</strong>
                 </div>
-                <div className="flex justify-between font-bold text-teal-700">
+                <div className="flex justify-between font-bold text-[#25A56A]">
                   <span>After Adjustment:</span>
                   <strong>
                     {adjustReason === 'RESTOCK'
@@ -777,13 +762,13 @@ export default function InventoryPage() {
                 <button
                   type="button"
                   onClick={() => setAdjustingProduct(null)}
-                  className="flex-1 py-2 text-xs font-bold text-slate-600 bg-slate-100 rounded-xl"
+                  className="flex-1 py-2 text-xs font-bold text-slate-600 bg-[#F5EFE4] rounded-xl"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="flex-1 py-2 text-xs font-black text-white bg-teal-600 hover:bg-teal-700 rounded-xl shadow"
+                  className="flex-1 py-2 text-xs font-black text-white bg-[#25A56A] hover:bg-[#1B8754] rounded-xl shadow"
                 >
                   Confirm Stock
                 </button>

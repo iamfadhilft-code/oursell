@@ -95,22 +95,25 @@ export function DevCoreSidebar({
 
   return (
     <>
-      {/* Mobile Backdrop */}
       {isMobileOpen && (
         <div
-          className="fixed inset-0 bg-[#0B1220]/70 backdrop-blur-xs z-40 lg:hidden transition-opacity"
+          className="fixed inset-0 bg-[#24212C]/45 backdrop-blur-xs z-40 lg:hidden transition-opacity"
           onClick={onCloseMobile}
         />
       )}
 
-      {/* Dark Navy Enterprise Sidebar */}
+      {/* White Warm-Bordered Enterprise Sidebar (Dark toggle supported) */}
       <aside
-        className={`fixed lg:sticky top-0 lg:top-3 start-0 h-screen lg:h-[calc(100vh-1.5rem)] z-50 flex flex-col justify-between bg-gradient-to-b from-[#0B1220] via-[#0E1729] to-[#080E1A] text-slate-300 border-r lg:border border-slate-800/80 lg:rounded-3xl shadow-2xl transition-all duration-300 ease-out ${
-          isCollapsed ? 'w-72 lg:w-[78px]' : 'w-72 lg:w-[256px]'
-        } ${isMobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}
+        className={`fixed lg:sticky top-0 lg:top-3 start-0 h-screen lg:h-[calc(100vh-1.5rem)] z-50 flex flex-col justify-between border-e lg:border lg:rounded-[18px] transition-all duration-300 ease-out ${
+          isDark
+            ? 'bg-gradient-to-b from-[#0B1220] via-[#0E1729] to-[#080E1A] text-slate-300 border-slate-800/80 shadow-2xl'
+            : 'bg-white text-[#24212C] border-[#E9E0D3] shadow-[0_8px_30px_rgba(20,35,60,0.06)]'
+        } ${isCollapsed ? 'w-72 lg:w-[78px]' : 'w-72 lg:w-[256px]'} ${
+          isMobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
+        }`}
       >
-        {/* TOP: Oursell Logo + CORE Branding + Collapse Toggle */}
-        <div className="px-4 pt-5 pb-4 border-b border-white/[0.07]">
+        {/* TOP: Logo + CORE Branding + Collapse Toggle */}
+        <div className={`px-4 pt-5 pb-4 border-b ${isDark ? 'border-white/[0.07]' : 'border-[#E9E0D3]'}`}>
           <div
             className={`flex items-center ${
               isCollapsed ? 'lg:justify-center justify-between' : 'justify-between'
@@ -119,62 +122,69 @@ export function DevCoreSidebar({
             <button
               type="button"
               onClick={() => handleSelect('overview')}
-              className="flex items-center gap-3 text-left group cursor-pointer min-w-0"
+              className="flex items-center gap-3 text-start group cursor-pointer min-w-0"
             >
               <div className="relative shrink-0">
                 <img
                   src="/logo.png"
                   alt="OURSELL"
-                  className="w-9 h-9 rounded-xl object-cover ring-2 ring-[#1769E8]/40 shadow-md group-hover:scale-105 transition-transform duration-200"
+                  className="w-9 h-9 rounded-[11px] object-cover ring-1 ring-[#E9E0D3] shadow-xs group-hover:scale-105 transition-transform duration-200"
                 />
-                <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 ring-2 ring-[#0B1220]" />
+                <span className={`absolute -bottom-0.5 -end-0.5 w-2.5 h-2.5 rounded-full bg-[#25A56A] ring-2 ${isDark ? 'ring-[#0B1220]' : 'ring-white'}`} />
               </div>
 
               <div className={`${isCollapsed ? 'lg:hidden' : 'block'} min-w-0`}>
                 <div className="flex items-center gap-1.5">
-                  <span className="text-sm font-black tracking-tight text-white truncate">
+                  <span className={`text-sm font-extrabold tracking-tight truncate ${isDark ? 'text-white' : 'text-[#24212C]'}`}>
                     Oursell
                   </span>
-                  <span className="px-1.5 py-0.5 rounded-md bg-[#1769E8] text-white text-[9px] font-black uppercase tracking-widest shadow-primary-glow">
+                  <span className="px-1.5 py-0.5 rounded-full bg-[#F3EEFF] border border-[#6941E8]/25 text-[#6941E8] text-[9px] font-bold uppercase tracking-widest">
                     CORE
                   </span>
                 </div>
-                <p className="text-[10px] font-medium text-slate-400 truncate">
+                <p className={`text-[10px] font-medium truncate ${isDark ? 'text-slate-400' : 'text-[#77716C]'}`}>
                   Super Admin Console
                 </p>
               </div>
             </button>
 
-            {/* Mobile Close */}
             <button
               type="button"
               onClick={onCloseMobile}
-              className="lg:hidden w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white flex items-center justify-center transition cursor-pointer"
+              className={`lg:hidden w-8 h-8 rounded-[10px] flex items-center justify-center transition cursor-pointer ${
+                isDark
+                  ? 'bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white'
+                  : 'bg-[#FAF3E6] hover:bg-[#F5EFE4] text-[#77716C] hover:text-[#24212C]'
+              }`}
               aria-label="Close Sidebar"
             >
               <X className="w-4 h-4" />
             </button>
 
-            {/* Desktop Collapse Toggle */}
             <button
               type="button"
               onClick={handleToggleCollapse}
               title={isCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
-              className={`hidden lg:flex w-7 h-7 rounded-lg bg-white/[0.06] hover:bg-[#1769E8] text-slate-400 hover:text-white items-center justify-center transition-all duration-150 cursor-pointer shrink-0 ${
-                isCollapsed ? 'lg:hidden' : ''
-              }`}
+              className={`hidden lg:flex w-7 h-7 rounded-[9px] items-center justify-center transition-all duration-150 cursor-pointer shrink-0 ${
+                isDark
+                  ? 'bg-white/[0.06] hover:bg-[#25A56A] text-slate-400 hover:text-white'
+                  : 'bg-[#FAF3E6] hover:bg-[#E9F8F0] text-[#77716C] hover:text-[#25A56A]'
+              } ${isCollapsed ? 'lg:hidden' : ''}`}
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
           </div>
 
-          {/* Expand button when collapsed on desktop */}
           {isCollapsed && (
             <button
               type="button"
               onClick={handleToggleCollapse}
               title="Expand Sidebar"
-              className="hidden lg:flex w-full mt-3 py-1.5 rounded-xl bg-white/[0.05] hover:bg-[#1769E8] text-slate-400 hover:text-white items-center justify-center transition-all duration-150 cursor-pointer"
+              className={`hidden lg:flex w-full mt-3 py-1.5 rounded-[10px] items-center justify-center transition-all duration-150 cursor-pointer ${
+                isDark
+                  ? 'bg-white/[0.05] hover:bg-[#25A56A] text-slate-400 hover:text-white'
+                  : 'bg-[#FAF3E6] hover:bg-[#E9F8F0] text-[#77716C] hover:text-[#25A56A]'
+              }`}
             >
               <ChevronRight className="w-4 h-4" />
             </button>
@@ -186,7 +196,7 @@ export function DevCoreSidebar({
           {navGroups.map((group) => (
             <div key={group.groupLabel} className="space-y-1">
               {!isCollapsed && (
-                <div className="px-3 pb-1 text-[10px] font-bold uppercase tracking-widest text-slate-500">
+                <div className={`px-3 pb-1 text-[10px] font-bold uppercase tracking-widest ${isDark ? 'text-slate-500' : 'text-[#A19A90]'}`}>
                   {group.groupLabel}
                 </div>
               )}
@@ -201,58 +211,66 @@ export function DevCoreSidebar({
                     type="button"
                     onClick={() => handleSelect(item.id)}
                     title={isCollapsed ? item.label : undefined}
-                    className={`relative group w-full min-h-[42px] px-3 rounded-xl flex items-center ${
+                    className={`relative group w-full min-h-[42px] px-3 rounded-[12px] flex items-center ${
                       isCollapsed ? 'lg:justify-center lg:px-0' : 'justify-start'
                     } gap-3 transition-all duration-150 cursor-pointer ${
                       isActive
-                        ? 'bg-[#1769E8] text-white shadow-primary-glow'
-                        : 'text-slate-400 hover:text-white hover:bg-white/[0.07]'
+                        ? isDark
+                          ? 'bg-[#25A56A] text-white shadow-primary-glow'
+                          : 'bg-[#E9F8F0] text-[#25A56A] font-bold'
+                        : isDark
+                        ? 'text-slate-400 hover:text-white hover:bg-white/[0.07]'
+                        : 'text-[#5B5550] hover:text-[#24212C] hover:bg-[#FAF3E6]'
                     }`}
                   >
-                    {/* Active left accent indicator when expanded */}
                     {isActive && !isCollapsed && (
-                      <span className="absolute left-0 top-2 bottom-2 w-1 rounded-r-full bg-white/90" />
+                      <span
+                        className={`absolute start-0 top-2 bottom-2 w-1 rounded-e-full ${
+                          isDark ? 'bg-white/90' : 'bg-[#25A56A]'
+                        }`}
+                      />
                     )}
 
                     <Icon
                       className={`w-[18px] h-[18px] shrink-0 transition-transform duration-150 ${
                         isActive
-                          ? 'text-white stroke-[2.3]'
-                          : 'text-slate-400 group-hover:text-white group-hover:scale-105 stroke-[1.9]'
+                          ? isDark
+                            ? 'text-white stroke-[2.3]'
+                            : 'text-[#25A56A] stroke-[2.3]'
+                          : isDark
+                          ? 'text-slate-400 group-hover:text-white stroke-[1.9]'
+                          : 'text-[#77716C] group-hover:text-[#24212C] stroke-[1.9]'
                       }`}
                     />
 
                     <span
-                      className={`${
-                        isCollapsed ? 'lg:hidden' : 'block'
-                      } text-[13px] font-semibold tracking-tight truncate`}
+                      className={`${isCollapsed ? 'lg:hidden' : 'block'} text-[13px] font-semibold tracking-tight truncate`}
                     >
                       {item.label}
                     </span>
 
-                    {/* Expanded Badge */}
                     {item.badge !== undefined && item.badge > 0 && (
                       <span
                         className={`${
                           isCollapsed ? 'lg:hidden' : 'inline-flex'
-                        } ms-auto px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
+                        } ms-auto px-2 py-0.5 rounded-full text-[10px] font-bold ${
                           isActive
-                            ? 'bg-white text-[#1769E8]'
-                            : 'bg-[#1769E8] text-white'
+                            ? isDark
+                              ? 'bg-white text-[#25A56A]'
+                              : 'bg-[#25A56A] text-white'
+                            : 'bg-[#FFF3BF] text-[#6E5200] border border-[#FFD84D]'
                         }`}
                       >
                         {item.badge}
                       </span>
                     )}
 
-                    {/* Collapsed Badge Dot */}
                     {item.badge !== undefined && item.badge > 0 && isCollapsed && (
-                      <span className="hidden lg:block absolute top-2 right-2.5 w-2 h-2 rounded-full bg-emerald-400 ring-2 ring-[#0B1220]" />
+                      <span className={`hidden lg:block absolute top-2 end-2.5 w-2 h-2 rounded-full bg-[#25A56A] ring-2 ${isDark ? 'ring-[#0B1220]' : 'ring-white'}`} />
                     )}
 
-                    {/* Collapsed Desktop Tooltip */}
                     {isCollapsed && (
-                      <span className="hidden lg:block absolute left-[72px] px-3 py-1.5 rounded-xl bg-[#0B1220] border border-slate-700/80 text-white text-xs font-bold whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity duration-150 shadow-xl z-50">
+                      <span className="hidden lg:block absolute start-[72px] px-3 py-1.5 rounded-[10px] bg-[#24212C] text-white text-xs font-bold whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity duration-150 shadow-lg z-50">
                         {item.label}
                       </span>
                     )}
@@ -264,14 +282,15 @@ export function DevCoreSidebar({
         </nav>
 
         {/* BOTTOM: Theme Switcher, Help & Sign Out */}
-        <div className="p-3 border-t border-white/[0.07] space-y-2">
-          {/* Theme Switcher */}
+        <div className={`p-3 border-t space-y-2 ${isDark ? 'border-white/[0.07]' : 'border-[#E9E0D3]'}`}>
           <div
             className={`flex items-center ${
               isCollapsed ? 'lg:flex-col lg:p-1' : 'justify-between px-2.5 py-1.5'
-            } gap-1 rounded-xl bg-white/[0.04] border border-white/[0.06]`}
+            } gap-1 rounded-[11px] border ${
+              isDark ? 'bg-white/[0.04] border-white/[0.06]' : 'bg-[#FAF3E6] border-[#E9E0D3]'
+            }`}
           >
-            <span className={`${isCollapsed ? 'lg:hidden' : 'block'} text-[11px] font-semibold text-slate-400`}>
+            <span className={`${isCollapsed ? 'lg:hidden' : 'block'} text-[11px] font-semibold ${isDark ? 'text-slate-400' : 'text-[#77716C]'}`}>
               Appearance
             </span>
             <div className={`flex ${isCollapsed ? 'lg:flex-col' : ''} items-center gap-1`}>
@@ -280,10 +299,10 @@ export function DevCoreSidebar({
                 onClick={() => {
                   if (isDark) toggleTheme();
                 }}
-                title="Light Theme"
-                className={`w-7 h-7 rounded-lg flex items-center justify-center transition cursor-pointer ${
+                title="Warm Editorial Light Theme"
+                className={`w-7 h-7 rounded-[8px] flex items-center justify-center transition cursor-pointer ${
                   !isDark
-                    ? 'bg-[#1769E8] text-white shadow-xs'
+                    ? 'bg-[#25A56A] text-white shadow-xs'
                     : 'text-slate-400 hover:text-white'
                 }`}
               >
@@ -295,10 +314,10 @@ export function DevCoreSidebar({
                   if (!isDark) toggleTheme();
                 }}
                 title="Dark Theme"
-                className={`w-7 h-7 rounded-lg flex items-center justify-center transition cursor-pointer ${
+                className={`w-7 h-7 rounded-[8px] flex items-center justify-center transition cursor-pointer ${
                   isDark
-                    ? 'bg-[#1769E8] text-white shadow-xs'
-                    : 'text-slate-400 hover:text-white'
+                    ? 'bg-[#25A56A] text-white shadow-xs'
+                    : 'text-[#77716C] hover:text-[#24212C]'
                 }`}
               >
                 <Moon className="w-3.5 h-3.5" />
@@ -306,15 +325,16 @@ export function DevCoreSidebar({
             </div>
           </div>
 
-          {/* Help & Logout */}
           <div className={`flex ${isCollapsed ? 'lg:flex-col' : ''} items-center gap-1.5`}>
             <button
               type="button"
               onClick={() => alert('OURSELL Dev Core Operating System v3.2.1 • Enterprise Build')}
               title="System Documentation & Help"
-              className={`flex-1 min-h-[38px] px-3 rounded-xl text-slate-400 hover:text-white hover:bg-white/[0.06] flex items-center justify-center gap-2 transition cursor-pointer ${
-                isCollapsed ? 'lg:px-0 lg:w-full' : ''
-              }`}
+              className={`flex-1 min-h-[38px] px-3 rounded-[11px] flex items-center justify-center gap-2 transition cursor-pointer ${
+                isDark
+                  ? 'text-slate-400 hover:text-white hover:bg-white/[0.06]'
+                  : 'text-[#77716C] hover:text-[#24212C] hover:bg-[#FAF3E6]'
+              } ${isCollapsed ? 'lg:px-0 lg:w-full' : ''}`}
             >
               <HelpCircle className="w-4 h-4 shrink-0" />
               <span className={`${isCollapsed ? 'lg:hidden' : 'block'} text-xs font-semibold`}>
@@ -326,9 +346,11 @@ export function DevCoreSidebar({
               type="button"
               onClick={() => logout()}
               title="Sign Out"
-              className={`flex-1 min-h-[38px] px-3 rounded-xl text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 flex items-center justify-center gap-2 transition cursor-pointer ${
-                isCollapsed ? 'lg:px-0 lg:w-full' : ''
-              }`}
+              className={`flex-1 min-h-[38px] px-3 rounded-[11px] flex items-center justify-center gap-2 transition cursor-pointer ${
+                isDark
+                  ? 'text-slate-400 hover:text-rose-400 hover:bg-rose-500/10'
+                  : 'text-[#77716C] hover:text-[#C9363B] hover:bg-rose-50'
+              } ${isCollapsed ? 'lg:px-0 lg:w-full' : ''}`}
             >
               <LogOut className="w-4 h-4 shrink-0" />
               <span className={`${isCollapsed ? 'lg:hidden' : 'block'} text-xs font-semibold`}>

@@ -19,29 +19,7 @@ import {
   THEME_PRESET_PALETTES,
   resolveCustomizationWithDefaults,
 } from '@/types/storefront';
-import {
-  Palette,
-  Image as ImageIcon,
-  Type,
-  Sparkles,
-  QrCode,
-  Monitor,
-  Smartphone,
-  Save,
-  Eye,
-  Upload,
-  RotateCcw,
-  CheckCircle2,
-  AlertCircle,
-  Loader2,
-  Download,
-  ExternalLink,
-  Plus,
-  Trash2,
-  Copy,
-  Check,
-  Printer,
-} from 'lucide-react';
+import { Palette, Image as ImageIcon, Type, Zap, QrCode, Monitor, Smartphone, Save, Eye, Upload, RotateCcw, CheckCircle2, AlertCircle, Loader2, Download, ExternalLink, Plus, Trash2, Copy, Check, Printer } from 'lucide-react';
 
 type StudioTab = 'theme' | 'images' | 'text' | 'products' | 'qr_settings';
 
@@ -345,7 +323,7 @@ export default function PosStoreCustomizationPage() {
         <div className="flex-1 flex flex-col">
           <PosHeader />
           <div className="flex-1 flex items-center justify-center p-6">
-            <div className="bg-white rounded-3xl p-8 border border-slate-200 max-w-md text-center space-y-2">
+            <div className="bg-white rounded-[18px] p-8 border border-[#E9E0D3] max-w-md text-center space-y-2">
               <AlertCircle className="w-10 h-10 text-red-500 mx-auto" />
               <h2 className="text-lg font-black">Access Denied</h2>
               <p className="text-xs text-slate-600">
@@ -359,20 +337,20 @@ export default function PosStoreCustomizationPage() {
   }
 
   return (
-    <div className="flex h-screen bg-[#f4f7f8] text-slate-900 overflow-hidden">
+    <div className="flex h-screen bg-[#f4f7f8] text-[#24212C] overflow-hidden">
       <PosSidebar />
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
         <PosHeader />
 
         {/* Studio Action Toolbar */}
-        <div className="bg-white border-b border-slate-200 px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0 no-print">
+        <div className="bg-white border-b border-[#E9E0D3] px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0 no-print">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-orange-100 text-orange-600 flex items-center justify-center">
+            <div className="w-9 h-9 rounded-xl bg-[#FFF3BF] text-[#25A56A] flex items-center justify-center">
               <Palette className="w-5 h-5" />
             </div>
             <div>
               <h1 className="text-base font-black leading-none">Store Customization Studio</h1>
-              <p className="text-[11px] text-slate-500 mt-0.5">
+              <p className="text-[11px] text-[#77716C] mt-0.5">
                 Fixed Food Dash Layout • Independent Branding for {storeMeta?.name}
               </p>
             </div>
@@ -380,12 +358,12 @@ export default function PosStoreCustomizationPage() {
 
           <div className="flex flex-wrap items-center gap-2">
             {/* Desktop / Mobile Preview Switch */}
-            <div className="bg-slate-100 p-1 rounded-xl flex items-center gap-1 mr-2">
+            <div className="bg-[#F5EFE4] p-1 rounded-xl flex items-center gap-1 mr-2">
               <button
                 type="button"
                 onClick={() => setPreviewViewport('desktop')}
                 className={`px-2.5 py-1 rounded-lg text-xs font-bold inline-flex items-center gap-1 ${
-                  previewViewport === 'desktop' ? 'bg-white shadow-xs text-slate-900' : 'text-slate-500'
+                  previewViewport === 'desktop' ? 'bg-white shadow-xs text-[#24212C]' : 'text-[#77716C]'
                 }`}
               >
                 <Monitor className="w-3.5 h-3.5" />
@@ -395,7 +373,7 @@ export default function PosStoreCustomizationPage() {
                 type="button"
                 onClick={() => setPreviewViewport('mobile')}
                 className={`px-2.5 py-1 rounded-lg text-xs font-bold inline-flex items-center gap-1 ${
-                  previewViewport === 'mobile' ? 'bg-white shadow-xs text-slate-900' : 'text-slate-500'
+                  previewViewport === 'mobile' ? 'bg-white shadow-xs text-[#24212C]' : 'text-[#77716C]'
                 }`}
               >
                 <Smartphone className="w-3.5 h-3.5" />
@@ -406,7 +384,7 @@ export default function PosStoreCustomizationPage() {
             <button
               type="button"
               onClick={() => setPreviewView((v) => (v === 'home' ? 'menu' : 'home'))}
-              className="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-bold hover:bg-slate-50 inline-flex items-center gap-1.5"
+              className="px-3.5 py-2 rounded-xl border border-[#E9E0D3] text-xs font-bold hover:bg-[#FAF3E6]/70 inline-flex items-center gap-1.5"
             >
               <Eye className="w-3.5 h-3.5" />
               <span>Preview: {previewView === 'home' ? 'Homepage' : 'Menu Page'}</span>
@@ -459,17 +437,17 @@ export default function PosStoreCustomizationPage() {
         )}
 
         {loading ? (
-          <div className="flex-1 flex items-center justify-center text-slate-500">
-            <Loader2 className="w-7 h-7 animate-spin text-orange-600 mr-2" />
+          <div className="flex-1 flex items-center justify-center text-[#77716C]">
+            <Loader2 className="w-7 h-7 animate-spin text-[#25A56A] mr-2" />
             <span className="text-sm font-semibold">Loading customization studio...</span>
           </div>
         ) : !config || !previewPayload ? (
           <div className="flex-1 flex flex-col items-center justify-center text-slate-600 p-8 text-center">
             <AlertCircle className="w-9 h-9 text-red-500 mb-3" />
-            <h2 className="text-base font-extrabold text-slate-900 mb-1">
+            <h2 className="text-base font-extrabold text-[#24212C] mb-1">
               Unable to load Customization Studio
             </h2>
-            <p className="text-xs text-slate-500 max-w-md mb-4">
+            <p className="text-xs text-[#77716C] max-w-md mb-4">
               {error || 'Store session not found. Please sign in to your store account first.'}
             </p>
             <div className="flex items-center gap-3">
@@ -491,13 +469,13 @@ export default function PosStoreCustomizationPage() {
         ) : (
           <div className="flex-1 flex overflow-hidden">
             {/* LEFT PANEL: CUSTOMIZATION CONTROLS */}
-            <div className="w-[410px] bg-white border-r border-slate-200 flex flex-col shrink-0 no-print">
-              <div className="grid grid-cols-5 border-b border-slate-200 text-[11px] font-bold">
+            <div className="w-[410px] bg-white border-r border-[#E9E0D3] flex flex-col shrink-0 no-print">
+              <div className="grid grid-cols-5 border-b border-[#E9E0D3] text-[11px] font-bold">
                 {[
                   { id: 'theme', label: 'Theme', icon: Palette },
                   { id: 'images', label: 'Images', icon: ImageIcon },
                   { id: 'text', label: 'Text', icon: Type },
-                  { id: 'products', label: 'Featured', icon: Sparkles },
+                  { id: 'products', label: 'Featured', icon: Zap },
                   { id: 'qr_settings', label: 'QR & Pay', icon: QrCode },
                 ].map((item) => {
                   const Icon = item.icon;
@@ -508,8 +486,8 @@ export default function PosStoreCustomizationPage() {
                       onClick={() => setTab(item.id as StudioTab)}
                       className={`py-3 px-1 flex flex-col items-center gap-1 border-b-2 transition ${
                         tab === item.id
-                          ? 'border-orange-600 text-orange-600 bg-orange-50/40'
-                          : 'border-transparent text-slate-500 hover:text-slate-900'
+                          ? 'border-orange-600 text-[#25A56A] bg-[#FFF8ED]'
+                          : 'border-transparent text-[#77716C] hover:text-[#24212C]'
                       }`}
                     >
                       <Icon className="w-4 h-4" />
@@ -524,7 +502,7 @@ export default function PosStoreCustomizationPage() {
                 {tab === 'theme' && (
                   <div className="space-y-5">
                     <div>
-                      <h3 className="font-black uppercase text-[11px] text-slate-500 mb-2.5">
+                      <h3 className="font-black uppercase text-[11px] text-[#77716C] mb-2.5">
                         Preset Colour Palettes
                       </h3>
                       <div className="grid grid-cols-1 gap-2">
@@ -533,10 +511,10 @@ export default function PosStoreCustomizationPage() {
                             key={preset.name}
                             type="button"
                             onClick={() => setConfig({ ...config, theme: { ...preset.theme } })}
-                            className={`p-3 rounded-2xl border text-left flex items-center justify-between transition ${
+                            className={`p-3 rounded-[14px] border text-left flex items-center justify-between transition ${
                               config.theme.paletteName === preset.name
-                                ? 'border-orange-600 bg-orange-50/50'
-                                : 'border-slate-200 hover:bg-slate-50'
+                                ? 'border-orange-600 bg-[#FFF8ED]'
+                                : 'border-[#E9E0D3] hover:bg-[#FAF3E6]/70'
                             }`}
                           >
                             <span className="font-bold">{preset.name}</span>
@@ -557,7 +535,7 @@ export default function PosStoreCustomizationPage() {
                     </div>
 
                     <div className="space-y-3">
-                      <h3 className="font-black uppercase text-[11px] text-slate-500">
+                      <h3 className="font-black uppercase text-[11px] text-[#77716C]">
                         Individual Colour Pickers
                       </h3>
                       {[
@@ -577,7 +555,7 @@ export default function PosStoreCustomizationPage() {
                           <div key={key} className="flex items-center justify-between gap-3">
                             <span className="font-semibold text-slate-700">{label}</span>
                             <div className="flex items-center gap-2">
-                              <span className="font-mono text-[11px] text-slate-500">{val}</span>
+                              <span className="font-mono text-[11px] text-[#77716C]">{val}</span>
                               <input
                                 type="color"
                                 value={val}
@@ -587,7 +565,7 @@ export default function PosStoreCustomizationPage() {
                                     theme: { ...config.theme, paletteName: 'Custom', [key]: e.target.value },
                                   })
                                 }
-                                className="w-8 h-8 rounded-lg cursor-pointer border border-slate-200"
+                                className="w-8 h-8 rounded-lg cursor-pointer border border-[#E9E0D3]"
                               />
                             </div>
                           </div>
@@ -628,7 +606,7 @@ export default function PosStoreCustomizationPage() {
                           setConfig({ ...config, aboutUs: { ...config.aboutUs, imageUrl: url } }),
                       },
                     ].map((asset) => (
-                      <div key={asset.folder} className="p-4 rounded-2xl border border-slate-200 space-y-2.5">
+                      <div key={asset.folder} className="p-4 rounded-[14px] border border-[#E9E0D3] space-y-2.5">
                         <div className="flex items-center justify-between">
                           <span className="font-extrabold">{asset.label}</span>
                           {asset.url && (
@@ -645,10 +623,10 @@ export default function PosStoreCustomizationPage() {
                           <img
                             src={asset.url}
                             alt={asset.label}
-                            className="w-full h-28 object-cover rounded-xl border border-slate-200"
+                            className="w-full h-28 object-cover rounded-xl border border-[#E9E0D3]"
                           />
                         )}
-                        <label className="flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 font-bold cursor-pointer transition">
+                        <label className="flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-[#F5EFE4] hover:bg-slate-200 font-bold cursor-pointer transition">
                           <Upload className="w-3.5 h-3.5" />
                           <span>
                             {uploadingField === asset.folder
@@ -681,7 +659,7 @@ export default function PosStoreCustomizationPage() {
                         type="text"
                         value={config.storeName}
                         onChange={(e) => setConfig({ ...config, storeName: e.target.value })}
-                        className="w-full px-3 py-2 rounded-xl border border-slate-200 outline-none focus:border-orange-500"
+                        className="w-full px-3 py-2 rounded-xl border border-[#E9E0D3] outline-none focus:border-orange-500"
                       />
                     </div>
                     <div>
@@ -690,7 +668,7 @@ export default function PosStoreCustomizationPage() {
                         type="text"
                         value={config.tagline}
                         onChange={(e) => setConfig({ ...config, tagline: e.target.value })}
-                        className="w-full px-3 py-2 rounded-xl border border-slate-200 outline-none focus:border-orange-500"
+                        className="w-full px-3 py-2 rounded-xl border border-[#E9E0D3] outline-none focus:border-orange-500"
                       />
                     </div>
                     <div>
@@ -701,7 +679,7 @@ export default function PosStoreCustomizationPage() {
                         onChange={(e) =>
                           setConfig({ ...config, hero: { ...config.hero, heading: e.target.value } })
                         }
-                        className="w-full px-3 py-2 rounded-xl border border-slate-200 outline-none focus:border-orange-500"
+                        className="w-full px-3 py-2 rounded-xl border border-[#E9E0D3] outline-none focus:border-orange-500"
                       />
                     </div>
                     <div>
@@ -715,7 +693,7 @@ export default function PosStoreCustomizationPage() {
                             hero: { ...config.hero, highlightWords: e.target.value },
                           })
                         }
-                        className="w-full px-3 py-2 rounded-xl border border-slate-200 outline-none focus:border-orange-500"
+                        className="w-full px-3 py-2 rounded-xl border border-[#E9E0D3] outline-none focus:border-orange-500"
                       />
                     </div>
                     <div>
@@ -729,7 +707,7 @@ export default function PosStoreCustomizationPage() {
                             hero: { ...config.hero, description: e.target.value },
                           })
                         }
-                        className="w-full px-3 py-2 rounded-xl border border-slate-200 outline-none focus:border-orange-500"
+                        className="w-full px-3 py-2 rounded-xl border border-[#E9E0D3] outline-none focus:border-orange-500"
                       />
                     </div>
                     <div>
@@ -740,7 +718,7 @@ export default function PosStoreCustomizationPage() {
                         onChange={(e) =>
                           setConfig({ ...config, hero: { ...config.hero, ctaText: e.target.value } })
                         }
-                        className="w-full px-3 py-2 rounded-xl border border-slate-200 outline-none focus:border-orange-500"
+                        className="w-full px-3 py-2 rounded-xl border border-[#E9E0D3] outline-none focus:border-orange-500"
                       />
                     </div>
                     <div>
@@ -754,7 +732,7 @@ export default function PosStoreCustomizationPage() {
                             bestDelivered: { ...config.bestDelivered, heading: e.target.value },
                           })
                         }
-                        className="w-full px-3 py-2 rounded-xl border border-slate-200 outline-none focus:border-orange-500"
+                        className="w-full px-3 py-2 rounded-xl border border-[#E9E0D3] outline-none focus:border-orange-500"
                       />
                     </div>
                     <div>
@@ -768,7 +746,7 @@ export default function PosStoreCustomizationPage() {
                             regularMenu: { ...config.regularMenu, heading: e.target.value },
                           })
                         }
-                        className="w-full px-3 py-2 rounded-xl border border-slate-200 outline-none focus:border-orange-500"
+                        className="w-full px-3 py-2 rounded-xl border border-[#E9E0D3] outline-none focus:border-orange-500"
                       />
                     </div>
                     <div>
@@ -779,7 +757,7 @@ export default function PosStoreCustomizationPage() {
                         onChange={(e) =>
                           setConfig({ ...config, aboutUs: { ...config.aboutUs, content: e.target.value } })
                         }
-                        className="w-full px-3 py-2 rounded-xl border border-slate-200 outline-none focus:border-orange-500"
+                        className="w-full px-3 py-2 rounded-xl border border-[#E9E0D3] outline-none focus:border-orange-500"
                       />
                     </div>
                     <div className="grid grid-cols-2 gap-2">
@@ -791,7 +769,7 @@ export default function PosStoreCustomizationPage() {
                           onChange={(e) =>
                             setConfig({ ...config, aboutUs: { ...config.aboutUs, phone: e.target.value } })
                           }
-                          className="w-full px-3 py-2 rounded-xl border border-slate-200"
+                          className="w-full px-3 py-2 rounded-xl border border-[#E9E0D3]"
                         />
                       </div>
                       <div>
@@ -802,7 +780,7 @@ export default function PosStoreCustomizationPage() {
                           onChange={(e) =>
                             setConfig({ ...config, aboutUs: { ...config.aboutUs, email: e.target.value } })
                           }
-                          className="w-full px-3 py-2 rounded-xl border border-slate-200"
+                          className="w-full px-3 py-2 rounded-xl border border-[#E9E0D3]"
                         />
                       </div>
                     </div>
@@ -814,7 +792,7 @@ export default function PosStoreCustomizationPage() {
                         onChange={(e) =>
                           setConfig({ ...config, aboutUs: { ...config.aboutUs, address: e.target.value } })
                         }
-                        className="w-full px-3 py-2 rounded-xl border border-slate-200"
+                        className="w-full px-3 py-2 rounded-xl border border-[#E9E0D3]"
                       />
                     </div>
                   </div>
@@ -823,7 +801,7 @@ export default function PosStoreCustomizationPage() {
                 {/* TAB 4: FEATURED PRODUCTS & PROMO BANNERS */}
                 {tab === 'products' && (
                   <div className="space-y-5">
-                    <div className="p-4 rounded-2xl border border-slate-200 space-y-2.5">
+                    <div className="p-4 rounded-[14px] border border-[#E9E0D3] space-y-2.5">
                       <div className="flex items-center justify-between">
                         <span className="font-extrabold">Best Delivered Section</span>
                         <input
@@ -837,7 +815,7 @@ export default function PosStoreCustomizationPage() {
                           }
                         />
                       </div>
-                      <p className="text-[11px] text-slate-500">
+                      <p className="text-[11px] text-[#77716C]">
                         Select featured products for your circular Best Delivered showcase:
                       </p>
                       <div className="max-h-40 overflow-y-auto space-y-1.5">
@@ -865,7 +843,7 @@ export default function PosStoreCustomizationPage() {
                       </div>
                     </div>
 
-                    <div className="p-4 rounded-2xl border border-slate-200 space-y-3">
+                    <div className="p-4 rounded-[14px] border border-[#E9E0D3] space-y-3">
                       <div className="flex items-center justify-between">
                         <span className="font-extrabold">Promotional Banners</span>
                         <input
@@ -884,7 +862,7 @@ export default function PosStoreCustomizationPage() {
                       </div>
 
                       {config.promotionalBanners.banners.map((b, idx) => (
-                        <div key={b.id} className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                        <div key={b.id} className="p-3 rounded-xl bg-[#FAF3E6]/65 border border-[#E9E0D3] space-y-2">
                           <div className="flex justify-between items-center">
                             <span className="font-bold">Banner #{idx + 1}</span>
                             <button
@@ -917,7 +895,7 @@ export default function PosStoreCustomizationPage() {
                               });
                             }}
                             placeholder="Badge (e.g. 20% OFF)"
-                            className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white"
+                            className="w-full px-2.5 py-1.5 rounded-lg border border-[#E9E0D3] bg-white"
                           />
                           <input
                             type="text"
@@ -931,7 +909,7 @@ export default function PosStoreCustomizationPage() {
                               });
                             }}
                             placeholder="Offer Title"
-                            className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white"
+                            className="w-full px-2.5 py-1.5 rounded-lg border border-[#E9E0D3] bg-white"
                           />
                           <input
                             type="text"
@@ -945,7 +923,7 @@ export default function PosStoreCustomizationPage() {
                               });
                             }}
                             placeholder="Offer Description"
-                            className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white"
+                            className="w-full px-2.5 py-1.5 rounded-lg border border-[#E9E0D3] bg-white"
                           />
                         </div>
                       ))}
@@ -968,7 +946,7 @@ export default function PosStoreCustomizationPage() {
                             },
                           });
                         }}
-                        className="w-full py-2 rounded-xl border border-dashed border-orange-400 text-orange-600 font-bold inline-flex items-center justify-center gap-1.5"
+                        className="w-full py-2 rounded-xl border border-dashed border-orange-400 text-[#25A56A] font-bold inline-flex items-center justify-center gap-1.5"
                       >
                         <Plus className="w-3.5 h-3.5" />
                         <span>Add Promotional Banner</span>
@@ -981,13 +959,13 @@ export default function PosStoreCustomizationPage() {
                 {tab === 'qr_settings' && (
                   <div className="space-y-5">
                     {/* Public Store QR Code */}
-                    <div className="p-4 rounded-2xl bg-[#FFF4EC] border-2 border-dashed border-[#FF6B1A] text-center space-y-3">
+                    <div className="p-4 rounded-[14px] bg-[#FFF8ED] border-2 border-dashed border-[#25A56A]/40 text-center space-y-3">
                       <h3 className="font-black text-sm text-[#1F1F1F]">Public Store QR Code</h3>
                       {storeQrUrl && (
                         <img
                           src={storeQrUrl}
                           alt="Store Public QR Code"
-                          className="w-44 h-44 mx-auto rounded-2xl bg-white p-2 shadow-sm"
+                          className="w-44 h-44 mx-auto rounded-[14px] bg-white p-2 shadow-sm"
                         />
                       )}
                       <div className="text-[11px] font-mono text-slate-600 break-all">
@@ -1015,7 +993,7 @@ export default function PosStoreCustomizationPage() {
                             setCopiedUrl(true);
                             setTimeout(() => setCopiedUrl(false), 2000);
                           }}
-                          className="px-3.5 py-2 rounded-xl bg-white border border-slate-200 font-bold inline-flex items-center gap-1.5"
+                          className="px-3.5 py-2 rounded-xl bg-white border border-[#E9E0D3] font-bold inline-flex items-center gap-1.5"
                         >
                           {copiedUrl ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
                           <span>Copy URL</span>
@@ -1023,7 +1001,7 @@ export default function PosStoreCustomizationPage() {
                         <button
                           type="button"
                           onClick={() => window.print()}
-                          className="px-3.5 py-2 rounded-xl bg-white border border-slate-200 font-bold inline-flex items-center gap-1.5"
+                          className="px-3.5 py-2 rounded-xl bg-white border border-[#E9E0D3] font-bold inline-flex items-center gap-1.5"
                         >
                           <Printer className="w-3.5 h-3.5" />
                           <span>Print</span>
@@ -1040,7 +1018,7 @@ export default function PosStoreCustomizationPage() {
                     </div>
 
                     {/* Store Order Payment Mode & Retail Fulfilment Messages */}
-                    <div className="p-4 rounded-2xl border border-slate-200 space-y-3">
+                    <div className="p-4 rounded-[14px] border border-[#E9E0D3] space-y-3">
                       <h3 className="font-black text-sm">Order Payment Mode</h3>
                       <select
                         disabled={!isAdmin}
@@ -1051,7 +1029,7 @@ export default function PosStoreCustomizationPage() {
                             paymentMode: e.target.value as 'BEFORE_PAY' | 'AFTER_PAY',
                           })
                         }
-                        className="w-full px-3 py-2 rounded-xl border border-slate-200 font-bold outline-none"
+                        className="w-full px-3 py-2 rounded-xl border border-[#E9E0D3] font-bold outline-none"
                       >
                         <option value="AFTER_PAY">AFTER PAY (Orders queue first -&gt; Pay Order later)</option>
                         <option value="BEFORE_PAY">BEFORE PAY (Pay Order first -&gt; Orders queue after paid)</option>
@@ -1063,7 +1041,7 @@ export default function PosStoreCustomizationPage() {
                           type="text"
                           value={settings.liveCartMessage}
                           onChange={(e) => setSettings({ ...settings, liveCartMessage: e.target.value })}
-                          className="w-full px-3 py-2 rounded-xl border border-slate-200"
+                          className="w-full px-3 py-2 rounded-xl border border-[#E9E0D3]"
                         />
                       </div>
                       <div>
@@ -1072,7 +1050,7 @@ export default function PosStoreCustomizationPage() {
                           type="text"
                           value={settings.pickMessage}
                           onChange={(e) => setSettings({ ...settings, pickMessage: e.target.value })}
-                          className="w-full px-3 py-2 rounded-xl border border-slate-200"
+                          className="w-full px-3 py-2 rounded-xl border border-[#E9E0D3]"
                         />
                       </div>
                       {isAdmin && (
@@ -1080,7 +1058,7 @@ export default function PosStoreCustomizationPage() {
                           type="button"
                           disabled={saving}
                           onClick={() => handleAction('SAVE_SETTINGS')}
-                          className="w-full py-2.5 rounded-xl bg-teal-600 text-white font-extrabold hover:bg-teal-700"
+                          className="w-full py-2.5 rounded-xl bg-[#25A56A] text-white font-extrabold hover:bg-[#1B8754]"
                         >
                           Save Payment &amp; Fulfilment Settings
                         </button>
@@ -1093,7 +1071,7 @@ export default function PosStoreCustomizationPage() {
 
             {/* RIGHT PANEL: LIVE FIXED FOOD DASH PREVIEW */}
             <div className="flex-1 overflow-y-auto bg-slate-200/70 p-4 sm:p-6">
-              <div className="rounded-2xl overflow-hidden shadow-2xl border border-slate-300 bg-white">
+              <div className="rounded-[14px] overflow-hidden shadow-2xl border border-slate-300 bg-white">
                 <FoodDashStorefront
                   payload={previewPayload}
                   initialView={previewView}
@@ -1109,7 +1087,7 @@ export default function PosStoreCustomizationPage() {
         {/* Restore Default Confirmation Modal */}
         {restoreConfirmOpen && (
           <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-            <div className="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+            <div className="bg-white rounded-[18px] max-w-md w-full p-6 space-y-4 shadow-2xl">
               <h3 className="text-lg font-black">Restore Default Food Dash Theme?</h3>
               <p className="text-xs text-slate-600 leading-relaxed">
                 This will restore the original Food Dash colour palette, headings, and visual styling. Your products, orders, uploaded assets, QR codes, and customer records will NOT be deleted.
@@ -1118,7 +1096,7 @@ export default function PosStoreCustomizationPage() {
                 <button
                   type="button"
                   onClick={() => setRestoreConfirmOpen(false)}
-                  className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold"
+                  className="px-4 py-2 rounded-xl border border-[#E9E0D3] text-xs font-bold"
                 >
                   Cancel
                 </button>

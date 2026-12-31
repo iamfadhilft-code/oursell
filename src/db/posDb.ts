@@ -717,22 +717,34 @@ export async function purgeStoreFromIndexedDb(
   }
 }
 
+let _seedInFlight: Promise<void> | null = null;
+
 export async function seedInitialData(): Promise<void> {
-  // Ensure existing browser IndexedDB automatically purges any previous store/history data
+  // Fast-path: run startup seeding & barcode normalization at most ONCE per browser tab session
   if (typeof window !== 'undefined') {
-    const purgeKey = 'oursell_db_cleared_devcore_only_v4';
-    if (!localStorage.getItem(purgeKey)) {
-      await purgeDatabaseKeepDevCoreOnly();
+    if (sessionStorage.getItem('oursell_seed_done_v4') === '1') {
       return;
     }
+    if (_seedInFlight) return _seedInFlight;
   }
 
-  // Ensure Dev Core permanent tables and super admin account are present
-  await seedDevCoreData();
+  _seedInFlight = (async () => {
+    try {
+      // Ensure existing browser IndexedDB automatically purges any previous store/history data
+      if (typeof window !== 'undefined') {
+        const purgeKey = 'oursell_db_cleared_devcore_only_v4';
+        if (!localStorage.getItem(purgeKey)) {
+          await purgeDatabaseKeepDevCoreOnly();
+          sessionStorage.setItem('oursell_seed_done_v4', '1');
+          return;
+        }
+      }
+
+      // Ensure Dev Core permanent tables and super admin account are present
+      await seedDevCoreData();
 
   // Normalize legacy 12-digit barcodes to real 13-digit EAN-13 barcodes across products & barcode records
-  try {
-    const allProds = await db.products.toArray();
+  const allProds = await db.products.toArray();
     for (const p of allProds) {
       if (p.barcode && p.barcode.length === 12 && /^\d{12}$/.test(p.barcode)) {
         const digits = p.barcode.split('').map(Number);
@@ -753,9 +765,17 @@ export async function seedInitialData(): Promise<void> {
         await db.barcodes.update(b.id, { barcodeValue: b.barcodeValue + check.toString() });
       }
     }
-  } catch (e) {
-    console.warn('Barcode migration check failed:', e);
-  }
+    } catch (e) {
+      console.warn('Barcode migration check failed:', e);
+    } finally {
+      if (typeof window !== 'undefined') {
+        sessionStorage.setItem('oursell_seed_done_v4', '1');
+      }
+      _seedInFlight = null;
+    }
+  })();
+
+  return _seedInFlight;
 }
 
 export async function seedBarcodes(brandId = 'BRD-101'): Promise<void> {
@@ -944,7 +964,7 @@ export async function seedOursellDemoStore(): Promise<void> {
         taxRate: 5,
         stock: 120,
         lowStockThreshold: 20,
-        image: 'https://images.unsplash.com/photo-1548839140-29a749e1bc4e?w=300&auto=format&fit=crop&q=80',
+        image: 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" viewBox="0 0 300 300"><rect width="300" height="300" fill="#E9F8F0"/><circle cx="150" cy="135" r="52" fill="#25A56A" opacity="0.14"/><path d="M150 86c0 0-34 40-34 62a34 34 0 0 0 68 0c0-22-34-62-34-62z" fill="#25A56A"/><text x="150" y="232" text-anchor="middle" font-family="Montserrat,sans-serif" font-size="18" font-weight="700" fill="#24212C">Mineral Water 1L</text></svg>'),
         isActive: true,
       },
       {

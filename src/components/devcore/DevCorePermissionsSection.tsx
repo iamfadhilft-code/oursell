@@ -189,7 +189,7 @@ export function DevCorePermissionsSection() {
                         : 'bg-slate-50 border-slate-950 shadow-md'
                       : isDark
                       ? 'bg-[#111717] border-[#232D2B] hover:bg-[#141C1A]'
-                      : 'bg-white border-slate-200/80 hover:bg-slate-50/70'
+                      : 'bg-white border-[#E9E0D3] hover:bg-slate-50/70'
                   }`}
                 >
                   <div className="flex items-center justify-between mb-1.5">
@@ -238,11 +238,11 @@ export function DevCorePermissionsSection() {
           {currentRole ? (
             <div
               className={`p-6 sm:p-8 rounded-[28px] border transition shadow-sm text-left ${
-                isDark ? 'bg-[#111717] border-[#232D2B]' : 'bg-white border-slate-200/80'
+                isDark ? 'bg-[#111717] border-[#232D2B]' : 'bg-white border-[#E9E0D3]'
               }`}
             >
               {/* Role Header Info */}
-              <div className="flex flex-wrap items-center justify-between gap-4 pb-6 border-b border-slate-100 dark:border-slate-800">
+              <div className="flex flex-wrap items-center justify-between gap-4 pb-6 border-b border-[#E9E0D3]/70 dark:border-slate-800">
                 <div>
                   <div className="flex items-center gap-2">
                     <span className="text-[10px] font-mono uppercase tracking-wider text-emerald-600 font-bold">
@@ -272,7 +272,7 @@ export function DevCorePermissionsSection() {
 
               {/* Notice for System Super Admin */}
               {currentRole.id === 'role-super-admin' && (
-                <div className="mt-6 p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 text-emerald-800 dark:text-emerald-200 text-xs flex items-center gap-3">
+                <div className="mt-6 p-4 rounded-[14px] bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 text-emerald-800 dark:text-emerald-200 text-xs flex items-center gap-3">
                   <Lock className="w-4 h-4 shrink-0 text-emerald-600" />
                   <span>
                     Super Admin role is permanent and holds all authority tokens by default. Permissions cannot be revoked.
@@ -296,7 +296,7 @@ export function DevCorePermissionsSection() {
                       <div
                         key={perm.id}
                         onClick={() => handleTogglePermission(currentRole, perm.id)}
-                        className={`p-4 rounded-2xl border transition flex items-start justify-between gap-3 ${
+                        className={`p-4 rounded-[14px] border transition flex items-start justify-between gap-3 ${
                           currentRole.id === 'role-super-admin'
                             ? 'cursor-default opacity-90'
                             : 'cursor-pointer hover:border-slate-400'
@@ -307,7 +307,7 @@ export function DevCorePermissionsSection() {
                               : 'bg-emerald-50/50 border-emerald-200 text-slate-900'
                             : isDark
                             ? 'bg-[#141C1A] border-[#232D2B] text-slate-400'
-                            : 'bg-slate-50 border-slate-200 text-slate-500'
+                            : 'bg-[#FAF3E6] border-[#E9E0D3] text-slate-500'
                         }`}
                       >
                         <div className="space-y-1">
@@ -352,11 +352,11 @@ export function DevCorePermissionsSection() {
       {isCreatingRole && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
           <div
-            className={`w-full max-w-lg rounded-3xl p-6 border shadow-2xl space-y-5 ${
-              isDark ? 'bg-[#111717] border-[#232D2B] text-white' : 'bg-white border-slate-200 text-slate-900'
+            className={`w-full max-w-lg rounded-[18px] p-6 border shadow-2xl space-y-5 ${
+              isDark ? 'bg-[#111717] border-[#232D2B] text-white' : 'bg-white border-[#E9E0D3] text-slate-900'
             }`}
           >
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+            <div className="flex items-center justify-between pb-3 border-b border-[#E9E0D3]/70 dark:border-slate-800">
               <h3 className="font-extrabold text-base">Create Custom Administrative Role</h3>
               <button
                 onClick={() => setIsCreatingRole(false)}
@@ -378,7 +378,7 @@ export function DevCorePermissionsSection() {
                   onChange={(e) => setNewRoleName(e.target.value)}
                   placeholder="e.g. Regional Support Officer"
                   className={`w-full px-3 py-2 rounded-xl text-xs outline-none border ${
-                    isDark ? 'bg-slate-900 border-slate-800 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'
+                    isDark ? 'bg-slate-900 border-slate-800 text-white' : 'bg-[#FAF3E6] border-[#E9E0D3] text-slate-900'
                   }`}
                 />
               </div>
@@ -393,7 +393,7 @@ export function DevCorePermissionsSection() {
                   onChange={(e) => setNewRoleDesc(e.target.value)}
                   placeholder="Scope of administrative duty..."
                   className={`w-full px-3 py-2 rounded-xl text-xs outline-none border ${
-                    isDark ? 'bg-slate-900 border-slate-800 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'
+                    isDark ? 'bg-slate-900 border-slate-800 text-white' : 'bg-[#FAF3E6] border-[#E9E0D3] text-slate-900'
                   }`}
                 />
               </div>
@@ -412,7 +412,7 @@ export function DevCorePermissionsSection() {
                         className={`p-2.5 rounded-xl border text-xs flex items-center justify-between cursor-pointer transition ${
                           isSelected
                             ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-400 text-emerald-800 dark:text-emerald-200 font-bold'
-                            : 'bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-500'
+                            : 'bg-slate-50 dark:bg-slate-900 border-[#E9E0D3] dark:border-slate-800 text-slate-500'
                         }`}
                       >
                         <span>{p.label}</span>

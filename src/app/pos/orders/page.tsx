@@ -28,15 +28,30 @@ export default function PosOrdersPage() {
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
-  const loadOrders = useCallback(async () => {
+  const loadOrders = useCallback(async (isInitial = false) => {
+    if (!isInitial && typeof document !== 'undefined' && document.visibilityState !== 'visible') {
+      return;
+    }
     try {
-      const res = await fetch('/api/pos/orders?view=ORDERS', { cache: 'no-store' });
+      const res = await fetch('/api/pos/orders?view=ORDERS');
+      if (res.status === 401) {
+        if (typeof window !== 'undefined') {
+          window.location.replace('/login?redirect=%2Fpos%2Forders');
+        }
+        return;
+      }
       const data = await res.json();
       if (!res.ok || !data?.success) {
         setError(data?.error || 'Failed to load orders');
       } else {
-        setOrders(data.orders || []);
+        const list = data.orders || [];
+        setOrders(list);
         setError(null);
+        try {
+          sessionStorage.setItem('oursell_pos_orders_cache_v1', JSON.stringify(list));
+        } catch {
+          // ignore
+        }
       }
     } catch (err: any) {
       setError(err?.message || 'Network error loading orders');
@@ -46,8 +61,21 @@ export default function PosOrdersPage() {
   }, []);
 
   useEffect(() => {
-    loadOrders();
-    const interval = setInterval(loadOrders, 6000);
+    // Instant 0ms paint from sessionStorage cache
+    try {
+      const raw = sessionStorage.getItem('oursell_pos_orders_cache_v1');
+      if (raw) {
+        const cached = JSON.parse(raw);
+        if (Array.isArray(cached)) {
+          setOrders(cached);
+          setLoading(false);
+        }
+      }
+    } catch {
+      // ignore
+    }
+    loadOrders(true);
+    const interval = setInterval(() => loadOrders(false), 15_000);
     return () => clearInterval(interval);
   }, [loadOrders]);
 
@@ -86,9 +114,9 @@ export default function PosOrdersPage() {
         <div className="flex-1 flex flex-col">
           <PosHeader />
           <div className="flex-1 flex items-center justify-center p-6">
-            <div className="bg-white rounded-3xl p-8 border border-slate-200 max-w-md text-center space-y-2">
+            <div className="bg-white rounded-[18px] p-8 border border-[#E9E0D3] max-w-md text-center space-y-2">
               <AlertCircle className="w-10 h-10 text-red-500 mx-auto" />
-              <h2 className="text-lg font-black text-slate-900">Access Denied</h2>
+              <h2 className="text-lg font-black text-[#24212C]">Access Denied</h2>
               <p className="text-xs text-slate-600">You need &quot;view_orders&quot; permission to view customer orders.</p>
             </div>
           </div>
@@ -98,7 +126,7 @@ export default function PosOrdersPage() {
   }
 
   return (
-    <div className="flex h-screen bg-[#f4f7f8] text-slate-900 overflow-hidden">
+    <div className="flex h-screen bg-[#f4f7f8] text-[#24212C] overflow-hidden">
       <PosSidebar />
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
         <PosHeader />
@@ -106,7 +134,7 @@ export default function PosOrdersPage() {
         <main className="flex-1 overflow-y-auto p-3 sm:p-6 pb-24 md:pb-6 space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <div className="flex items-center gap-2 text-teal-700 font-bold text-xs uppercase tracking-wider">
+              <div className="flex items-center gap-2 text-[#25A56A] font-bold text-xs uppercase tracking-wider">
                 <ClipboardList className="w-4 h-4" />
                 <span>Live Kitchen &amp; Fulfilment Queue</span>
               </div>
@@ -124,7 +152,7 @@ export default function PosOrdersPage() {
               <button
                 type="button"
                 onClick={() => loadOrders()}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold hover:bg-slate-50"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white border border-[#E9E0D3] text-xs font-bold hover:bg-[#FAF3E6]/70"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
                 <span>Refresh</span>
@@ -133,29 +161,29 @@ export default function PosOrdersPage() {
           </div>
 
           {toast && (
-            <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center gap-2">
+            <div className="p-3.5 rounded-[14px] bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 shrink-0" />
               <span>{toast}</span>
             </div>
           )}
 
           {error && (
-            <div className="p-3.5 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-xs font-bold flex items-center gap-2">
+            <div className="p-3.5 rounded-[14px] bg-red-50 border border-red-200 text-red-700 text-xs font-bold flex items-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0" />
               <span>{error}</span>
             </div>
           )}
 
           {loading ? (
-            <div className="flex items-center justify-center py-20 gap-2 text-slate-500">
-              <Loader2 className="w-6 h-6 animate-spin text-teal-600" />
+            <div className="flex items-center justify-center py-20 gap-2 text-[#77716C]">
+              <Loader2 className="w-6 h-6 animate-spin text-[#25A56A]" />
               <span className="text-sm font-semibold">Loading active orders...</span>
             </div>
           ) : orders.length === 0 ? (
-            <div className="bg-white rounded-3xl border border-slate-200 p-12 text-center space-y-2">
+            <div className="bg-white rounded-[18px] border border-[#E9E0D3] p-12 text-center space-y-2">
               <ClipboardList className="w-10 h-10 text-slate-300 mx-auto" />
               <h2 className="text-lg font-extrabold text-slate-800">No Active Orders in Queue</h2>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-[#77716C]">
                 New storefront &amp; table QR orders appear here (or in Pay Order first if Before Pay mode is active).
               </p>
             </div>
@@ -164,12 +192,12 @@ export default function PosOrdersPage() {
               {orders.map((order) => (
                 <div
                   key={order.id}
-                  className="bg-white rounded-3xl border border-slate-200 p-5 flex flex-col justify-between space-y-4 shadow-xs"
+                  className="bg-white rounded-[18px] border border-[#E9E0D3] p-5 flex flex-col justify-between space-y-4 shadow-xs"
                 >
                   <div className="space-y-3">
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <span className="text-[11px] font-mono font-bold text-slate-400">
+                        <span className="text-[11px] font-mono font-bold text-[#77716C]">
                           {order.orderNumber}
                         </span>
                         <h3 className="text-lg font-black flex items-center gap-2">
@@ -180,7 +208,7 @@ export default function PosOrdersPage() {
                             </>
                           ) : (
                             <>
-                              <ShoppingBag className="w-4 h-4 text-teal-600" />
+                              <ShoppingBag className="w-4 h-4 text-[#25A56A]" />
                               <span>{order.fulfilmentMethod.replace(/_/g, ' ')}</span>
                             </>
                           )}
@@ -199,7 +227,7 @@ export default function PosOrdersPage() {
                         >
                           {order.orderStatus}
                         </span>
-                        <div className="text-[10px] font-bold text-slate-500">
+                        <div className="text-[10px] font-bold text-[#77716C]">
                           {order.paymentMode === 'BEFORE_PAY' ? 'Before Pay' : 'After Pay'} •{' '}
                           <span className={order.paymentStatus === 'PAID' ? 'text-emerald-600' : 'text-amber-600'}>
                             {order.paymentStatus}
@@ -209,7 +237,7 @@ export default function PosOrdersPage() {
                     </div>
 
                     {(order.customerName || order.customerPhone) && (
-                      <div className="text-xs text-slate-600 bg-slate-50 rounded-xl px-3 py-2 flex items-center justify-between">
+                      <div className="text-xs text-slate-600 bg-[#FAF3E6]/65 rounded-xl px-3 py-2 flex items-center justify-between">
                         <span className="font-bold">{order.customerName || 'Walk-in Guest'}</span>
                         {order.customerPhone && (
                           <span className="inline-flex items-center gap-1 font-mono text-[11px]">
@@ -220,11 +248,11 @@ export default function PosOrdersPage() {
                       </div>
                     )}
 
-                    <div className="divide-y divide-slate-100 border-y border-slate-100 py-1 max-h-44 overflow-y-auto">
+                    <div className="divide-y divide-[#E9E0D3]/70 border-y border-[#E9E0D3]/70 py-1 max-h-44 overflow-y-auto">
                       {order.items.map((item) => (
                         <div key={item.id} className="py-1.5 flex items-center justify-between text-xs">
                           <span className="font-semibold text-slate-800">
-                            <span className="font-black text-teal-700 mr-1.5">{item.quantity}x</span>
+                            <span className="font-black text-[#25A56A] mr-1.5">{item.quantity}x</span>
                             {item.title}
                           </span>
                           <span className="font-mono font-bold text-slate-600">
@@ -240,12 +268,12 @@ export default function PosOrdersPage() {
                       </p>
                     )}
 
-                    <div className="flex items-center justify-between text-xs text-slate-500">
+                    <div className="flex items-center justify-between text-xs text-[#77716C]">
                       <span className="inline-flex items-center gap-1">
                         <Clock className="w-3.5 h-3.5" />
                         {new Date(order.createdAt).toLocaleTimeString()}
                       </span>
-                      <span className="text-base font-black text-slate-900">
+                      <span className="text-base font-black text-[#24212C]">
                         Total: ₹{Number(order.grandTotal).toFixed(2)}
                       </span>
                     </div>

@@ -58,18 +58,18 @@ export function DevCoreFirstLoginModal() {
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 bg-[#24212C]/45 backdrop-blur-md flex items-center justify-center p-4 animate-in fade-in duration-200"
       onClick={closeFirstLoginModal}
     >
       <div
-        className="bg-[#111717] border-2 border-[#10B981]/50 rounded-[28px] max-w-md w-full p-7 md:p-8 shadow-2xl relative text-left animate-in zoom-in-95 duration-200"
+        className="bg-white border-2 border-[#25A56A]/35 rounded-[28px] max-w-md w-full p-7 md:p-8 shadow-[0_24px_60px_rgba(20,35,60,0.16)] relative text-left animate-in zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Close (X) Button */}
         <button
           type="button"
           onClick={closeFirstLoginModal}
-          className="absolute right-4 top-4 w-8 h-8 rounded-full bg-[#182321] text-[#8E9B9A] hover:text-white flex items-center justify-center border border-[#232D2B] hover:border-[#384744] transition cursor-pointer"
+          className="absolute right-4 top-4 w-8 h-8 rounded-full bg-[#FAF3E6] text-[#77716C] hover:text-[#24212C] flex items-center justify-center border border-[#E9E0D3] hover:border-[#D6CCBD] transition cursor-pointer"
           aria-label="Close dialog"
         >
           <X className="w-4 h-4" />
@@ -77,26 +77,26 @@ export function DevCoreFirstLoginModal() {
 
         {/* Top Header Badge */}
         <div className="flex items-center gap-3 mb-5 pr-8">
-          <div className="w-12 h-12 rounded-2xl bg-[#10B981]/15 text-[#10B981] flex items-center justify-center border border-[#10B981]/30 shrink-0">
+          <div className="w-12 h-12 rounded-[14px] bg-[#E9F8F0] text-[#25A56A] flex items-center justify-center border border-[#25A56A]/25 shrink-0">
             <KeyRound className="w-6 h-6 stroke-[2.2]" />
           </div>
           <div>
-            <span className="text-[10px] font-mono font-bold tracking-widest text-[#10B981] uppercase block">
+            <span className="text-[10px] font-mono font-bold tracking-widest text-[#25A56A] uppercase block">
               SECURITY COMPLIANCE
             </span>
-            <h2 className="text-xl font-black text-white tracking-tight">
+            <h2 className="text-xl font-black text-[#24212C] tracking-tight">
               Mandatory Password Change
             </h2>
           </div>
         </div>
 
-        <p className="text-xs text-[#94A3B8] leading-relaxed mb-5">
-          Welcome to <strong className="text-white">OURSELL Dev Core Control Centre</strong>. Because this is your initial login, security policy recommends setting a new permanent password.
+        <p className="text-xs text-[#77716C] leading-relaxed mb-5">
+          Welcome to <strong className="text-[#24212C]">OURSELL Dev Core Control Centre</strong>. Because this is your initial login, security policy recommends setting a new permanent password.
         </p>
 
         {error && (
-          <div className="mb-4 p-3.5 bg-red-950/60 border border-red-500/40 rounded-xl text-red-200 text-xs flex items-start gap-2.5">
-            <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
+          <div className="mb-4 p-3.5 bg-rose-50 border border-rose-200 rounded-xl text-[#C9363B] text-xs flex items-start gap-2.5">
+            <AlertCircle className="w-4 h-4 text-[#E5484D] shrink-0 mt-0.5" />
             <div className="leading-snug">{error}</div>
           </div>
         )}
@@ -107,11 +107,11 @@ export function DevCoreFirstLoginModal() {
           <input type="password" name="decoy_first_login_p" tabIndex={-1} style={{ display: 'none' }} autoComplete="off" />
 
           <div>
-            <label className="block text-[11px] font-bold uppercase tracking-wider text-[#94A3B8] mb-1">
+            <label className="block text-[11px] font-bold uppercase tracking-wider text-[#77716C] mb-1">
               Current Initial Password
             </label>
             <div className="relative">
-              <Lock className="w-4 h-4 absolute left-3.5 top-3 text-[#637270]" />
+              <Lock className="w-4 h-4 absolute left-3.5 top-3 text-[#98A2B3]" />
               <input
                 type="password"
                 name="devcore_curr_pass"
@@ -122,17 +122,17 @@ export function DevCoreFirstLoginModal() {
                 value={currentPassword}
                 onChange={(e) => setCurrentPassword(e.target.value)}
                 placeholder="Enter initial password"
-                className="w-full pl-10 pr-4 py-2.5 bg-[#080B0B] border border-[#232D2B] focus:border-[#C4F12A] focus:ring-1 focus:ring-[#C4F12A] rounded-xl text-[#F8FAFC] placeholder-[#4B5755] font-mono text-xs outline-none transition"
+                className="w-full pl-10 pr-4 py-2.5 bg-[#FAF3E6] border border-[#E9E0D3] focus:border-[#C4F12A] focus:ring-1 focus:ring-[#C4F12A] rounded-xl text-[#F8FAFC] placeholder-[#4B5755] font-mono text-xs outline-none transition"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-[11px] font-bold uppercase tracking-wider text-[#94A3B8] mb-1">
+            <label className="block text-[11px] font-bold uppercase tracking-wider text-[#77716C] mb-1">
               New Permanent Password
             </label>
             <div className="relative">
-              <Lock className="w-4 h-4 absolute left-3.5 top-3 text-[#637270]" />
+              <Lock className="w-4 h-4 absolute left-3.5 top-3 text-[#98A2B3]" />
               <input
                 type="password"
                 name="devcore_new_permanent_pass"
@@ -143,17 +143,17 @@ export function DevCoreFirstLoginModal() {
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
                 placeholder="Minimum 6 characters"
-                className="w-full pl-10 pr-4 py-2.5 bg-[#080B0B] border border-[#232D2B] focus:border-[#C4F12A] focus:ring-1 focus:ring-[#C4F12A] rounded-xl text-[#F8FAFC] placeholder-[#4B5755] font-mono text-xs outline-none transition"
+                className="w-full pl-10 pr-4 py-2.5 bg-[#FAF3E6] border border-[#E9E0D3] focus:border-[#C4F12A] focus:ring-1 focus:ring-[#C4F12A] rounded-xl text-[#F8FAFC] placeholder-[#4B5755] font-mono text-xs outline-none transition"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-[11px] font-bold uppercase tracking-wider text-[#94A3B8] mb-1">
+            <label className="block text-[11px] font-bold uppercase tracking-wider text-[#77716C] mb-1">
               Confirm New Password
             </label>
             <div className="relative">
-              <Lock className="w-4 h-4 absolute left-3.5 top-3 text-[#637270]" />
+              <Lock className="w-4 h-4 absolute left-3.5 top-3 text-[#98A2B3]" />
               <input
                 type="password"
                 name="devcore_new_permanent_confirm"
@@ -164,7 +164,7 @@ export function DevCoreFirstLoginModal() {
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="Repeat new password"
-                className="w-full pl-10 pr-4 py-2.5 bg-[#080B0B] border border-[#232D2B] focus:border-[#C4F12A] focus:ring-1 focus:ring-[#C4F12A] rounded-xl text-[#F8FAFC] placeholder-[#4B5755] font-mono text-xs outline-none transition"
+                className="w-full pl-10 pr-4 py-2.5 bg-[#FAF3E6] border border-[#E9E0D3] focus:border-[#C4F12A] focus:ring-1 focus:ring-[#C4F12A] rounded-xl text-[#F8FAFC] placeholder-[#4B5755] font-mono text-xs outline-none transition"
               />
             </div>
           </div>
@@ -191,15 +191,15 @@ export function DevCoreFirstLoginModal() {
             <button
               type="button"
               onClick={closeFirstLoginModal}
-              className="w-full py-2.5 bg-[#151D1C] hover:bg-[#1E2826] text-[#8E9B9A] hover:text-white font-bold text-xs uppercase tracking-wider rounded-xl transition cursor-pointer"
+              className="w-full py-2.5 bg-[#F5EFE4] hover:bg-[#1E2826] text-[#77716C] hover:text-[#24212C] font-bold text-xs uppercase tracking-wider rounded-xl transition cursor-pointer"
             >
               Skip for Now (Remind Me Later)
             </button>
           </div>
         </form>
 
-        <div className="mt-4 flex items-center justify-center gap-1.5 text-[10px] font-mono text-[#8E9B9A]">
-          <CheckCircle2 className="w-3.5 h-3.5 text-[#10B981]" />
+        <div className="mt-4 flex items-center justify-center gap-1.5 text-[10px] font-mono text-[#77716C]">
+          <CheckCircle2 className="w-3.5 h-3.5 text-[#25A56A]" />
           <span>Passwords are encrypted using SHA-256 salted hashes.</span>
         </div>
       </div>

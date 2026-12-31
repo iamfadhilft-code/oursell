@@ -123,10 +123,10 @@ export function DevCoreSoftwareSection() {
 
   const cardCls = isDark
     ? 'bg-[#111717] border-[#232D2B] text-slate-100'
-    : 'bg-white border-slate-200/80 text-slate-900';
+    : 'bg-white border-[#E9E0D3] text-slate-900';
   const subCardCls = isDark
     ? 'bg-[#0B0F12] border-[#1D2625]'
-    : 'bg-slate-50 border-slate-200/80';
+    : 'bg-[#FAF3E6] border-[#E9E0D3]';
   const inputCls = isDark
     ? 'bg-[#0B0F12] border-[#232D2B] text-white placeholder:text-slate-500'
     : 'bg-white border-slate-300 text-slate-900 placeholder:text-slate-400';
@@ -422,7 +422,7 @@ export function DevCoreSoftwareSection() {
   return (
     <div className="space-y-6">
       {/* Header & Sub-navigation */}
-      <div className={`rounded-3xl border p-5 sm:p-6 ${cardCls}`}>
+      <div className={`rounded-[18px] border p-5 sm:p-6 ${cardCls}`}>
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
           <div>
             <h1 className="text-xl sm:text-2xl font-black tracking-tight flex items-center gap-2.5">
@@ -452,7 +452,7 @@ export function DevCoreSoftwareSection() {
                 onClick={() => setSubTab(tab.id)}
                 className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
                   active
-                    ? 'bg-emerald-500 text-slate-950 shadow-sm'
+                    ? 'bg-[#25A56A] text-white shadow-sm'
                     : isDark
                     ? 'bg-[#0B0F12] text-slate-300 hover:bg-[#192221]'
                     : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
@@ -470,32 +470,32 @@ export function DevCoreSoftwareSection() {
       {subTab === 'overview' && (
         <div className="space-y-6">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className={`rounded-2xl border p-5 ${cardCls}`}>
+            <div className={`rounded-[14px] border p-5 ${cardCls}`}>
               <p className="text-xs text-slate-400">Total Releases</p>
               <p className="text-3xl font-black mt-1">{stats.totalReleases}</p>
             </div>
-            <div className={`rounded-2xl border p-5 ${cardCls}`}>
+            <div className={`rounded-[14px] border p-5 ${cardCls}`}>
               <p className="text-xs text-slate-400">Published Releases</p>
               <p className="text-3xl font-black text-emerald-500 mt-1">{stats.publishedCount}</p>
             </div>
-            <div className={`rounded-2xl border p-5 ${cardCls}`}>
+            <div className={`rounded-[14px] border p-5 ${cardCls}`}>
               <p className="text-xs text-slate-400">Draft Releases</p>
               <p className="text-3xl font-black text-amber-400 mt-1">{stats.draftCount}</p>
             </div>
-            <div className={`rounded-2xl border p-5 ${cardCls}`}>
+            <div className={`rounded-[14px] border p-5 ${cardCls}`}>
               <p className="text-xs text-slate-400">Total Download Events</p>
               <p className="text-3xl font-black mt-1">{stats.totalEvents}</p>
             </div>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div className={`rounded-3xl border p-6 ${cardCls}`}>
+            <div className={`rounded-[18px] border p-6 ${cardCls}`}>
               <h2 className="text-sm font-black uppercase tracking-wider mb-4">Platform Availability</h2>
               <div className="space-y-3">
                 {platforms.map((p) => (
                   <div
                     key={p.id}
-                    className={`rounded-2xl border p-3.5 flex items-center justify-between ${subCardCls}`}
+                    className={`rounded-[14px] border p-3.5 flex items-center justify-between ${subCardCls}`}
                   >
                     <div className="flex items-center gap-3">
                       {p.platform_name === 'windows' && <Monitor className="w-4 h-4 text-emerald-500" />}
@@ -523,7 +523,7 @@ export function DevCoreSoftwareSection() {
               </div>
             </div>
 
-            <div className={`rounded-3xl border p-6 ${cardCls}`}>
+            <div className={`rounded-[18px] border p-6 ${cardCls}`}>
               <h2 className="text-sm font-black uppercase tracking-wider mb-4">Downloads by Platform</h2>
               <div className="space-y-3">
                 {Object.entries(stats.byPlatform).map(([plat, count]) => {
@@ -544,7 +544,7 @@ export function DevCoreSoftwareSection() {
                 })}
               </div>
               {stats.latestPublished && (
-                <div className={`mt-6 rounded-2xl border p-4 ${subCardCls}`}>
+                <div className={`mt-6 rounded-[14px] border p-4 ${subCardCls}`}>
                   <p className="text-[10px] uppercase text-slate-400 font-bold">Latest Published Release</p>
                   <p className="text-sm font-black mt-1">
                     {stats.latestPublished.product_name} {stats.latestPublished.platform.toUpperCase()} v
@@ -560,7 +560,7 @@ export function DevCoreSoftwareSection() {
       {/* 2. RELEASES */}
       {subTab === 'releases' && (
         <div className="space-y-6">
-          <div className={`rounded-3xl border p-6 ${cardCls}`}>
+          <div className={`rounded-[18px] border p-6 ${cardCls}`}>
             <h2 className="text-base font-black mb-4">All Software Releases</h2>
             {releases.length === 0 ? (
               <p className="text-xs text-slate-400 py-8 text-center">
@@ -571,7 +571,7 @@ export function DevCoreSoftwareSection() {
                 {releases.map((rel) => (
                   <div
                     key={rel.id}
-                    className={`rounded-2xl border p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4 ${subCardCls}`}
+                    className={`rounded-[14px] border p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4 ${subCardCls}`}
                   >
                     <div className="space-y-1 min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
@@ -607,7 +607,7 @@ export function DevCoreSoftwareSection() {
                       {rel.release_status !== 'PUBLISHED' && (
                         <button
                           onClick={() => handleReleaseAction(rel.id, 'PUBLISH')}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500 text-slate-950 text-xs font-bold cursor-pointer"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#25A56A] text-white text-xs font-bold cursor-pointer"
                         >
                           <Send className="w-3.5 h-3.5" /> Publish
                         </button>
@@ -643,7 +643,7 @@ export function DevCoreSoftwareSection() {
 
           {/* Compare Versions */}
           {releases.length >= 2 && (
-            <div className={`rounded-3xl border p-6 ${cardCls}`}>
+            <div className={`rounded-[18px] border p-6 ${cardCls}`}>
               <h3 className="text-sm font-black uppercase tracking-wider mb-4">Compare Versions</h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
                 <select
@@ -674,7 +674,7 @@ export function DevCoreSoftwareSection() {
               {compareReleaseA && compareReleaseB && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
                   {[compareReleaseA, compareReleaseB].map((rel) => (
-                    <div key={rel.id} className={`rounded-2xl border p-4 space-y-1.5 ${subCardCls}`}>
+                    <div key={rel.id} className={`rounded-[14px] border p-4 space-y-1.5 ${subCardCls}`}>
                       <p className="font-black text-sm">
                         {rel.platform.toUpperCase()} v{rel.version}
                       </p>
@@ -694,7 +694,7 @@ export function DevCoreSoftwareSection() {
 
       {/* 3. UPLOAD SOFTWARE */}
       {subTab === 'upload' && (
-        <form onSubmit={handleUploadAndSaveDraft} className={`rounded-3xl border p-6 space-y-5 ${cardCls}`}>
+        <form onSubmit={handleUploadAndSaveDraft} className={`rounded-[18px] border p-6 space-y-5 ${cardCls}`}>
           <div>
             <h2 className="text-base font-black">Upload Software &amp; Create Release Draft</h2>
             <p className="text-xs text-slate-400 mt-1">
@@ -703,7 +703,7 @@ export function DevCoreSoftwareSection() {
           </div>
 
           {!r2Status.configured && (
-            <div className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 flex items-start gap-3 text-xs text-amber-300">
+            <div className="rounded-[14px] border border-amber-500/40 bg-amber-500/10 p-4 flex items-start gap-3 text-xs text-amber-300">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
               <div>
                 <p className="font-bold">Supabase Storage is unavailable</p>
@@ -811,7 +811,7 @@ export function DevCoreSoftwareSection() {
               />
             </div>
           ) : (
-            <div className={`rounded-2xl border p-4 space-y-3 ${subCardCls}`}>
+            <div className={`rounded-[14px] border p-4 space-y-3 ${subCardCls}`}>
               <label className="block text-xs font-bold">Installer File ({upPkg})</label>
               <input
                 type="file"
@@ -857,7 +857,7 @@ export function DevCoreSoftwareSection() {
           <button
             type="submit"
             disabled={uploading || hashing}
-            className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs transition cursor-pointer disabled:opacity-50"
+            className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#25A56A] hover:bg-[#1B8754] text-white font-black text-xs transition cursor-pointer disabled:opacity-50"
           >
             {uploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
             <span>{uploading ? 'Uploading & Saving Draft...' : 'Save as Draft'}</span>
@@ -876,10 +876,10 @@ export function DevCoreSoftwareSection() {
 
       {/* 5. RELEASE NOTES */}
       {subTab === 'release-notes' && (
-        <div className={`rounded-3xl border p-6 space-y-4 ${cardCls}`}>
+        <div className={`rounded-[18px] border p-6 space-y-4 ${cardCls}`}>
           <h2 className="text-base font-black">Release Notes Manager</h2>
           {releases.map((rel) => (
-            <div key={rel.id} className={`rounded-2xl border p-4 space-y-2 ${subCardCls}`}>
+            <div key={rel.id} className={`rounded-[14px] border p-4 space-y-2 ${subCardCls}`}>
               <div className="flex items-center justify-between">
                 <span className="text-xs font-black">
                   {rel.platform.toUpperCase()} v{rel.version} ({rel.release_channel} • {rel.release_status})
@@ -888,7 +888,7 @@ export function DevCoreSoftwareSection() {
                   <div className="flex gap-2">
                     <button
                       onClick={() => handleSaveNotes(rel.id)}
-                      className="px-3 py-1 rounded-lg bg-emerald-500 text-slate-950 text-xs font-bold cursor-pointer"
+                      className="px-3 py-1 rounded-lg bg-[#25A56A] text-white text-xs font-bold cursor-pointer"
                     >
                       Save
                     </button>
@@ -929,16 +929,16 @@ export function DevCoreSoftwareSection() {
       {/* 6. DOWNLOAD ANALYTICS */}
       {subTab === 'analytics' && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div className={`rounded-3xl border p-6 ${cardCls}`}>
+          <div className={`rounded-[18px] border p-6 ${cardCls}`}>
             <h2 className="text-sm font-black uppercase tracking-wider mb-4">
               Requests vs Confirmed Completions
             </h2>
             <div className="grid grid-cols-2 gap-4 mb-6">
-              <div className={`rounded-2xl border p-4 ${subCardCls}`}>
+              <div className={`rounded-[14px] border p-4 ${subCardCls}`}>
                 <p className="text-xs text-slate-400">Download Requests</p>
                 <p className="text-2xl font-black mt-1">{stats.requestedCount}</p>
               </div>
-              <div className={`rounded-2xl border p-4 ${subCardCls}`}>
+              <div className={`rounded-[14px] border p-4 ${subCardCls}`}>
                 <p className="text-xs text-slate-400">Confirmed Installs/Completions</p>
                 <p className="text-2xl font-black text-emerald-400 mt-1">{stats.completedCount}</p>
               </div>
@@ -959,7 +959,7 @@ export function DevCoreSoftwareSection() {
             </div>
           </div>
 
-          <div className={`rounded-3xl border p-6 ${cardCls}`}>
+          <div className={`rounded-[18px] border p-6 ${cardCls}`}>
             <h2 className="text-sm font-black uppercase tracking-wider mb-4">Daily Download Trend (Last 14 Days)</h2>
             {stats.dailyTrend.length === 0 ? (
               <p className="text-xs text-slate-400">No trend data yet.</p>
@@ -987,9 +987,9 @@ export function DevCoreSoftwareSection() {
 
       {/* 7. SETTINGS */}
       {subTab === 'settings' && (
-        <div className={`rounded-3xl border p-6 space-y-4 ${cardCls}`}>
+        <div className={`rounded-[18px] border p-6 space-y-4 ${cardCls}`}>
           <h2 className="text-base font-black">Distribution &amp; Storage Settings</h2>
-          <div className={`rounded-2xl border p-4 space-y-2 text-xs ${subCardCls}`}>
+          <div className={`rounded-[14px] border p-4 space-y-2 text-xs ${subCardCls}`}>
             <div className="flex items-center justify-between">
               <span className="font-bold">Supabase Storage Status</span>
               <span
@@ -1040,13 +1040,13 @@ function PlatformEditorRow({
   };
 
   return (
-    <div className={`rounded-2xl border p-5 space-y-3 ${cardCls}`}>
+    <div className={`rounded-[14px] border p-5 space-y-3 ${cardCls}`}>
       <div className="flex items-center justify-between">
         <h3 className="text-sm font-black">{platform.display_name}</h3>
         <button
           onClick={handleSave}
           disabled={saving}
-          className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-emerald-500 text-slate-950 text-xs font-bold cursor-pointer disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-[#25A56A] text-white text-xs font-bold cursor-pointer disabled:opacity-50"
         >
           <CheckCircle2 className="w-3.5 h-3.5" />
           <span>{saving ? 'Saving...' : 'Save'}</span>

@@ -169,7 +169,7 @@ export default function OrdersPage() {
   });
 
   return (
-    <div className="flex h-screen w-full bg-[#F8FAFC] text-slate-800 font-sans overflow-hidden select-none">
+    <div className="flex h-screen w-full bg-[#FAF3E6] text-[#24212C] font-sans overflow-hidden select-none">
       <PosSidebar />
 
       <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
@@ -180,43 +180,43 @@ export default function OrdersPage() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <div className="flex items-center gap-2">
-                <Receipt className="w-6 h-6 text-teal-600" />
-                <h1 className="text-xl font-black text-slate-900 tracking-tight">
+                <Receipt className="w-6 h-6 text-[#25A56A]" />
+                <h1 className="text-xl font-black text-[#24212C] tracking-tight">
                   Transaction History & Returns
                 </h1>
               </div>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs text-[#77716C] mt-0.5">
                 Audit past receipts, reprint 80mm slips, and process item returns with automatic stock replenishment.
               </p>
             </div>
           </div>
 
           {actionNotice && (
-            <div className="p-3 bg-emerald-50 border border-emerald-300 rounded-2xl text-emerald-800 text-xs font-bold flex items-center gap-2">
+            <div className="p-3 bg-emerald-50 border border-emerald-300 rounded-[14px] text-emerald-800 text-xs font-bold flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 text-emerald-600" />
               <span>{actionNotice}</span>
             </div>
           )}
 
           {/* Search & Filter Bar */}
-          <div className="bg-white p-4 rounded-3xl border border-slate-200/80 shadow-xs flex flex-wrap items-center justify-between gap-3">
+          <div className="bg-white p-4 rounded-[18px] border border-[#E9E0D3] shadow-xs flex flex-wrap items-center justify-between gap-3">
             <div className="relative flex-1 min-w-[240px]">
-              <Search className="w-4 h-4 absolute left-3.5 top-3 text-slate-400" />
+              <Search className="w-4 h-4 absolute left-3.5 top-3 text-[#77716C]" />
               <input
                 type="text"
                 placeholder="Search by invoice number, customer name or phone..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-10 pr-4 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:border-teal-500"
+                className="w-full pl-10 pr-4 py-2 text-xs bg-[#FAF3E6]/65 border border-[#E9E0D3] rounded-xl focus:bg-white focus:outline-none focus:border-[#25A56A]"
               />
             </div>
 
             <div className="flex items-center gap-2">
-              <span className="text-xs font-bold text-slate-400">Payment:</span>
+              <span className="text-xs font-bold text-[#77716C]">Payment:</span>
               <select
                 value={methodFilter}
                 onChange={(e) => setMethodFilter(e.target.value)}
-                className="px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl font-semibold text-slate-700 focus:outline-none focus:border-teal-500"
+                className="px-3 py-2 text-xs bg-[#FAF3E6]/65 border border-[#E9E0D3] rounded-xl font-semibold text-slate-700 focus:outline-none focus:border-[#25A56A]"
               >
                 <option value="ALL">All Methods</option>
                 <option value="CASH">Cash</option>
@@ -228,10 +228,10 @@ export default function OrdersPage() {
           </div>
 
           {/* Orders Table */}
-          <div className="bg-white border border-slate-200/80 rounded-3xl overflow-hidden shadow-xs">
+          <div className="bg-white border border-[#E9E0D3] rounded-[18px] overflow-hidden shadow-xs">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50 text-slate-400 uppercase font-mono text-[10px] border-b border-slate-200">
+                <thead className="bg-[#FAF3E6]/65 text-[#77716C] uppercase font-mono text-[10px] border-b border-[#E9E0D3]">
                   <tr>
                     <th className="p-3.5 pl-5">Invoice #</th>
                     <th className="p-3.5">Date & Time</th>
@@ -243,20 +243,20 @@ export default function OrdersPage() {
                     <th className="p-3.5 pr-5 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-[#E9E0D3]/70">
                   {filtered.length === 0 ? (
                     <tr>
-                      <td colSpan={8} className="p-10 text-center text-slate-400 text-xs">
+                      <td colSpan={8} className="p-10 text-center text-[#77716C] text-xs">
                         No transactions found.
                       </td>
                     </tr>
                   ) : (
                     filtered.map((ord) => (
-                      <tr key={ord.id} className="hover:bg-slate-50/60 transition">
-                        <td className="p-3.5 pl-5 font-mono font-bold text-slate-900">
+                      <tr key={ord.id} className="hover:bg-[#FAF3E6]/70 transition">
+                        <td className="p-3.5 pl-5 font-mono font-bold text-[#24212C]">
                           {ord.orderNumber}
                         </td>
-                        <td className="p-3.5 font-mono text-slate-500 text-[11px]">
+                        <td className="p-3.5 font-mono text-[#77716C] text-[11px]">
                           {new Date(ord.createdAt).toLocaleDateString()}{' '}
                           {new Date(ord.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                         </td>
@@ -264,19 +264,19 @@ export default function OrdersPage() {
                           {ord.customerName ? (
                             <div>
                               <span>{ord.customerName}</span>
-                              <span className="text-[10px] text-slate-400 block">{ord.customerPhone}</span>
+                              <span className="text-[10px] text-[#77716C] block">{ord.customerPhone}</span>
                             </div>
                           ) : (
-                            <span className="text-slate-400">Walk-in</span>
+                            <span className="text-[#77716C]">Walk-in</span>
                           )}
                         </td>
                         <td className="p-3.5 text-slate-600">{ord.cashierName}</td>
                         <td className="p-3.5">
-                          <span className="px-2 py-0.5 rounded-md font-mono font-bold text-[10.5px] bg-slate-100 text-slate-700">
+                          <span className="px-2 py-0.5 rounded-md font-mono font-bold text-[10.5px] bg-[#F5EFE4] text-slate-700">
                             {ord.paymentMethod}
                           </span>
                         </td>
-                        <td className="p-3.5 font-mono font-black text-slate-900 text-sm">
+                        <td className="p-3.5 font-mono font-black text-[#24212C] text-sm">
                           {currency}{ord.grandTotal.toFixed(2)}
                         </td>
                         <td className="p-3.5">
@@ -293,7 +293,7 @@ export default function OrdersPage() {
                         <td className="p-3.5 pr-5 text-right space-x-1.5">
                           <button
                             onClick={() => setReprintOrder(ord)}
-                            className="px-2.5 py-1 text-[11px] font-bold text-teal-700 bg-teal-50 hover:bg-teal-100 rounded-lg transition"
+                            className="px-2.5 py-1 text-[11px] font-bold text-[#25A56A] bg-[#E9F8F0] hover:bg-[#D1F2E1] rounded-lg transition"
                           >
                             Reprint
                           </button>
@@ -319,19 +319,19 @@ export default function OrdersPage() {
       {/* PROCESS RETURN / REFUND MODAL */}
       {returningOrder && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl shadow-2xl max-w-lg w-full p-6 space-y-4 max-h-[90vh] flex flex-col">
-            <div className="flex justify-between items-start border-b border-slate-100 pb-3">
+          <div className="bg-white rounded-[18px] shadow-2xl max-w-lg w-full p-6 space-y-4 max-h-[90vh] flex flex-col">
+            <div className="flex justify-between items-start border-b border-[#E9E0D3]/70 pb-3">
               <div>
-                <h3 className="font-extrabold text-sm text-slate-900">Process Item Return & Refund</h3>
-                <p className="text-xs text-slate-500 font-mono mt-0.5">{returningOrder.orderNumber}</p>
+                <h3 className="font-extrabold text-sm text-[#24212C]">Process Item Return & Refund</h3>
+                <p className="text-xs text-[#77716C] font-mono mt-0.5">{returningOrder.orderNumber}</p>
               </div>
-              <button onClick={() => setReturningOrder(null)} className="text-slate-400 hover:text-slate-600">
+              <button onClick={() => setReturningOrder(null)} className="text-[#77716C] hover:text-slate-600">
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             <form onSubmit={handleProcessRefund} className="flex-1 overflow-y-auto space-y-4 text-xs">
-              <span className="font-bold text-slate-400 uppercase tracking-wider text-[10px] block">
+              <span className="font-bold text-[#77716C] uppercase tracking-wider text-[10px] block">
                 Select Return Quantities
               </span>
 
@@ -339,11 +339,11 @@ export default function OrdersPage() {
                 {returningOrder.items.map((item) => (
                   <div
                     key={item.productId}
-                    className="p-3 bg-slate-50 rounded-2xl border border-slate-200 flex items-center justify-between"
+                    className="p-3 bg-[#FAF3E6]/65 rounded-[14px] border border-[#E9E0D3] flex items-center justify-between"
                   >
                     <div>
                       <h5 className="font-bold text-slate-800">{item.title}</h5>
-                      <span className="text-[10.5px] text-slate-500 font-mono">
+                      <span className="text-[10.5px] text-[#77716C] font-mono">
                         Purchased: {item.quantity} × {currency}{item.unitPrice.toFixed(2)}
                       </span>
                     </div>
@@ -364,7 +364,7 @@ export default function OrdersPage() {
                             ),
                           })
                         }
-                        className="w-16 px-2 py-1 bg-white border border-slate-200 rounded-lg text-center font-bold font-mono"
+                        className="w-16 px-2 py-1 bg-white border border-[#E9E0D3] rounded-lg text-center font-bold font-mono"
                       />
                     </div>
                   </div>
@@ -379,8 +379,8 @@ export default function OrdersPage() {
                     onClick={() => setRefundMode('CASH')}
                     className={`py-2 rounded-xl font-bold border transition ${
                       refundMode === 'CASH'
-                        ? 'bg-teal-600 text-white border-teal-600 shadow'
-                        : 'bg-slate-50 text-slate-600'
+                        ? 'bg-[#25A56A] text-white border-teal-600 shadow'
+                        : 'bg-[#FAF3E6]/65 text-slate-600'
                     }`}
                   >
                     Cash Refund
@@ -390,8 +390,8 @@ export default function OrdersPage() {
                     onClick={() => setRefundMode('STORE_CREDIT')}
                     className={`py-2 rounded-xl font-bold border transition ${
                       refundMode === 'STORE_CREDIT'
-                        ? 'bg-teal-600 text-white border-teal-600 shadow'
-                        : 'bg-slate-50 text-slate-600'
+                        ? 'bg-[#25A56A] text-white border-teal-600 shadow'
+                        : 'bg-[#FAF3E6]/65 text-slate-600'
                     }`}
                   >
                     Store Credit / Khata
@@ -403,7 +403,7 @@ export default function OrdersPage() {
                 <button
                   type="button"
                   onClick={() => setReturningOrder(null)}
-                  className="flex-1 py-2.5 text-xs font-bold text-slate-600 bg-slate-100 rounded-xl"
+                  className="flex-1 py-2.5 text-xs font-bold text-slate-600 bg-[#F5EFE4] rounded-xl"
                 >
                   Cancel
                 </button>

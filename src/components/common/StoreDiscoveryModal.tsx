@@ -79,12 +79,12 @@ export function StoreDiscoveryModal({ isOpen, onClose, onSelectStore }: StoreDis
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
-      <div className="bg-[#151D1C] border border-[#252F2D] rounded-3xl max-w-md w-full p-6 shadow-2xl relative">
+    <div className="fixed inset-0 z-50 bg-[#24212C]/45 backdrop-blur-md flex items-center justify-center p-4">
+      <div className="bg-[#F5EFE4] border border-[#E9E0D3] rounded-[18px] max-w-md w-full p-6 shadow-[0_14px_40px_rgba(20,35,60,0.09)] relative">
         {/* Close Button */}
         <button
           onClick={onClose}
-          className="absolute right-4 top-4 w-8 h-8 rounded-full bg-[#080B0B] border border-[#252F2D] text-[#94A3B8] hover:text-[#F8FAFC] flex items-center justify-center transition cursor-pointer"
+          className="absolute right-4 top-4 w-8 h-8 rounded-full bg-[#FAF3E6] border border-[#E9E0D3] text-[#77716C] hover:text-[#24212C] flex items-center justify-center transition cursor-pointer"
           aria-label="Close"
         >
           <X className="w-4 h-4" />
@@ -92,16 +92,16 @@ export function StoreDiscoveryModal({ isOpen, onClose, onSelectStore }: StoreDis
 
         {/* Modal Header */}
         <div className="flex items-center gap-2.5 mb-1.5">
-          <Search className="w-5 h-5 text-[#10B981]" />
-          <h3 className="text-xl font-black text-[#F8FAFC] tracking-tight">Connect to Your Store</h3>
+          <Search className="w-5 h-5 text-[#25A56A]" />
+          <h3 className="text-xl font-black text-[#24212C] tracking-tight">Connect to Your Store</h3>
         </div>
-        <p className="text-xs text-[#94A3B8] mb-5 leading-relaxed">
+        <p className="text-xs text-[#77716C] mb-5 leading-relaxed">
           Enter your registered store name or handle to connect your terminal register.
         </p>
 
         {/* Search Input Field */}
         <div className="relative mb-4">
-          <Search className="w-4 h-4 absolute left-3.5 top-3.5 text-[#94A3B8]" />
+          <Search className="w-4 h-4 absolute left-3.5 top-3.5 text-[#77716C]" />
           <input
             type="text"
             name="store_search_query"
@@ -112,31 +112,31 @@ export function StoreDiscoveryModal({ isOpen, onClose, onSelectStore }: StoreDis
             value={slugInput}
             onChange={handleInputChange}
             placeholder="Enter your store name"
-            className="w-full pl-10 pr-10 py-3 bg-[#080B0B] border border-[#252F2D] focus:border-[#C4F12A] focus:ring-1 focus:ring-[#C4F12A] rounded-2xl text-[#F8FAFC] placeholder-[#637270] focus:outline-none font-sans text-sm transition"
+            className="w-full pl-10 pr-10 py-3 bg-[#FAF3E6] border border-[#E9E0D3] focus:border-[#FFD84D] focus:ring-1 focus:ring-[#C4F12A] rounded-[14px] text-[#24212C] placeholder-[#637270] focus:outline-none font-sans text-sm transition"
             autoFocus
           />
           {isSearching && (
-            <Loader2 className="w-4 h-4 absolute right-3.5 top-3.5 text-[#C4F12A] animate-spin" />
+            <Loader2 className="w-4 h-4 absolute right-3.5 top-3.5 text-[#25A56A] animate-spin" />
           )}
         </div>
 
         {/* Dynamic Store Card */}
         {matchedStore ? (
           <div className="space-y-4">
-            <div className="bg-[#111717] border border-[#252F2D] rounded-2xl p-4 flex items-center justify-between">
+            <div className="bg-white border border-[#E9E0D3] rounded-[14px] p-4 flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-2xl bg-[#1A2624] text-[#10B981] flex items-center justify-center font-bold">
-                  <Store className="w-6 h-6 text-[#10B981]" />
+                <div className="w-12 h-12 rounded-[14px] bg-[#F5EFE4] text-[#25A56A] flex items-center justify-center font-bold">
+                  <Store className="w-6 h-6 text-[#25A56A]" />
                 </div>
                 <div>
-                  <h4 className="font-extrabold text-sm text-[#F8FAFC]">
+                  <h4 className="font-extrabold text-sm text-[#24212C]">
                     {matchedStore.brandName}
                   </h4>
                   <div className="flex items-center gap-2 mt-0.5">
-                    <span className="text-[11px] font-mono text-[#94A3B8]">
+                    <span className="text-[11px] font-mono text-[#77716C]">
                       s/{matchedStore.brandId || matchedStore.username}
                     </span>
-                    <span className="text-[9px] font-bold uppercase tracking-wider bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-1.5 py-0.2 rounded-full flex items-center gap-1">
+                    <span className="text-[9px] font-bold uppercase tracking-wider bg-[#E9F8F0] text-[#25A56A] border border-[#25A56A]/25 px-1.5 py-0.2 rounded-full flex items-center gap-1">
                       <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
                       {matchedStore.status || 'Active'}
                     </span>
@@ -149,19 +149,19 @@ export function StoreDiscoveryModal({ isOpen, onClose, onSelectStore }: StoreDis
             <button
               type="button"
               onClick={handleConnect}
-              className="w-full py-3.5 bg-[#C4F12A] hover:bg-[#b0dc1e] text-slate-950 font-black text-xs uppercase tracking-wider rounded-2xl transition shadow-lg shadow-[#C4F12A]/20 flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99]"
+              className="w-full py-3.5 bg-[#FFD84D] hover:bg-[#b0dc1e] text-slate-950 font-black text-xs uppercase tracking-wider rounded-[14px] transition shadow-lg shadow-[#C4F12A]/20 flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99]"
             >
               <span>CONNECT TERMINAL</span>
               <ArrowUpRight className="w-4 h-4 stroke-[3]" />
             </button>
           </div>
         ) : slugInput.trim() !== '' && !isSearching ? (
-          <div className="p-4 bg-red-950/40 border border-red-500/30 rounded-2xl text-center space-y-1">
-            <div className="flex items-center justify-center gap-1.5 text-xs font-bold text-red-400">
+          <div className="p-4 bg-red-950/40 border border-red-500/30 rounded-[14px] text-center space-y-1">
+            <div className="flex items-center justify-center gap-1.5 text-xs font-bold text-[#E5484D]">
               <AlertCircle className="w-4 h-4" />
               <span>Store Node Not Found</span>
             </div>
-            <p className="text-[11px] text-[#94A3B8]">
+            <p className="text-[11px] text-[#77716C]">
               No active store registered matching &quot;{slugInput}&quot;. Please verify spelling.
             </p>
           </div>

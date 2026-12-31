@@ -3,10 +3,22 @@ import { requireDevCoreSession } from '@/lib/auth/serverSession';
 import { getSupabaseAdminClient, createSupabasePublicServerClient } from '@/lib/supabase/server';
 import { hashPassword } from '@/utils/cryptoUtils';
 
+const DEVCORE_CACHE_TTL_MS = 15_000;
+let devCoreCache: { ts: number; payload: any } | null = null;
+
+function invalidateDevCoreCache() {
+  devCoreCache = null;
+}
+
 export async function GET(request: NextRequest) {
   const guard = await requireDevCoreSession(request);
   if (!guard.authorized || !guard.user) {
     return guard.response || NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
+  }
+
+  const forceFresh = new URL(request.url).searchParams.get('fresh') === '1';
+  if (!forceFresh && devCoreCache && Date.now() - devCoreCache.ts < DEVCORE_CACHE_TTL_MS) {
+    return NextResponse.json({ ...devCoreCache.payload, cached: true });
   }
 
   const supabase = getSupabaseAdminClient();
@@ -44,17 +56,17 @@ export async function GET(request: NextRequest) {
       supabase.from('support_inbox').select('*').order('created_at', { ascending: false }),
       supabase.from('dev_core_users').select('id, name, username, email, role, permissions, is_permanent, is_active, must_change_password, last_login_at, created_at').order('created_at', { ascending: false }),
       supabase.from('dev_core_roles').select('*').order('created_at', { ascending: true }),
-      supabase.from('dev_core_audit_logs').select('*').order('timestamp', { ascending: false }).limit(200),
+      supabase.from('dev_core_audit_logs').select('*').order('timestamp', { ascending: false }).limit(100),
       supabase.from('system_settings').select('*').order('key', { ascending: true }),
       supabase.from('pricing_plans').select('*').order('sort_order', { ascending: true }),
       supabase.from('plan_enquiries').select('*').order('created_at', { ascending: false }),
       supabase.from('store_storage_quotas').select('*'),
-      supabase.from('invoices').select('id, business_id, grand_total, tax_amount, payment_method, order_status, created_at').order('created_at', { ascending: false }).limit(1000),
+      supabase.from('invoices').select('id, business_id, grand_total, tax_amount, payment_method, order_status, created_at').order('created_at', { ascending: false }).limit(500),
       supabase.from('products').select('id, business_id', { count: 'exact' }),
       supabase.from('staff_records').select('id, business_id', { count: 'exact' }),
     ]);
 
-    return NextResponse.json({
+    const payload = {
       success: true,
       businesses: bizRes.data || [],
       subscriptions: subsRes.data || [],
@@ -72,13 +84,17 @@ export async function GET(request: NextRequest) {
       totalStaff: staffRes.count || (staffRes.data || []).length,
       productRows: productsRes.data || [],
       staffRows: staffRes.data || [],
-    });
+    };
+    devCoreCache = { ts: Date.now(), payload };
+
+    return NextResponse.json(payload);
   } catch (err: any) {
     return NextResponse.json({ success: false, error: err?.message || 'Failed to load DevCore snapshot' }, { status: 500 });
   }
 }
 
 export async function POST(request: NextRequest) {
+  devCoreCache = null;
   const guard = await requireDevCoreSession(request);
   if (!guard.authorized || !guard.user) {
     return guard.response || NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });

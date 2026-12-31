@@ -249,16 +249,16 @@ export function BarcodePrintModal({
 
   return (
     <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 print:static print:bg-white print:p-0 print:m-0 print:overflow-visible">
-      <div className="bg-white rounded-3xl shadow-2xl max-w-4xl w-full flex flex-col overflow-hidden max-h-[92vh] print:rounded-none print:shadow-none print:max-w-none print:w-full print:max-h-none print:overflow-visible">
+      <div className="bg-white rounded-[18px] shadow-2xl max-w-4xl w-full flex flex-col overflow-hidden max-h-[92vh] print:rounded-none print:shadow-none print:max-w-none print:w-full print:max-h-none print:overflow-visible">
         {/* Top Header - Hidden in Print */}
         <div className="no-print p-5 bg-slate-900 text-white flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-xl bg-teal-500/20 text-teal-400 flex items-center justify-center">
+            <div className="w-8 h-8 rounded-xl bg-[#25A56A]/20 text-teal-400 flex items-center justify-center">
               <Printer className="w-4 h-4" />
             </div>
             <div>
               <h3 className="font-extrabold text-sm tracking-wide">Barcode Label Print Studio</h3>
-              <p className="text-[11px] text-slate-400">
+              <p className="text-[11px] text-[#77716C]">
                 Total {flattenedLabels.length} label(s) across {items.length} product(s)
               </p>
             </div>
@@ -268,14 +268,14 @@ export function BarcodePrintModal({
             <button
               onClick={handlePrint}
               disabled={isPrinting}
-              className="px-4 py-2 bg-teal-600 hover:bg-teal-500 disabled:opacity-50 text-white font-bold text-xs rounded-xl flex items-center gap-1.5 transition shadow cursor-pointer"
+              className="px-4 py-2 bg-[#25A56A] hover:bg-[#25A56A] disabled:opacity-50 text-white font-bold text-xs rounded-xl flex items-center gap-1.5 transition shadow cursor-pointer"
             >
               <Printer className="w-4 h-4" />
               <span>{isPrinting ? 'Preparing Print...' : 'Print Labels'}</span>
             </button>
             <button
               onClick={onClose}
-              className="p-1.5 text-slate-400 hover:text-white rounded-xl hover:bg-slate-800 transition cursor-pointer"
+              className="p-1.5 text-[#77716C] hover:text-white rounded-xl hover:bg-slate-800 transition cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -283,13 +283,13 @@ export function BarcodePrintModal({
         </div>
 
         {/* Controls Toolbar - Hidden in Print */}
-        <div className="no-print p-4 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-4 text-xs">
+        <div className="no-print p-4 bg-[#FAF3E6]/65 border-b border-[#E9E0D3] flex flex-wrap items-center justify-between gap-4 text-xs">
           <div className="flex items-center gap-2">
             <span className="font-bold text-slate-600">Label Dimensions:</span>
             <select
               value={labelSize}
               onChange={(e) => setLabelSize(e.target.value as any)}
-              className="px-3 py-1.5 bg-white border border-slate-200 rounded-xl font-semibold text-slate-800 focus:outline-none focus:border-teal-500 cursor-pointer"
+              className="px-3 py-1.5 bg-white border border-[#E9E0D3] rounded-xl font-semibold text-slate-800 focus:outline-none focus:border-[#25A56A] cursor-pointer"
             >
               <option value="50x25mm">50 × 25 mm (Standard Thermal Roll)</option>
               <option value="38x25mm">38 × 25 mm (Compact Sticker)</option>
@@ -304,7 +304,7 @@ export function BarcodePrintModal({
                 type="checkbox"
                 checked={includePrice}
                 onChange={(e) => setIncludePrice(e.target.checked)}
-                className="w-4 h-4 rounded text-teal-600 accent-teal-600 cursor-pointer"
+                className="w-4 h-4 rounded text-[#25A56A] accent-teal-600 cursor-pointer"
               />
               <span>Show Price</span>
             </label>
@@ -313,7 +313,7 @@ export function BarcodePrintModal({
                 type="checkbox"
                 checked={includeSku}
                 onChange={(e) => setIncludeSku(e.target.checked)}
-                className="w-4 h-4 rounded text-teal-600 accent-teal-600 cursor-pointer"
+                className="w-4 h-4 rounded text-[#25A56A] accent-teal-600 cursor-pointer"
               />
               <span>Show SKU</span>
             </label>
@@ -321,7 +321,7 @@ export function BarcodePrintModal({
         </div>
 
         {/* Print Preview Container */}
-        <div className="flex-1 overflow-y-auto p-6 bg-slate-100 flex justify-center print:overflow-visible print:p-0 print:m-0 print:bg-white print:block">
+        <div className="flex-1 overflow-y-auto p-6 bg-[#F5EFE4] flex justify-center print:overflow-visible print:p-0 print:m-0 print:bg-white print:block">
           <div
             id="barcode-printable-labels"
             className={`barcode-print-area bg-white shadow-sm p-4 print:p-0 print:shadow-none ${
@@ -361,7 +361,7 @@ export function BarcodePrintModal({
                 </div>
 
                 {/* Footer: Price & SKU */}
-                <div className="label-footer w-full flex justify-between items-center font-mono text-[9px] px-1 border-t border-slate-100 pt-0.5">
+                <div className="label-footer w-full flex justify-between items-center font-mono text-[9px] px-1 border-t border-[#E9E0D3]/70 pt-0.5">
                   {includeSku && (
                     <span className="label-sku truncate text-slate-700 font-semibold">
                       {lbl.displaySku}

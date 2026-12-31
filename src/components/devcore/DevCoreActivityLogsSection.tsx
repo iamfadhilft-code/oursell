@@ -91,13 +91,13 @@ export function DevCoreActivityLogsSection() {
       {/* Main Logs Table Container */}
       <div
         className={`border rounded-[28px] overflow-hidden shadow-sm transition-colors ${
-          isDark ? 'bg-[#111717] border-[#232D2B]' : 'bg-white border-slate-200/80'
+          isDark ? 'bg-[#111717] border-[#232D2B]' : 'bg-white border-[#E9E0D3]'
         }`}
       >
         {/* Search & Filter Bar */}
         <div
           className={`p-4 border-b flex flex-wrap items-center justify-between gap-3 ${
-            isDark ? 'border-[#232D2B]' : 'border-slate-200/80'
+            isDark ? 'border-[#232D2B]' : 'border-[#E9E0D3]'
           }`}
         >
           <div className="relative max-w-sm w-full">
@@ -113,7 +113,7 @@ export function DevCoreActivityLogsSection() {
               className={`w-full pl-8 pr-3 py-1.5 rounded-full text-xs outline-none border transition ${
                 isDark
                   ? 'bg-[#080B0B] border-[#232D2B] text-white focus:border-emerald-500'
-                  : 'bg-slate-50 border-slate-200 text-slate-900 focus:border-slate-400'
+                  : 'bg-[#FAF3E6] border-[#E9E0D3] text-slate-900 focus:border-slate-400'
               }`}
             />
           </div>
@@ -129,7 +129,7 @@ export function DevCoreActivityLogsSection() {
                 className={`px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider transition cursor-pointer ${
                   severityFilter === sev
                     ? isDark
-                      ? 'bg-emerald-500 text-slate-950 font-black'
+                      ? 'bg-[#25A56A] text-white font-black'
                       : 'bg-slate-950 text-white font-black'
                     : isDark
                     ? 'bg-slate-800 text-slate-400 hover:text-white'
@@ -150,7 +150,7 @@ export function DevCoreActivityLogsSection() {
                 className={`border-b text-[10px] font-mono uppercase tracking-wider ${
                   isDark
                     ? 'border-[#232D2B] bg-[#0E1413] text-slate-400'
-                    : 'border-slate-200/80 bg-slate-50 text-slate-500'
+                    : 'border-[#E9E0D3] bg-slate-50 text-slate-500'
                 }`}
               >
                 <th className="py-3 px-6">Timestamp (UTC)</th>
@@ -161,7 +161,7 @@ export function DevCoreActivityLogsSection() {
                 <th className="py-3 px-6">Audit Details</th>
               </tr>
             </thead>
-            <tbody className={`divide-y ${isDark ? 'divide-[#1D2625]' : 'divide-slate-100'}`}>
+            <tbody className={`divide-y ${isDark ? 'divide-[#1D2625]' : 'divide-[#E9E0D3]/70'}`}>
               {paginatedLogs.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="py-12 text-center text-slate-400">
@@ -227,7 +227,7 @@ export function DevCoreActivityLogsSection() {
         {/* Pagination Bar */}
         <div
           className={`p-4 border-t flex items-center justify-between text-xs text-slate-500 ${
-            isDark ? 'border-[#232D2B]' : 'border-slate-200/80 bg-slate-50/50'
+            isDark ? 'border-[#232D2B]' : 'border-[#E9E0D3] bg-slate-50/50'
           }`}
         >
           <span>
@@ -239,7 +239,7 @@ export function DevCoreActivityLogsSection() {
             <button
               disabled={currentPage <= 1}
               onClick={() => setCurrentPage((p) => p - 1)}
-              className="p-1.5 rounded-xl border border-slate-200 dark:border-slate-800 disabled:opacity-40 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+              className="p-1.5 rounded-xl border border-[#E9E0D3] dark:border-slate-800 disabled:opacity-40 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
@@ -249,7 +249,7 @@ export function DevCoreActivityLogsSection() {
             <button
               disabled={currentPage >= totalPages}
               onClick={() => setCurrentPage((p) => p + 1)}
-              className="p-1.5 rounded-xl border border-slate-200 dark:border-slate-800 disabled:opacity-40 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+              className="p-1.5 rounded-xl border border-[#E9E0D3] dark:border-slate-800 disabled:opacity-40 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
             >
               <ChevronRight className="w-4 h-4" />
             </button>

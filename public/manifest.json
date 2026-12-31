@@ -1,26 +1,41 @@
 {
-  "name": "OURSELL — Business & POS Operating System",
+  "id": "/",
+  "name": "OURSELL — Modern Retail & POS Operating System",
   "short_name": "OURSELL",
   "description": "Manage your products, inventory, billing, and business operations across desktop, mobile, and web.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
   "orientation": "any",
-  "background_color": "#080B0B",
-  "theme_color": "#10B981",
+  "prefer_related_applications": false,
+  "background_color": "#FAF3E6",
+  "theme_color": "#25A56A",
   "categories": ["business", "productivity", "finance"],
   "icons": [
     {
       "src": "/icons/icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
     },
     {
       "src": "/icons/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ],
   "shortcuts": [
@@ -30,9 +45,9 @@
       "description": "Open OURSELL POS Billing"
     },
     {
-      "name": "Download Centre",
-      "url": "/downloads",
-      "description": "Download OURSELL apps"
+      "name": "Available Stores",
+      "url": "/stores",
+      "description": "Browse OURSELL stores"
     }
   ]
 }

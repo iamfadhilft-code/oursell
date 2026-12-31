@@ -25,9 +25,7 @@ export default function DevCorePage() {
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
 
   useEffect(() => {
-    // Reset any legacy blocking modal state so user accesses dashboard directly
     useDevCoreStore.setState({ isFirstLoginModalOpen: false, mustChangePassword: false });
-    // Check session or load initial datasets on mount
     checkSession().then((authenticated) => {
       if (authenticated) {
         loadAllData();
@@ -35,39 +33,35 @@ export default function DevCorePage() {
     });
   }, [checkSession, loadAllData]);
 
-  // IF NOT AUTHENTICATED: Display pristine Dev Core Admin Sign-In Console
   if (!isAuthenticated) {
     return <DevCoreLoginCard />;
   }
 
   const isDark = theme === 'dark';
 
-  // AUTHENTICATED: DEV CORE ADMIN CONTROL CENTRE
   return (
     <div
-      className={`min-h-screen font-sans flex select-none transition-colors duration-200 relative overflow-x-hidden ${
+      className={`min-h-screen font-sans flex transition-colors duration-200 relative overflow-x-hidden ${
         isDark
           ? 'bg-[#080D17] text-[#F8FAFC]'
-          : 'bg-[#F5F7FA] text-[#0B1220]'
+          : 'dot-grid-subtle text-[#24212C]'
       }`}
     >
-      {/* Subtle Ambient Desktop Glow */}
+      {/* Subtle Ambient Accent Glow */}
       <div
         aria-hidden="true"
         className={`pointer-events-none fixed inset-0 z-0 ${
           isDark
-            ? 'bg-[radial-gradient(ellipse_at_top_left,rgba(23,105,232,0.12),transparent_48%),radial-gradient(ellipse_at_bottom_right,rgba(37,99,235,0.08),transparent_45%)]'
-            : 'bg-[radial-gradient(ellipse_at_top_left,rgba(23,105,232,0.07),transparent_48%),radial-gradient(ellipse_at_bottom_right,rgba(11,18,32,0.04),transparent_45%)]'
+            ? 'bg-[radial-gradient(ellipse_at_top_left,rgba(37,165,106,0.12),transparent_48%),radial-gradient(ellipse_at_bottom_right,rgba(105,65,232,0.08),transparent_45%)]'
+            : 'bg-[radial-gradient(ellipse_at_top_left,rgba(37,165,106,0.05),transparent_48%),radial-gradient(ellipse_at_bottom_right,rgba(105,65,232,0.04),transparent_45%)]'
         }`}
       />
-      {/* Compulsory First-Login Password Change Modal */}
-      <DevCoreFirstLoginModal />
 
-      {/* Global Dev Core Direct Store Creation & Auto-Activation Modal */}
+      <DevCoreFirstLoginModal />
       <DevCoreCreateStoreModal />
 
-      {/* Dark Navy Collapsible Sidebar (Desktop lg+) */}
-      <div className="hidden lg:block shrink-0 pl-3 py-3 relative z-20">
+      {/* Collapsible Sidebar (Desktop lg+) */}
+      <div className="hidden lg:block shrink-0 ps-3 py-3 relative z-20">
         <DevCoreSidebar
           isMobileOpen={isMobileSidebarOpen}
           onCloseMobile={() => setIsMobileSidebarOpen(false)}
@@ -88,7 +82,7 @@ export default function DevCorePage() {
       <div className="flex-1 flex flex-col min-w-0 overflow-y-auto min-h-screen relative z-10">
         <DevCoreHeader onOpenMobileMenu={() => setIsMobileSidebarOpen(true)} />
 
-        <main className="flex-1 p-3 sm:p-6 max-w-[1600px] w-full mx-auto space-y-6">
+        <main className="flex-1 p-3 sm:p-6 max-w-[1600px] w-full mx-auto space-y-6 animate-oursell-fade-up">
           {activeTab === 'overview' && <DevCoreOverviewSection />}
           {activeTab === 'inbox' && <DevCoreInboxSection />}
           {activeTab === 'active-accounts' && <DevCoreAccountsSection />}
@@ -101,15 +95,14 @@ export default function DevCorePage() {
           {activeTab === 'system-settings' && <DevCoreSettingsSection />}
         </main>
 
-        {/* Global Footer */}
         <footer
-          className={`px-6 py-4 border-t text-center text-[10px] font-mono tracking-wider transition-colors ${
+          className={`px-6 py-4 border-t text-center text-[11px] font-medium tracking-wide transition-colors ${
             isDark
               ? 'border-slate-800/80 text-slate-500 bg-[#080D17]/80'
-              : 'border-slate-200/80 text-slate-400 bg-white/60'
+              : 'border-[#E9E0D3] text-[#77716C] bg-white/75 backdrop-blur-xs'
           }`}
         >
-          OURSELL DEV CORE CONTROL CENTRE • ENTERPRISE SUPER-ADMIN CONSOLE • MULTI-STORE TENANT ARCHITECTURE
+          Powered by <span className={isDark ? 'font-bold text-white' : 'font-bold text-[#24212C]'}>OURSELL</span> &bull; Dev Core Enterprise Control Centre
         </footer>
       </div>
     </div>

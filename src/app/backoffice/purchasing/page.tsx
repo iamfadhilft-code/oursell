@@ -384,7 +384,7 @@ export default function PurchasingPage() {
 
   if (!purchaseFeature.allowed) {
     return (
-      <div className="flex h-screen w-full bg-[#F8FAFC] text-slate-800 font-sans overflow-hidden select-none">
+      <div className="flex h-screen w-full bg-[#FAF3E6] text-[#24212C] font-sans overflow-hidden select-none">
         <PosSidebar />
         <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
           <PosHeader />
@@ -401,7 +401,7 @@ export default function PurchasingPage() {
   }
 
   return (
-    <div className="flex h-screen w-full bg-[#F8FAFC] text-slate-800 font-sans overflow-hidden select-none">
+    <div className="flex h-screen w-full bg-[#FAF3E6] text-[#24212C] font-sans overflow-hidden select-none">
       <PosSidebar />
 
       <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
@@ -420,21 +420,21 @@ export default function PurchasingPage() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <div className="flex items-center gap-2">
-                <Truck className="w-6 h-6 text-teal-600" />
-                <h1 className="text-xl font-black text-slate-900 tracking-tight">
+                <Truck className="w-6 h-6 text-[#25A56A]" />
+                <h1 className="text-xl font-black text-[#24212C] tracking-tight">
                   Suppliers & Purchase Orders (PO)
                 </h1>
                 <span
                   className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded uppercase ${
                     isAdmin
                       ? 'bg-slate-900 text-white'
-                      : 'bg-teal-50 text-teal-700 border border-teal-200'
+                      : 'bg-[#E9F8F0] text-[#25A56A] border border-[#25A56A]/25'
                   }`}
                 >
                   {roleBadge}
                 </span>
               </div>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs text-[#77716C] mt-0.5">
                 {isAdmin
                   ? 'Full administrative control: Add, edit, and delete suppliers, manage vendor terms and purchase orders.'
                   : 'Staff operational portal: Receive inward shipments (GRN), restock store inventory, and review PO status.'}
@@ -453,7 +453,7 @@ export default function PurchasingPage() {
               ) : (
                 <div
                   title="Restricted: Only Store Administrators can add or edit suppliers"
-                  className="px-3 py-1.5 bg-slate-100 text-slate-400 rounded-xl text-[11px] font-bold flex items-center gap-1.5 cursor-not-allowed border border-slate-200"
+                  className="px-3 py-1.5 bg-[#F5EFE4] text-[#77716C] rounded-xl text-[11px] font-bold flex items-center gap-1.5 cursor-not-allowed border border-[#E9E0D3]"
                 >
                   <Lock className="w-3.5 h-3.5" />
                   Supplier Edits Restricted (Admin Only)
@@ -463,7 +463,7 @@ export default function PurchasingPage() {
               {isAdmin ? (
                 <button
                   onClick={() => setIsCreatePoOpen(true)}
-                  className="px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-xs font-black transition flex items-center gap-1.5 shadow-xs"
+                  className="px-4 py-2 bg-[#25A56A] hover:bg-[#1B8754] text-white rounded-xl text-xs font-black transition flex items-center gap-1.5 shadow-xs"
                 >
                   <FileText className="w-4 h-4" />
                   Create PO
@@ -471,7 +471,7 @@ export default function PurchasingPage() {
               ) : (
                 <div
                   title="Restricted: Only Store Administrators can create purchase orders"
-                  className="px-3 py-1.5 bg-slate-100 text-slate-400 rounded-xl text-[11px] font-bold flex items-center gap-1.5 cursor-not-allowed border border-slate-200"
+                  className="px-3 py-1.5 bg-[#F5EFE4] text-[#77716C] rounded-xl text-[11px] font-bold flex items-center gap-1.5 cursor-not-allowed border border-[#E9E0D3]"
                 >
                   <Lock className="w-3.5 h-3.5" />
                   Create PO (Admin Only)
@@ -482,9 +482,9 @@ export default function PurchasingPage() {
 
           {/* Role Mode Banner for Staff */}
           {isStaff && (
-            <div className="bg-teal-50/70 border border-teal-200 rounded-2xl p-3.5 flex items-center justify-between text-xs text-teal-900">
+            <div className="bg-[#E9F8F0] border border-[#25A56A]/25 rounded-[14px] p-3.5 flex items-center justify-between text-xs text-[#156E44]">
               <div className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-teal-600 shrink-0" />
+                <CheckCircle2 className="w-4 h-4 text-[#25A56A] shrink-0" />
                 <span>
                   <strong>Staff Operational Duty:</strong> You can inspect vendor details and receive deliveries (GRN) to update physical store stock. Supplier additions, edits, and deletions require Admin login.
                 </span>
@@ -495,12 +495,12 @@ export default function PurchasingPage() {
           {/* Supplier Directory Section */}
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <h2 className="text-xs font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
-                <Building className="w-3.5 h-3.5 text-slate-400" />
+              <h2 className="text-xs font-bold text-[#77716C] uppercase tracking-wider flex items-center gap-1.5">
+                <Building className="w-3.5 h-3.5 text-[#77716C]" />
                 Registered Supplier Network ({suppliers.length})
               </h2>
               {canManageSuppliers && (
-                <span className="text-[11px] text-teal-700 font-semibold">
+                <span className="text-[11px] text-[#25A56A] font-semibold">
                   Admin Edit & Delete Privileges Active
                 </span>
               )}
@@ -510,12 +510,12 @@ export default function PurchasingPage() {
               {suppliers.map((sup) => (
                 <div
                   key={sup.id}
-                  className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs space-y-3 hover:border-slate-300 transition"
+                  className="bg-white border border-[#E9E0D3] rounded-[14px] p-4 shadow-xs space-y-3 hover:border-slate-300 transition"
                 >
                   <div className="flex justify-between items-start gap-2">
                     <div>
-                      <h4 className="font-extrabold text-sm text-slate-900">{sup.name}</h4>
-                      <span className="text-[10px] font-mono font-bold bg-slate-100 px-2 py-0.5 rounded text-slate-600 inline-block mt-1">
+                      <h4 className="font-extrabold text-sm text-[#24212C]">{sup.name}</h4>
+                      <span className="text-[10px] font-mono font-bold bg-[#F5EFE4] px-2 py-0.5 rounded text-slate-600 inline-block mt-1">
                         {sup.paymentTerms}
                       </span>
                     </div>
@@ -525,14 +525,14 @@ export default function PurchasingPage() {
                       <div className="flex items-center gap-1">
                         <button
                           onClick={() => handleOpenEditSupplier(sup)}
-                          className="p-1.5 text-slate-400 hover:text-teal-700 hover:bg-teal-50 rounded-lg transition"
+                          className="p-1.5 text-[#77716C] hover:text-[#25A56A] hover:bg-[#E9F8F0] rounded-lg transition"
                           title="Edit Supplier Details"
                         >
                           <Edit2 className="w-3.5 h-3.5" />
                         </button>
                         <button
                           onClick={() => setSupplierToDelete(sup)}
-                          className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition"
+                          className="p-1.5 text-[#77716C] hover:text-red-600 hover:bg-red-50 rounded-lg transition"
                           title="Delete Supplier"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -548,28 +548,28 @@ export default function PurchasingPage() {
                     )}
                   </div>
 
-                  <div className="text-[11px] text-slate-500 space-y-1 pt-1 border-t border-slate-100">
+                  <div className="text-[11px] text-[#77716C] space-y-1 pt-1 border-t border-[#E9E0D3]/70">
                     <p className="flex items-center gap-1.5">
-                      <Phone className="w-3 h-3 text-slate-400 shrink-0" />
+                      <Phone className="w-3 h-3 text-[#77716C] shrink-0" />
                       <span>{sup.phone}</span>
                       {sup.contactPerson && (
-                        <span className="text-slate-400 font-medium">({sup.contactPerson})</span>
+                        <span className="text-[#77716C] font-medium">({sup.contactPerson})</span>
                       )}
                     </p>
                     {sup.email && (
                       <p className="flex items-center gap-1.5">
-                        <Mail className="w-3 h-3 text-slate-400 shrink-0" />
+                        <Mail className="w-3 h-3 text-[#77716C] shrink-0" />
                         <span className="truncate">{sup.email}</span>
                       </p>
                     )}
                     {sup.address && (
                       <p className="flex items-center gap-1.5">
-                        <MapPin className="w-3 h-3 text-slate-400 shrink-0" />
+                        <MapPin className="w-3 h-3 text-[#77716C] shrink-0" />
                         <span className="truncate">{sup.address}</span>
                       </p>
                     )}
                     {sup.gstin && (
-                      <p className="font-mono text-[10px] text-slate-400 pt-0.5">
+                      <p className="font-mono text-[10px] text-[#77716C] pt-0.5">
                         GSTIN: <span className="font-bold text-slate-600">{sup.gstin}</span>
                       </p>
                     )}
@@ -581,14 +581,14 @@ export default function PurchasingPage() {
 
           {/* Purchase Orders Table */}
           <div className="space-y-3">
-            <h2 className="text-xs font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
-              <PackageCheck className="w-3.5 h-3.5 text-slate-400" />
+            <h2 className="text-xs font-bold text-[#77716C] uppercase tracking-wider flex items-center gap-1.5">
+              <PackageCheck className="w-3.5 h-3.5 text-[#77716C]" />
               Purchase Order Log & Goods Receiving (GRN)
             </h2>
 
-            <div className="bg-white border border-slate-200 rounded-3xl overflow-x-auto shadow-xs">
+            <div className="bg-white border border-[#E9E0D3] rounded-[18px] overflow-x-auto shadow-xs">
               <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50 text-slate-400 uppercase font-mono text-[10px] border-b border-slate-200">
+                <thead className="bg-[#FAF3E6]/65 text-[#77716C] uppercase font-mono text-[10px] border-b border-[#E9E0D3]">
                   <tr>
                     <th className="p-3.5 pl-5">PO Number</th>
                     <th className="p-3.5">Supplier</th>
@@ -599,25 +599,25 @@ export default function PurchasingPage() {
                     <th className="p-3.5 pr-5 text-right">Inward Action</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-[#E9E0D3]/70">
                   {purchaseOrders.length === 0 ? (
                     <tr>
-                      <td colSpan={7} className="p-8 text-center text-slate-400 text-xs">
+                      <td colSpan={7} className="p-8 text-center text-[#77716C] text-xs">
                         No purchase orders recorded yet.
                       </td>
                     </tr>
                   ) : (
                     purchaseOrders.map((po) => (
-                      <tr key={po.id} className="hover:bg-slate-50/60 transition">
-                        <td className="p-3.5 pl-5 font-mono font-bold text-slate-900">{po.poNumber}</td>
+                      <tr key={po.id} className="hover:bg-[#FAF3E6]/70 transition">
+                        <td className="p-3.5 pl-5 font-mono font-bold text-[#24212C]">{po.poNumber}</td>
                         <td className="p-3.5 font-medium text-slate-800">{po.supplierName}</td>
                         <td className="p-3.5 text-slate-600">
                           {po.items.map((i) => `${i.title} (x${i.orderedQty})`).join(', ')}
                         </td>
-                        <td className="p-3.5 font-mono font-bold text-slate-900">
+                        <td className="p-3.5 font-mono font-bold text-[#24212C]">
                           {currency}{po.totalCost.toFixed(2)}
                         </td>
-                        <td className="p-3.5 font-mono text-slate-500 text-[11px]">
+                        <td className="p-3.5 font-mono text-[#77716C] text-[11px]">
                           {new Date(po.createdAt).toLocaleDateString()}
                         </td>
                         <td className="p-3.5">
@@ -650,7 +650,7 @@ export default function PurchasingPage() {
                           {isAdmin && (
                             <button
                               onClick={() => setPoToDelete(po)}
-                              className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition"
+                              className="p-1.5 text-[#77716C] hover:text-red-600 hover:bg-red-50 rounded-lg transition"
                               title="Delete Purchase Order"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
@@ -670,12 +670,12 @@ export default function PurchasingPage() {
       {/* CREATE PURCHASE ORDER MODAL */}
       {isCreatePoOpen && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl shadow-2xl max-w-md w-full p-6 space-y-4">
-            <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-              <h3 className="font-extrabold text-sm text-slate-900">Create Supplier Purchase Order</h3>
+          <div className="bg-white rounded-[18px] shadow-2xl max-w-md w-full p-6 space-y-4">
+            <div className="flex items-center justify-between pb-2 border-b border-[#E9E0D3]/70">
+              <h3 className="font-extrabold text-sm text-[#24212C]">Create Supplier Purchase Order</h3>
               <button
                 onClick={() => setIsCreatePoOpen(false)}
-                className="p-1 text-slate-400 hover:text-slate-600 rounded-lg"
+                className="p-1 text-[#77716C] hover:text-slate-600 rounded-lg"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -687,7 +687,7 @@ export default function PurchasingPage() {
                 <select
                   value={poSupplierId}
                   onChange={(e) => setPoSupplierId(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-semibold"
+                  className="w-full px-3 py-2 bg-[#FAF3E6]/65 border border-[#E9E0D3] rounded-xl font-semibold"
                 >
                   {suppliers.map((s) => (
                     <option key={s.id} value={s.id}>
@@ -706,7 +706,7 @@ export default function PurchasingPage() {
                     const prod = products.find((p) => p.id === e.target.value);
                     if (prod) setPoCost(prod.costPrice);
                   }}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-semibold"
+                  className="w-full px-3 py-2 bg-[#FAF3E6]/65 border border-[#E9E0D3] rounded-xl font-semibold"
                 >
                   {products.map((p) => (
                     <option key={p.id} value={p.id}>
@@ -725,7 +725,7 @@ export default function PurchasingPage() {
                     required
                     value={poQty}
                     onChange={(e) => setPoQty(Number(e.target.value))}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-mono font-bold"
+                    className="w-full px-3 py-2 bg-[#FAF3E6]/65 border border-[#E9E0D3] rounded-xl font-mono font-bold"
                   />
                 </div>
                 <div>
@@ -736,27 +736,27 @@ export default function PurchasingPage() {
                     required
                     value={poCost}
                     onChange={(e) => setPoCost(Number(e.target.value))}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-mono"
+                    className="w-full px-3 py-2 bg-[#FAF3E6]/65 border border-[#E9E0D3] rounded-xl font-mono"
                   />
                 </div>
               </div>
 
-              <div className="p-3 bg-slate-50 rounded-xl text-xs flex justify-between font-bold border border-slate-100">
+              <div className="p-3 bg-[#FAF3E6]/65 rounded-xl text-xs flex justify-between font-bold border border-[#E9E0D3]/70">
                 <span>Total PO Cost:</span>
-                <span className="font-mono text-slate-900">{currency}{(poQty * poCost).toFixed(2)}</span>
+                <span className="font-mono text-[#24212C]">{currency}{(poQty * poCost).toFixed(2)}</span>
               </div>
 
               <div className="pt-2 flex gap-2">
                 <button
                   type="button"
                   onClick={() => setIsCreatePoOpen(false)}
-                  className="flex-1 py-2 text-xs font-bold text-slate-600 bg-slate-100 rounded-xl"
+                  className="flex-1 py-2 text-xs font-bold text-slate-600 bg-[#F5EFE4] rounded-xl"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="flex-[2] py-2 text-xs font-black text-white bg-teal-600 hover:bg-teal-700 rounded-xl shadow"
+                  className="flex-[2] py-2 text-xs font-black text-white bg-[#25A56A] hover:bg-[#1B8754] rounded-xl shadow"
                 >
                   Confirm Purchase Order
                 </button>
@@ -769,15 +769,15 @@ export default function PurchasingPage() {
       {/* ADD SUPPLIER MODAL (Admin Only) */}
       {isAddSupplierOpen && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl shadow-2xl max-w-md w-full p-6 space-y-4">
-            <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+          <div className="bg-white rounded-[18px] shadow-2xl max-w-md w-full p-6 space-y-4">
+            <div className="flex items-center justify-between pb-2 border-b border-[#E9E0D3]/70">
               <div className="flex items-center gap-2">
-                <Plus className="w-4 h-4 text-teal-600" />
-                <h3 className="font-extrabold text-sm text-slate-900">Add New Supplier (Admin)</h3>
+                <Plus className="w-4 h-4 text-[#25A56A]" />
+                <h3 className="font-extrabold text-sm text-[#24212C]">Add New Supplier (Admin)</h3>
               </div>
               <button
                 onClick={() => setIsAddSupplierOpen(false)}
-                className="p-1 text-slate-400 hover:text-slate-600 rounded-lg"
+                className="p-1 text-[#77716C] hover:text-slate-600 rounded-lg"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -792,7 +792,7 @@ export default function PurchasingPage() {
                   placeholder="e.g. Apex Wholesale Foods"
                   value={supName}
                   onChange={(e) => setSupName(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:border-teal-500 font-semibold"
+                  className="w-full px-3 py-2 bg-[#FAF3E6]/65 border border-[#E9E0D3] rounded-xl focus:bg-white focus:outline-none focus:border-[#25A56A] font-semibold"
                 />
               </div>
 
@@ -803,7 +803,7 @@ export default function PurchasingPage() {
                     type="text"
                     value={supPerson}
                     onChange={(e) => setSupPerson(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl"
+                    className="w-full px-3 py-2 bg-[#FAF3E6]/65 border border-[#E9E0D3] rounded-xl"
                   />
                 </div>
                 <div>
@@ -813,7 +813,7 @@ export default function PurchasingPage() {
                     required
                     value={supPhone}
                     onChange={(e) => setSupPhone(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-mono"
+                    className="w-full px-3 py-2 bg-[#FAF3E6]/65 border border-[#E9E0D3] rounded-xl font-mono"
                   />
                 </div>
               </div>
@@ -824,7 +824,7 @@ export default function PurchasingPage() {
                   <select
                     value={supTerms}
                     onChange={(e) => setSupTerms(e.target.value as 'NET_15' | 'NET_30' | 'COD')}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-bold"
+                    className="w-full px-3 py-2 bg-[#FAF3E6]/65 border border-[#E9E0D3] rounded-xl font-bold"
                   >
                     <option value="NET_15">NET 15 Days</option>
                     <option value="NET_30">NET 30 Days</option>
@@ -837,7 +837,7 @@ export default function PurchasingPage() {
                     type="text"
                     value={supGstin}
                     onChange={(e) => setSupGstin(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-mono uppercase"
+                    className="w-full px-3 py-2 bg-[#FAF3E6]/65 border border-[#E9E0D3] rounded-xl font-mono uppercase"
                   />
                 </div>
               </div>
@@ -848,7 +848,7 @@ export default function PurchasingPage() {
                   type="email"
                   value={supEmail}
                   onChange={(e) => setSupEmail(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-mono"
+                  className="w-full px-3 py-2 bg-[#FAF3E6]/65 border border-[#E9E0D3] rounded-xl font-mono"
                 />
               </div>
 
@@ -858,7 +858,7 @@ export default function PurchasingPage() {
                   type="text"
                   value={supAddress}
                   onChange={(e) => setSupAddress(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl"
+                  className="w-full px-3 py-2 bg-[#FAF3E6]/65 border border-[#E9E0D3] rounded-xl"
                 />
               </div>
 
@@ -866,7 +866,7 @@ export default function PurchasingPage() {
                 <button
                   type="button"
                   onClick={() => setIsAddSupplierOpen(false)}
-                  className="flex-1 py-2 text-xs font-bold text-slate-600 bg-slate-100 rounded-xl"
+                  className="flex-1 py-2 text-xs font-bold text-slate-600 bg-[#F5EFE4] rounded-xl"
                 >
                   Cancel
                 </button>
@@ -885,15 +885,15 @@ export default function PurchasingPage() {
       {/* EDIT SUPPLIER MODAL (Admin Only) */}
       {isEditSupplierOpen && editingSupplier && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl shadow-2xl max-w-md w-full p-6 space-y-4">
-            <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+          <div className="bg-white rounded-[18px] shadow-2xl max-w-md w-full p-6 space-y-4">
+            <div className="flex items-center justify-between pb-2 border-b border-[#E9E0D3]/70">
               <div className="flex items-center gap-2">
-                <Edit2 className="w-4 h-4 text-teal-600" />
-                <h3 className="font-extrabold text-sm text-slate-900">Edit Supplier (Admin)</h3>
+                <Edit2 className="w-4 h-4 text-[#25A56A]" />
+                <h3 className="font-extrabold text-sm text-[#24212C]">Edit Supplier (Admin)</h3>
               </div>
               <button
                 onClick={() => setIsEditSupplierOpen(false)}
-                className="p-1 text-slate-400 hover:text-slate-600 rounded-lg"
+                className="p-1 text-[#77716C] hover:text-slate-600 rounded-lg"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -907,7 +907,7 @@ export default function PurchasingPage() {
                   required
                   value={supName}
                   onChange={(e) => setSupName(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:border-teal-500 font-bold text-slate-900"
+                  className="w-full px-3 py-2 bg-[#FAF3E6]/65 border border-[#E9E0D3] rounded-xl focus:bg-white focus:outline-none focus:border-[#25A56A] font-bold text-[#24212C]"
                 />
               </div>
 
@@ -918,7 +918,7 @@ export default function PurchasingPage() {
                     type="text"
                     value={supPerson}
                     onChange={(e) => setSupPerson(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl"
+                    className="w-full px-3 py-2 bg-[#FAF3E6]/65 border border-[#E9E0D3] rounded-xl"
                   />
                 </div>
                 <div>
@@ -928,7 +928,7 @@ export default function PurchasingPage() {
                     required
                     value={supPhone}
                     onChange={(e) => setSupPhone(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-mono"
+                    className="w-full px-3 py-2 bg-[#FAF3E6]/65 border border-[#E9E0D3] rounded-xl font-mono"
                   />
                 </div>
               </div>
@@ -939,7 +939,7 @@ export default function PurchasingPage() {
                   <select
                     value={supTerms}
                     onChange={(e) => setSupTerms(e.target.value as 'NET_15' | 'NET_30' | 'COD')}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-bold"
+                    className="w-full px-3 py-2 bg-[#FAF3E6]/65 border border-[#E9E0D3] rounded-xl font-bold"
                   >
                     <option value="NET_15">NET 15 Days</option>
                     <option value="NET_30">NET 30 Days</option>
@@ -952,7 +952,7 @@ export default function PurchasingPage() {
                     type="text"
                     value={supGstin}
                     onChange={(e) => setSupGstin(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-mono uppercase"
+                    className="w-full px-3 py-2 bg-[#FAF3E6]/65 border border-[#E9E0D3] rounded-xl font-mono uppercase"
                   />
                 </div>
               </div>
@@ -963,7 +963,7 @@ export default function PurchasingPage() {
                   type="email"
                   value={supEmail}
                   onChange={(e) => setSupEmail(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-mono"
+                  className="w-full px-3 py-2 bg-[#FAF3E6]/65 border border-[#E9E0D3] rounded-xl font-mono"
                 />
               </div>
 
@@ -973,7 +973,7 @@ export default function PurchasingPage() {
                   type="text"
                   value={supAddress}
                   onChange={(e) => setSupAddress(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl"
+                  className="w-full px-3 py-2 bg-[#FAF3E6]/65 border border-[#E9E0D3] rounded-xl"
                 />
               </div>
 
@@ -981,13 +981,13 @@ export default function PurchasingPage() {
                 <button
                   type="button"
                   onClick={() => setIsEditSupplierOpen(false)}
-                  className="flex-1 py-2 text-xs font-bold text-slate-600 bg-slate-100 rounded-xl"
+                  className="flex-1 py-2 text-xs font-bold text-slate-600 bg-[#F5EFE4] rounded-xl"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="flex-[2] py-2 text-xs font-black text-white bg-teal-700 hover:bg-teal-800 rounded-xl shadow"
+                  className="flex-[2] py-2 text-xs font-black text-white bg-[#25A56A] hover:bg-[#1B8754] rounded-xl shadow"
                 >
                   Save Changes
                 </button>
@@ -999,13 +999,13 @@ export default function PurchasingPage() {
       {/* DELETE SUPPLIER CONFIRM MODAL */}
       {supplierToDelete && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-6 space-y-4">
-            <div className="w-12 h-12 rounded-2xl bg-red-50 text-red-600 flex items-center justify-center mx-auto">
+          <div className="bg-white rounded-[18px] shadow-2xl max-w-sm w-full p-6 space-y-4">
+            <div className="w-12 h-12 rounded-[14px] bg-red-50 text-red-600 flex items-center justify-center mx-auto">
               <Trash2 className="w-6 h-6" />
             </div>
             <div className="text-center space-y-1">
-              <h3 className="font-extrabold text-base text-slate-900">Delete Supplier?</h3>
-              <p className="text-xs text-slate-500">
+              <h3 className="font-extrabold text-base text-[#24212C]">Delete Supplier?</h3>
+              <p className="text-xs text-[#77716C]">
                 Are you sure you want to permanently delete supplier <strong className="text-slate-800">&quot;{supplierToDelete.name}&quot;</strong>?
               </p>
             </div>
@@ -1013,7 +1013,7 @@ export default function PurchasingPage() {
               <button
                 type="button"
                 onClick={() => setSupplierToDelete(null)}
-                className="flex-1 py-2.5 text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition"
+                className="flex-1 py-2.5 text-xs font-bold text-slate-600 bg-[#F5EFE4] hover:bg-slate-200 rounded-xl transition"
               >
                 Cancel
               </button>
@@ -1032,13 +1032,13 @@ export default function PurchasingPage() {
       {/* DELETE PO CONFIRM MODAL */}
       {poToDelete && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-6 space-y-4">
-            <div className="w-12 h-12 rounded-2xl bg-red-50 text-red-600 flex items-center justify-center mx-auto">
+          <div className="bg-white rounded-[18px] shadow-2xl max-w-sm w-full p-6 space-y-4">
+            <div className="w-12 h-12 rounded-[14px] bg-red-50 text-red-600 flex items-center justify-center mx-auto">
               <Trash2 className="w-6 h-6" />
             </div>
             <div className="text-center space-y-1">
-              <h3 className="font-extrabold text-base text-slate-900">Cancel Purchase Order?</h3>
-              <p className="text-xs text-slate-500">
+              <h3 className="font-extrabold text-base text-[#24212C]">Cancel Purchase Order?</h3>
+              <p className="text-xs text-[#77716C]">
                 Are you sure you want to remove purchase order <strong className="text-slate-800">{poToDelete.poNumber}</strong> ({poToDelete.supplierName})?
               </p>
             </div>
@@ -1046,7 +1046,7 @@ export default function PurchasingPage() {
               <button
                 type="button"
                 onClick={() => setPoToDelete(null)}
-                className="flex-1 py-2.5 text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition"
+                className="flex-1 py-2.5 text-xs font-bold text-slate-600 bg-[#F5EFE4] hover:bg-slate-200 rounded-xl transition"
               >
                 Keep PO
               </button>

@@ -62,10 +62,10 @@ export default function StorePosPage() {
 
   if (storeMissing) {
     return (
-      <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-6 text-center">
-        <div className="bg-white border border-slate-200 rounded-2xl p-8 max-w-md w-full shadow-sm space-y-4">
-          <h1 className="text-xl font-black text-slate-900">POS Terminal Unavailable</h1>
-          <p className="text-sm text-slate-500">
+      <div className="min-h-screen bg-[#FAF3E6] flex items-center justify-center p-6 text-center">
+        <div className="bg-white border border-[#E9E0D3] rounded-[14px] p-8 max-w-md w-full shadow-sm space-y-4">
+          <h1 className="text-xl font-black text-[#24212C]">POS Terminal Unavailable</h1>
+          <p className="text-sm text-[#77716C]">
             Store <span className="font-mono font-bold text-slate-700">{storeSlug}</span> has been deleted or does not exist.
           </p>
           <div className="flex items-center justify-center gap-3 pt-2">
@@ -77,7 +77,7 @@ export default function StorePosPage() {
             </Link>
             <Link
               href="/stores"
-              className="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-50 transition"
+              className="px-4 py-2 rounded-xl border border-[#E9E0D3] text-slate-700 text-xs font-bold hover:bg-[#FAF3E6]/70 transition"
             >
               Browse Stores
             </Link>

@@ -17,6 +17,25 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ success: false, error: 'Valid conversationId is required.' }, { status: 400 });
   }
 
+  // Prefer session-token-verified SECURITY DEFINER RPC (works without SUPABASE_SERVICE_ROLE_KEY)
+  if (ctx.session.sessionToken && !before && !search) {
+    const { data: rpcRes, error: rpcErr } = await (ctx.supabase as any).rpc(
+      'rpc_connect_list_messages',
+      {
+        p_session_token: ctx.session.sessionToken,
+        p_conversation_id: conversationId,
+        p_limit: limit,
+      }
+    );
+    if (!rpcErr && rpcRes?.success) {
+      return NextResponse.json({
+        success: true,
+        messages: rpcRes.messages || [],
+        hasMore: (rpcRes.messages || []).length === limit,
+      });
+    }
+  }
+
   // Verify membership strictly
   const { data: membership } = await ctx.supabase
     .from('conversation_members')
@@ -191,6 +210,23 @@ export async function POST(request: NextRequest) {
     }
     if (content.length > 5000) {
       return NextResponse.json({ success: false, error: 'Message exceeds 5000 character limit.' }, { status: 400 });
+    }
+
+    // Fast path for text/call_log messages via session-token-verified SECURITY DEFINER RPC
+    if (ctx.session.sessionToken && attachments.length === 0) {
+      const { data: rpcRes, error: rpcErr } = await (ctx.supabase as any).rpc(
+        'rpc_connect_send_message',
+        {
+          p_session_token: ctx.session.sessionToken,
+          p_conversation_id: conversationId,
+          p_content: content,
+          p_message_type: messageType,
+          p_reply_to_id: replyToId,
+        }
+      );
+      if (!rpcErr && rpcRes) {
+        return NextResponse.json(rpcRes, { status: rpcRes.success ? 200 : 400 });
+      }
     }
 
     // Verify membership

@@ -156,7 +156,7 @@ export default function PosOrderAlarmPage() {
         <div className="flex-1 flex flex-col">
           <PosHeader />
           <div className="flex-1 flex items-center justify-center p-6">
-            <div className="bg-white rounded-3xl p-8 border border-slate-200 max-w-md text-center space-y-2">
+            <div className="bg-white rounded-[18px] p-8 border border-[#E9E0D3] max-w-md text-center space-y-2">
               <AlertCircle className="w-10 h-10 text-red-500 mx-auto" />
               <h2 className="text-lg font-black">Permission Required</h2>
               <p className="text-xs text-slate-600">
@@ -170,7 +170,7 @@ export default function PosOrderAlarmPage() {
   }
 
   return (
-    <div className="flex h-screen bg-[#f4f7f8] text-slate-900 overflow-hidden">
+    <div className="flex h-screen bg-[#f4f7f8] text-[#24212C] overflow-hidden">
       <PosSidebar />
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
         <PosHeader />
@@ -183,7 +183,7 @@ export default function PosOrderAlarmPage() {
                 <span>Multi-Chain Enterprise Exclusive (₹3,299/mo)</span>
               </div>
               <h1 className="text-2xl font-black tracking-tight mt-0.5">Enterprise Order Alarm</h1>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-[#77716C]">
                 Notify waiting customers instantaneously when their order is ready without prematurely closing the order.
               </p>
             </div>
@@ -202,7 +202,7 @@ export default function PosOrderAlarmPage() {
                 className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border text-xs font-bold transition ${
                   soundEnabled
                     ? 'bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100'
-                    : 'bg-white border-slate-200 text-slate-500 hover:bg-slate-50'
+                    : 'bg-white border-[#E9E0D3] text-[#77716C] hover:bg-[#FAF3E6]/70'
                 }`}
               >
                 {soundEnabled ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
@@ -225,7 +225,7 @@ export default function PosOrderAlarmPage() {
                     }
                   }
                 }}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold hover:bg-slate-50"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-[#E9E0D3] text-xs font-bold hover:bg-[#FAF3E6]/70"
               >
                 <BellRing className="w-3.5 h-3.5 text-emerald-600" />
                 <span>Test Sound</span>
@@ -234,7 +234,7 @@ export default function PosOrderAlarmPage() {
               <button
                 type="button"
                 onClick={loadAlarmOrders}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold hover:bg-slate-50"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white border border-[#E9E0D3] text-xs font-bold hover:bg-[#FAF3E6]/70"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
                 <span>Refresh</span>
@@ -243,28 +243,28 @@ export default function PosOrderAlarmPage() {
           </div>
 
           {toast && (
-            <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center gap-2">
+            <div className="p-3.5 rounded-[14px] bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 shrink-0" />
               <span>{toast}</span>
             </div>
           )}
 
           {error && (
-            <div className="p-3.5 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-xs font-bold">
+            <div className="p-3.5 rounded-[14px] bg-red-50 border border-red-200 text-red-700 text-xs font-bold">
               {error}
             </div>
           )}
 
           {loading ? (
-            <div className="py-20 text-center text-slate-500">
+            <div className="py-20 text-center text-[#77716C]">
               <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2 text-emerald-600" />
               <span className="text-xs font-semibold">Loading active orders for alarm dispatch...</span>
             </div>
           ) : orders.length === 0 ? (
-            <div className="bg-white rounded-3xl border border-slate-200 p-12 text-center space-y-2">
+            <div className="bg-white rounded-[18px] border border-[#E9E0D3] p-12 text-center space-y-2">
               <BellRing className="w-10 h-10 text-slate-300 mx-auto" />
               <h2 className="text-lg font-extrabold">No Active Orders to Alert</h2>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-[#77716C]">
                 Pending and preparing orders will appear here with instant Ring Alarm controls.
               </p>
             </div>
@@ -275,11 +275,11 @@ export default function PosOrderAlarmPage() {
                 return (
                   <div
                     key={ord.id}
-                    className="bg-white rounded-3xl border border-slate-200 p-5 flex flex-col justify-between space-y-4 shadow-xs"
+                    className="bg-white rounded-[18px] border border-[#E9E0D3] p-5 flex flex-col justify-between space-y-4 shadow-xs"
                   >
                     <div className="space-y-2.5">
                       <div className="flex items-center justify-between">
-                        <span className="text-[11px] font-mono font-bold text-slate-400">
+                        <span className="text-[11px] font-mono font-bold text-[#77716C]">
                           {ord.orderNumber}
                         </span>
                         <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-sky-100 text-sky-700">
@@ -295,7 +295,7 @@ export default function PosOrderAlarmPage() {
                           </>
                         ) : (
                           <>
-                            <ShoppingBag className="w-4 h-4 text-teal-600" />
+                            <ShoppingBag className="w-4 h-4 text-[#25A56A]" />
                             <span>{ord.customerName || ord.customerPhone || ord.fulfilmentMethod}</span>
                           </>
                         )}
@@ -307,7 +307,7 @@ export default function PosOrderAlarmPage() {
                         onChange={(e) =>
                           setCustomMessages((prev) => ({ ...prev, [ord.id]: e.target.value }))
                         }
-                        className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold outline-none focus:border-emerald-600"
+                        className="w-full px-3 py-2 rounded-xl border border-[#E9E0D3] text-xs font-semibold outline-none focus:border-emerald-600"
                       />
 
                       {lastAlarm && (
@@ -325,7 +325,7 @@ export default function PosOrderAlarmPage() {
                       type="button"
                       disabled={ringingId === ord.id}
                       onClick={() => handleRingAlarm(ord)}
-                      className="w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black uppercase tracking-wider inline-flex items-center justify-center gap-2 shadow-sm disabled:opacity-50"
+                      className="w-full py-3 rounded-[14px] bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black uppercase tracking-wider inline-flex items-center justify-center gap-2 shadow-sm disabled:opacity-50"
                     >
                       <BellRing className="w-4 h-4" />
                       <span>{ringingId === ord.id ? 'Ringing...' : 'RING ALARM'}</span>

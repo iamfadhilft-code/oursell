@@ -15,6 +15,26 @@ export async function PATCH(
   }
 
   try {
+    const body = await request.json();
+    const action = body.action as string;
+
+    // Prefer session-token-verified SECURITY DEFINER RPC (works without SUPABASE_SERVICE_ROLE_KEY)
+    if (ctx.session.sessionToken) {
+      const { data: rpcRes, error: rpcErr } = await (ctx.supabase as any).rpc(
+        'rpc_connect_update_call',
+        {
+          p_session_token: ctx.session.sessionToken,
+          p_call_id: callId,
+          p_action: action,
+          p_is_muted: typeof body.isMuted === 'boolean' ? body.isMuted : null,
+          p_is_camera_on: typeof body.isCameraOn === 'boolean' ? body.isCameraOn : null,
+        }
+      );
+      if (!rpcErr && rpcRes) {
+        return NextResponse.json(rpcRes, { status: rpcRes.success ? 200 : 400 });
+      }
+    }
+
     const { data: call } = await ctx.supabase
       .from('calls')
       .select('*')
@@ -37,8 +57,6 @@ export async function PATCH(
       return NextResponse.json({ success: false, error: 'Not a participant in this call.' }, { status: 403 });
     }
 
-    const body = await request.json();
-    const action = body.action as string;
     const nowIso = new Date().toISOString();
 
     if (action === 'accept') {

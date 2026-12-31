@@ -69,7 +69,18 @@ const DEFAULT_PLATFORMS = [
   },
 ];
 
+const DOWNLOADS_CACHE_TTL_MS = 30_000;
+let downloadsCache: { ts: number; payload: { success: true; platforms: any[]; releases: any[]; assets: any[]; pwaVersion: string } } | null = null;
+
 export async function GET() {
+  if (downloadsCache && Date.now() - downloadsCache.ts < DOWNLOADS_CACHE_TTL_MS) {
+    return NextResponse.json(downloadsCache.payload, {
+      headers: {
+        'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=120',
+      },
+    });
+  }
+
   const supabase = getSupabaseServerClient();
   const pwaVersion = process.env.NEXT_PUBLIC_APP_VERSION || '1.0.0';
 
@@ -114,20 +125,20 @@ export async function GET() {
       }
     }
 
-    return NextResponse.json(
-      {
-        success: true,
-        platforms,
-        releases,
-        assets,
-        pwaVersion,
+    const payload = {
+      success: true as const,
+      platforms,
+      releases,
+      assets,
+      pwaVersion,
+    };
+    downloadsCache = { ts: Date.now(), payload };
+
+    return NextResponse.json(payload, {
+      headers: {
+        'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=120',
       },
-      {
-        headers: {
-          'Cache-Control': 'public, s-maxage=30, stale-while-revalidate=60',
-        },
-      }
-    );
+    });
   } catch (err: any) {
     return NextResponse.json({
       success: true,

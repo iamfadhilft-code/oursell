@@ -2,14 +2,7 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { BrowserMultiFormatReader } from '@zxing/browser';
 import { BarcodeFormat, DecodeHintType } from '@zxing/library';
-import {
-  RefreshCw,
-  X,
-  Scan,
-  AlertTriangle,
-  Sparkles,
-  Zap,
-} from 'lucide-react';
+import { RefreshCw, X, Scan, AlertTriangle, Zap } from 'lucide-react';
 
 interface KioskCameraScannerModalProps {
   isOpen: boolean;
@@ -326,16 +319,16 @@ export function KioskCameraScannerModal({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
-      <div className="bg-slate-900 border border-slate-700/80 rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl flex flex-col">
+    <div className="fixed inset-0 z-50 bg-[#24212C]/45 backdrop-blur-md flex items-center justify-center p-4">
+      <div className="bg-white border border-[#E9E0D3] rounded-[18px] max-w-lg w-full overflow-hidden shadow-[0_24px_60px_rgba(20,35,60,0.16)] flex flex-col">
         {/* Header */}
-        <div className="p-4 border-b border-slate-800 flex items-center justify-between bg-slate-950/80">
+        <div className="p-4 border-b border-[#E9E0D3] flex items-center justify-between bg-[#FAF3E6]">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-teal-500/20 text-teal-400 border border-teal-500/30 flex items-center justify-center">
+            <div className="w-9 h-9 rounded-xl bg-[#25A56A]/20 text-teal-400 border border-teal-500/30 flex items-center justify-center">
               <Scan className="w-5 h-5 animate-pulse" />
             </div>
             <div>
-              <h3 className="text-sm font-extrabold text-white">Live Camera Barcode Scanner</h3>
+              <h3 className="text-sm font-extrabold text-[#24212C]">Live Camera Barcode Scanner</h3>
               <p className="text-[11px] text-teal-400 font-medium">
                 Hold product barcode inside the green reticle
               </p>
@@ -343,7 +336,7 @@ export function KioskCameraScannerModal({
           </div>
           <button
             onClick={handleClose}
-            className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition"
+            className="p-2 rounded-xl bg-[#FAF3E6] hover:bg-[#EFE6D8] text-[#5B5550] hover:text-[#24212C] transition"
           >
             <X className="w-4 h-4" />
           </button>
@@ -353,11 +346,11 @@ export function KioskCameraScannerModal({
         <div className="relative aspect-4/3 bg-black flex items-center justify-center overflow-hidden">
           {cameraError ? (
             <div className="p-8 text-center space-y-3 max-w-sm">
-              <div className="w-12 h-12 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-400 flex items-center justify-center mx-auto">
+              <div className="w-12 h-12 rounded-[14px] bg-amber-500/10 border border-amber-500/30 text-amber-400 flex items-center justify-center mx-auto">
                 <AlertTriangle className="w-6 h-6" />
               </div>
-              <h4 className="text-sm font-bold text-white">Camera Unavailable</h4>
-              <p className="text-xs text-slate-400">{cameraError}</p>
+              <h4 className="text-sm font-bold text-[#24212C]">Camera Unavailable</h4>
+              <p className="text-xs text-[#77716C]">{cameraError}</p>
               <p className="text-[11px] text-teal-400 font-medium pt-1">
                 You can still scan directly using any USB/Bluetooth laser scanner or the manual barcode input dock!
               </p>
@@ -378,17 +371,17 @@ export function KioskCameraScannerModal({
                 <div className="absolute inset-0 bg-black/40" />
 
                 {/* Reticle Box */}
-                <div className="relative w-64 h-44 rounded-2xl border-2 border-dashed border-teal-400/80 bg-teal-500/5 shadow-[0_0_25px_rgba(20,184,166,0.3)] flex items-center justify-center overflow-hidden">
+                <div className="relative w-64 h-44 rounded-[14px] border-2 border-dashed border-teal-400/80 bg-[#25A56A]/5 shadow-[0_0_25px_rgba(20,184,166,0.3)] flex items-center justify-center overflow-hidden">
                   {/* Corner accents */}
-                  <div className="absolute top-0 left-0 w-4 h-4 border-t-2 border-l-2 border-teal-300" />
-                  <div className="absolute top-0 right-0 w-4 h-4 border-t-2 border-r-2 border-teal-300" />
-                  <div className="absolute bottom-0 left-0 w-4 h-4 border-b-2 border-l-2 border-teal-300" />
-                  <div className="absolute bottom-0 right-0 w-4 h-4 border-b-2 border-r-2 border-teal-300" />
+                  <div className="absolute top-0 left-0 w-4 h-4 border-t-2 border-l-2 border-[#25A56A]/35" />
+                  <div className="absolute top-0 right-0 w-4 h-4 border-t-2 border-r-2 border-[#25A56A]/35" />
+                  <div className="absolute bottom-0 left-0 w-4 h-4 border-b-2 border-l-2 border-[#25A56A]/35" />
+                  <div className="absolute bottom-0 right-0 w-4 h-4 border-b-2 border-r-2 border-[#25A56A]/35" />
 
                   {/* Laser Sweeping Line */}
                   <div className="absolute left-0 right-0 h-0.5 bg-gradient-to-r from-transparent via-emerald-400 to-transparent shadow-[0_0_12px_#34d399] animate-bounce" />
 
-                  <span className="text-[10px] font-mono font-bold tracking-widest text-teal-300 uppercase px-2 py-0.5 rounded bg-black/60 backdrop-blur-xs">
+                  <span className="text-[10px] font-mono font-bold tracking-widest text-teal-300 uppercase px-2 py-0.5 rounded bg-[#24212C]/35 backdrop-blur-xs">
                     AIM BARCODE HERE
                   </span>
                 </div>
@@ -396,8 +389,8 @@ export function KioskCameraScannerModal({
 
               {/* Detected Toast Overlay */}
               {lastScannedCode && (
-                <div className="absolute top-4 left-1/2 -translate-x-1/2 bg-emerald-500 text-slate-950 px-4 py-1.5 rounded-full text-xs font-black shadow-xl flex items-center gap-2 animate-bounce">
-                  <Sparkles className="w-3.5 h-3.5" />
+                <div className="absolute top-4 left-1/2 -translate-x-1/2 bg-[#25A56A] text-white px-4 py-1.5 rounded-full text-xs font-black shadow-xl flex items-center gap-2 animate-bounce">
+                  <Zap className="w-3.5 h-3.5" />
                   Scanned: {lastScannedCode}
                 </div>
               )}
@@ -406,11 +399,11 @@ export function KioskCameraScannerModal({
         </div>
 
         {/* Footer Controls */}
-        <div className="p-4 bg-slate-950/80 border-t border-slate-800 flex items-center justify-between text-xs">
+        <div className="p-4 bg-[#FAF3E6] border-t border-[#E9E0D3] flex items-center justify-between text-xs">
           <div className="flex items-center gap-2">
             <button
               onClick={toggleFacingMode}
-              className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold flex items-center gap-1.5 transition"
+              className="px-3 py-2 rounded-xl bg-[#FAF3E6] hover:bg-[#EFE6D8] text-[#24212C] font-bold flex items-center gap-1.5 transition"
               title="Switch Camera"
             >
               <RefreshCw className="w-3.5 h-3.5" />
@@ -423,7 +416,7 @@ export function KioskCameraScannerModal({
                 className={`px-3 py-2 rounded-xl font-bold flex items-center gap-1.5 transition ${
                   isTorchOn
                     ? 'bg-amber-400 text-slate-950 shadow-lg shadow-amber-400/20'
-                    : 'bg-slate-800 hover:bg-slate-700 text-slate-200'
+                    : 'bg-[#FAF3E6] hover:bg-[#EFE6D8] text-[#24212C]'
                 }`}
               >
                 <Zap className="w-3.5 h-3.5" />
@@ -438,7 +431,7 @@ export function KioskCameraScannerModal({
             </span>
             <button
               onClick={handleClose}
-              className="px-4 py-2 bg-teal-500 hover:bg-teal-400 text-slate-950 rounded-xl font-black transition"
+              className="px-4 py-2 bg-[#25A56A] hover:bg-[#1B8754] text-slate-950 rounded-xl font-black transition"
             >
               Done Scanning
             </button>

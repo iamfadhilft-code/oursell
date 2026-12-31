@@ -504,26 +504,17 @@ export function CommunicationWorkspace() {
       return;
     }
 
-    // Broadcast incoming call invite over Supabase Realtime shop channel
-    const supabase = getSupabaseBrowserClient();
-    if (supabase && activeBrandId) {
-      const ch = supabase.channel(`oursell:shop:${activeBrandId}`);
-      ch.subscribe((status) => {
-        if (status === 'SUBSCRIBED') {
-          ch.send({
-            type: 'broadcast',
-            event: 'call:invite',
-            payload: {
-              callId: data.call.id,
-              callerId: currentStaffId,
-              callerName: activeCashier.name,
-              callType: params.callType,
-              isGroup: params.isGroup,
-              participantIds: params.participantIds,
-            },
-          });
-        }
-      });
+    // Broadcast incoming call invite over the already-subscribed GlobalConnectProvider shop channel
+    const invitePayload = {
+      callId: data.call.id,
+      callerId: currentStaffId,
+      callerName: activeCashier.name,
+      callType: params.callType,
+      isGroup: params.isGroup,
+      participantIds: params.participantIds,
+    };
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('oursell:broadcast-call-invite', { detail: invitePayload }));
     }
 
     const callParticipants = staffList.filter(
@@ -561,9 +552,9 @@ export function CommunicationWorkspace() {
   };
 
   return (
-    <div className="flex-1 flex flex-col h-[calc(100vh-56px)] overflow-hidden p-3 sm:p-4 gap-3 bg-[#F8FAFC]">
+    <div className="flex-1 flex flex-col h-[calc(100vh-56px)] overflow-hidden p-3 sm:p-4 gap-3 bg-[#FAF3E6]">
       {/* Communication Sub-Navigation */}
-      <div className="flex flex-wrap items-center justify-between gap-2 bg-white px-4 py-2.5 rounded-2xl border border-slate-200 shrink-0">
+      <div className="flex flex-wrap items-center justify-between gap-2 bg-white px-4 py-2.5 rounded-[14px] border border-[#E9E0D3] shrink-0">
         <div className="flex items-center gap-1.5 overflow-x-auto">
           {[
             { id: 'chats', label: 'Chats', icon: MessageSquare },
@@ -580,8 +571,8 @@ export function CommunicationWorkspace() {
                 onClick={() => switchTab(tab.id as CommTab)}
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition whitespace-nowrap ${
                   active
-                    ? 'bg-teal-600 text-white shadow-xs'
-                    : 'text-slate-600 hover:bg-slate-100'
+                    ? 'bg-[#25A56A] text-white shadow-xs'
+                    : 'text-slate-600 hover:bg-[#F5EFE4]'
                 }`}
               >
                 <Icon className="w-3.5 h-3.5" />
@@ -595,9 +586,9 @@ export function CommunicationWorkspace() {
           {isAdmin && (
             <button
               onClick={() => setRetentionOpen(true)}
-              className="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 flex items-center gap-1.5"
+              className="px-3 py-1.5 rounded-xl border border-[#E9E0D3] text-xs font-bold text-slate-700 hover:bg-[#FAF3E6]/70 flex items-center gap-1.5"
             >
-              <Clock className="w-3.5 h-3.5 text-teal-600" />
+              <Clock className="w-3.5 h-3.5 text-[#25A56A]" />
               Retention Policy
             </button>
           )}
@@ -605,7 +596,7 @@ export function CommunicationWorkspace() {
       </div>
 
       {errorBanner && (
-        <div className="px-4 py-2.5 rounded-2xl bg-red-50 border border-red-200 text-xs text-red-700 flex items-center justify-between shrink-0">
+        <div className="px-4 py-2.5 rounded-[14px] bg-red-50 border border-red-200 text-xs text-red-700 flex items-center justify-between shrink-0">
           <span>{errorBanner}</span>
           <button onClick={() => setErrorBanner(null)}>
             <X className="w-4 h-4" />
@@ -629,11 +620,11 @@ export function CommunicationWorkspace() {
           <div
             className={`${
               selectedConvId ? 'hidden md:flex' : 'flex'
-            } w-full md:w-80 bg-white rounded-3xl border border-slate-200 flex-col overflow-hidden shrink-0`}
+            } w-full md:w-80 bg-white rounded-[18px] border border-[#E9E0D3] flex-col overflow-hidden shrink-0`}
           >
-            <div className="p-4 border-b border-slate-200 space-y-3">
+            <div className="p-4 border-b border-[#E9E0D3] space-y-3">
               <div className="flex items-center justify-between">
-                <h2 className="font-bold text-sm text-slate-900">
+                <h2 className="font-bold text-sm text-[#24212C]">
                   {activeTab === 'groups'
                     ? 'Staff Groups'
                     : activeTab === 'private'
@@ -643,7 +634,7 @@ export function CommunicationWorkspace() {
                 <div className="flex items-center gap-1">
                   <button
                     onClick={() => setNewDmOpen(true)}
-                    className="p-1.5 rounded-xl bg-teal-50 text-teal-700 hover:bg-teal-100 transition"
+                    className="p-1.5 rounded-xl bg-[#E9F8F0] text-[#25A56A] hover:bg-[#D1F2E1] transition"
                     title="New Private Chat"
                   >
                     <Plus className="w-4 h-4" />
@@ -661,22 +652,22 @@ export function CommunicationWorkspace() {
               </div>
 
               <div className="relative">
-                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <Search className="w-3.5 h-3.5 text-[#77716C] absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   value={convSearch}
                   onChange={(e) => setConvSearch(e.target.value)}
                   placeholder="Search conversations..."
-                  className="w-full pl-8 pr-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs focus:outline-none focus:border-teal-500"
+                  className="w-full pl-8 pr-3 py-2 rounded-xl bg-[#FAF3E6]/65 border border-[#E9E0D3] text-xs focus:outline-none focus:border-[#25A56A]"
                 />
               </div>
             </div>
 
             <div className="flex-1 overflow-y-auto p-2 space-y-1">
               {loadingConvs ? (
-                <div className="p-6 text-center text-xs text-slate-400">Loading chats...</div>
+                <div className="p-6 text-center text-xs text-[#77716C]">Loading chats...</div>
               ) : filteredConversations.length === 0 ? (
-                <div className="p-6 text-center text-xs text-slate-400">
+                <div className="p-6 text-center text-xs text-[#77716C]">
                   No conversations yet. Start a private chat or group!
                 </div>
               ) : (
@@ -690,8 +681,8 @@ export function CommunicationWorkspace() {
                     <button
                       key={c.id}
                       onClick={() => setSelectedConvId(c.id)}
-                      className={`w-full p-3 rounded-2xl flex items-center gap-3 text-left transition ${
-                        isActive ? 'bg-teal-50 border border-teal-200' : 'hover:bg-slate-50'
+                      className={`w-full p-3 rounded-[14px] flex items-center gap-3 text-left transition ${
+                        isActive ? 'bg-[#E9F8F0] border border-[#25A56A]/25' : 'hover:bg-[#FAF3E6]/70'
                       }`}
                     >
                       <div className="relative w-10 h-10 rounded-full bg-gradient-to-tr from-teal-700 to-emerald-500 text-white font-bold text-xs flex items-center justify-center shrink-0">
@@ -711,9 +702,9 @@ export function CommunicationWorkspace() {
 
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center justify-between gap-1">
-                          <span className="text-xs font-bold text-slate-900 truncate">{title}</span>
+                          <span className="text-xs font-bold text-[#24212C] truncate">{title}</span>
                           {c.last_message_at && (
-                            <span className="text-[10px] text-slate-400 shrink-0">
+                            <span className="text-[10px] text-[#77716C] shrink-0">
                               {new Date(c.last_message_at).toLocaleTimeString([], {
                                 hour: '2-digit',
                                 minute: '2-digit',
@@ -722,11 +713,11 @@ export function CommunicationWorkspace() {
                           )}
                         </div>
                         <div className="flex items-center justify-between gap-1 mt-0.5">
-                          <p className="text-[11px] text-slate-500 truncate">
+                          <p className="text-[11px] text-[#77716C] truncate">
                             {c.last_message_preview || 'No messages yet'}
                           </p>
                           {(c.unread_count || 0) > 0 && (
-                            <span className="px-1.5 py-0.5 rounded-full bg-teal-600 text-white text-[10px] font-bold shrink-0">
+                            <span className="px-1.5 py-0.5 rounded-full bg-[#25A56A] text-white text-[10px] font-bold shrink-0">
                               {c.unread_count}
                             </span>
                           )}
@@ -743,30 +734,30 @@ export function CommunicationWorkspace() {
           <div
             className={`${
               selectedConvId ? 'flex' : 'hidden md:flex'
-            } flex-1 bg-white rounded-3xl border border-slate-200 flex-col overflow-hidden min-w-0`}
+            } flex-1 bg-white rounded-[18px] border border-[#E9E0D3] flex-col overflow-hidden min-w-0`}
           >
             {!selectedConv ? (
               <div className="flex-1 flex flex-col items-center justify-center text-center p-6">
-                <div className="w-16 h-16 rounded-3xl bg-teal-50 text-teal-600 flex items-center justify-center mb-3">
+                <div className="w-16 h-16 rounded-[18px] bg-[#E9F8F0] text-[#25A56A] flex items-center justify-center mb-3">
                   <MessageSquare className="w-8 h-8" />
                 </div>
-                <h3 className="font-bold text-base text-slate-900">OURSELL Connect</h3>
-                <p className="text-xs text-slate-500 max-w-xs mt-1">
+                <h3 className="font-bold text-base text-[#24212C]">OURSELL Connect</h3>
+                <p className="text-xs text-[#77716C] max-w-xs mt-1">
                   Select a teammate or group chat to message, share files, or start a voice/video call.
                 </p>
               </div>
             ) : (
               <>
                 {/* Chat Header */}
-                <div className="px-4 py-3 border-b border-slate-200 flex items-center justify-between gap-2">
+                <div className="px-4 py-3 border-b border-[#E9E0D3] flex items-center justify-between gap-2">
                   <div className="flex items-center gap-3 min-w-0">
                     <button
                       onClick={() => setSelectedConvId(null)}
-                      className="md:hidden p-1.5 rounded-xl hover:bg-slate-100 text-slate-600"
+                      className="md:hidden p-1.5 rounded-xl hover:bg-[#F5EFE4] text-slate-600"
                     >
                       <ArrowLeft className="w-4 h-4" />
                     </button>
-                    <div className="w-9 h-9 rounded-full bg-teal-600 text-white font-bold text-xs flex items-center justify-center shrink-0">
+                    <div className="w-9 h-9 rounded-full bg-[#25A56A] text-white font-bold text-xs flex items-center justify-center shrink-0">
                       {selectedConv.type === 'group' ? (
                         <Users className="w-4 h-4" />
                       ) : (
@@ -774,12 +765,12 @@ export function CommunicationWorkspace() {
                       )}
                     </div>
                     <div className="min-w-0">
-                      <h3 className="text-sm font-bold text-slate-900 truncate">
+                      <h3 className="text-sm font-bold text-[#24212C] truncate">
                         {selectedConv.type === 'group'
                           ? selectedConv.name
                           : selectedConv.other_member?.name || 'Staff Member'}
                       </h3>
-                      <p className="text-[11px] text-slate-500 truncate">
+                      <p className="text-[11px] text-[#77716C] truncate">
                         {Object.keys(typingUsers).length > 0
                           ? `${Object.values(typingUsers).join(', ')} typing...`
                           : selectedConv.type === 'group'
@@ -794,7 +785,7 @@ export function CommunicationWorkspace() {
                   <div className="flex items-center gap-1">
                     <button
                       onClick={() => setMsgSearchOpen((v) => !v)}
-                      className="p-2 rounded-xl text-slate-500 hover:bg-slate-100"
+                      className="p-2 rounded-xl text-[#77716C] hover:bg-[#F5EFE4]"
                       title="Search messages"
                     >
                       <Search className="w-4 h-4" />
@@ -811,7 +802,7 @@ export function CommunicationWorkspace() {
                           conversationId: selectedConv.id,
                         });
                       }}
-                      className="p-2 rounded-xl text-teal-700 hover:bg-teal-50"
+                      className="p-2 rounded-xl text-[#25A56A] hover:bg-[#E9F8F0]"
                       title="Voice Call"
                     >
                       <Phone className="w-4 h-4" />
@@ -828,7 +819,7 @@ export function CommunicationWorkspace() {
                           conversationId: selectedConv.id,
                         });
                       }}
-                      className="p-2 rounded-xl text-slate-700 hover:bg-slate-100"
+                      className="p-2 rounded-xl text-slate-700 hover:bg-[#F5EFE4]"
                       title="Video Call"
                     >
                       <Video className="w-4 h-4" />
@@ -836,7 +827,7 @@ export function CommunicationWorkspace() {
                     <button
                       onClick={() => setShowInfoPanel((v) => !v)}
                       className={`p-2 rounded-xl transition ${
-                        showInfoPanel ? 'bg-teal-50 text-teal-700' : 'text-slate-500 hover:bg-slate-100'
+                        showInfoPanel ? 'bg-[#E9F8F0] text-[#25A56A]' : 'text-[#77716C] hover:bg-[#F5EFE4]'
                       }`}
                       title="Conversation Info"
                     >
@@ -847,7 +838,7 @@ export function CommunicationWorkspace() {
 
                 {/* Message Search Bar */}
                 {msgSearchOpen && (
-                  <div className="px-4 py-2 bg-slate-50 border-b border-slate-200 flex items-center gap-2">
+                  <div className="px-4 py-2 bg-[#FAF3E6]/65 border-b border-[#E9E0D3] flex items-center gap-2">
                     <input
                       type="text"
                       value={msgSearchQuery}
@@ -856,11 +847,11 @@ export function CommunicationWorkspace() {
                         if (e.key === 'Enter') loadMessages(selectedConv.id, msgSearchQuery);
                       }}
                       placeholder="Search messages in this chat..."
-                      className="flex-1 px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs"
+                      className="flex-1 px-3 py-1.5 rounded-xl bg-white border border-[#E9E0D3] text-xs"
                     />
                     <button
                       onClick={() => loadMessages(selectedConv.id, msgSearchQuery)}
-                      className="px-3 py-1.5 rounded-xl bg-teal-600 text-white text-xs font-bold"
+                      className="px-3 py-1.5 rounded-xl bg-[#25A56A] text-white text-xs font-bold"
                     >
                       Find
                     </button>
@@ -870,7 +861,7 @@ export function CommunicationWorkspace() {
                           setMsgSearchQuery('');
                           loadMessages(selectedConv.id, '');
                         }}
-                        className="text-xs text-slate-500 hover:text-slate-800"
+                        className="text-xs text-[#77716C] hover:text-slate-800"
                       >
                         Clear
                       </button>
@@ -895,12 +886,12 @@ export function CommunicationWorkspace() {
                 )}
 
                 {/* Message Stream */}
-                <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-[#F8FAFC]/50">
+                <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-[#FAF3E6]/50">
                   {hasMoreMessages && (
                     <div className="text-center">
                       <button
                         onClick={handleLoadOlder}
-                        className="px-3 py-1 rounded-full bg-white border border-slate-200 text-[11px] font-semibold text-slate-600 hover:bg-slate-50"
+                        className="px-3 py-1 rounded-full bg-white border border-[#E9E0D3] text-[11px] font-semibold text-slate-600 hover:bg-[#FAF3E6]/70"
                       >
                         Load older messages
                       </button>
@@ -908,7 +899,7 @@ export function CommunicationWorkspace() {
                   )}
 
                   {loadingMsgs ? (
-                    <div className="text-center py-8 text-xs text-slate-400">Loading messages...</div>
+                    <div className="text-center py-8 text-xs text-[#77716C]">Loading messages...</div>
                   ) : (
                     messages.map((m) => {
                       const isMine = m.sender_id === currentStaffId;
@@ -932,18 +923,18 @@ export function CommunicationWorkspace() {
                           className={`group flex flex-col ${isMine ? 'items-end' : 'items-start'}`}
                         >
                           {!isMine && selectedConv.type === 'group' && (
-                            <span className="text-[10px] font-bold text-slate-500 ml-2 mb-0.5">
+                            <span className="text-[10px] font-bold text-[#77716C] ml-2 mb-0.5">
                               {m.sender?.name || 'Staff'}
                             </span>
                           )}
 
                           <div
-                            className={`relative max-w-[82%] sm:max-w-[70%] rounded-2xl px-3.5 py-2.5 text-xs shadow-xs ${
+                            className={`relative max-w-[82%] sm:max-w-[70%] rounded-[14px] px-3.5 py-2.5 text-xs shadow-xs ${
                               m.deleted_at
-                                ? 'bg-slate-100 text-slate-400 italic border border-slate-200'
+                                ? 'bg-[#F5EFE4] text-[#77716C] italic border border-[#E9E0D3]'
                                 : isMine
-                                ? 'bg-teal-600 text-white rounded-br-sm'
-                                : 'bg-white text-slate-800 border border-slate-200 rounded-bl-sm'
+                                ? 'bg-[#25A56A] text-white rounded-br-sm'
+                                : 'bg-white text-slate-800 border border-[#E9E0D3] rounded-bl-sm'
                             }`}
                           >
                             {/* Reply Quote */}
@@ -951,8 +942,8 @@ export function CommunicationWorkspace() {
                               <div
                                 className={`mb-1.5 px-2.5 py-1.5 rounded-xl text-[11px] border-l-2 ${
                                   isMine
-                                    ? 'bg-teal-700/60 border-teal-200 text-teal-50'
-                                    : 'bg-slate-100 border-teal-500 text-slate-600'
+                                    ? 'bg-[#25A56A]/60 border-[#25A56A]/25 text-teal-50'
+                                    : 'bg-[#F5EFE4] border-teal-500 text-slate-600'
                                 }`}
                               >
                                 <p className="font-bold">{m.reply_to.sender_name}</p>
@@ -981,8 +972,8 @@ export function CommunicationWorkspace() {
                                         rel="noopener noreferrer"
                                         className={`flex items-center gap-2 p-2 rounded-xl border ${
                                           isMine
-                                            ? 'bg-teal-700/50 border-teal-500 text-white'
-                                            : 'bg-slate-50 border-slate-200 text-slate-800'
+                                            ? 'bg-[#25A56A]/50 border-teal-500 text-white'
+                                            : 'bg-[#FAF3E6]/65 border-[#E9E0D3] text-slate-800'
                                         }`}
                                       >
                                         <FileText className="w-4 h-4 shrink-0" />
@@ -1006,7 +997,7 @@ export function CommunicationWorkspace() {
                             {/* Footer: Time + Edited + Read Receipt */}
                             <div
                               className={`flex items-center justify-end gap-1 mt-1 text-[10px] ${
-                                isMine ? 'text-teal-100' : 'text-slate-400'
+                                isMine ? 'text-teal-100' : 'text-[#77716C]'
                               }`}
                             >
                               {m.is_pinned && <Pin className="w-2.5 h-2.5" />}
@@ -1019,7 +1010,7 @@ export function CommunicationWorkspace() {
                               </span>
                               {isMine &&
                                 (isReadByOther ? (
-                                  <CheckCheck className="w-3.5 h-3.5 text-[#C4F12A]" />
+                                  <CheckCheck className="w-3.5 h-3.5 text-[#FFD84D]" />
                                 ) : (
                                   <Check className="w-3 h-3" />
                                 ))}
@@ -1030,7 +1021,7 @@ export function CommunicationWorkspace() {
                               <div
                                 className={`hidden group-hover:flex items-center gap-0.5 absolute -top-7 ${
                                   isMine ? 'right-0' : 'left-0'
-                                } bg-white border border-slate-200 rounded-xl px-1.5 py-1 shadow-md z-10`}
+                                } bg-white border border-[#E9E0D3] rounded-xl px-1.5 py-1 shadow-md z-10`}
                               >
                                 {QUICK_EMOJIS.map((em) => (
                                   <button
@@ -1043,14 +1034,14 @@ export function CommunicationWorkspace() {
                                 ))}
                                 <button
                                   onClick={() => setReplyTo(m)}
-                                  className="p-1 text-slate-500 hover:text-teal-600"
+                                  className="p-1 text-[#77716C] hover:text-[#25A56A]"
                                   title="Reply"
                                 >
                                   <Reply className="w-3.5 h-3.5" />
                                 </button>
                                 <button
                                   onClick={() => handlePin(m.id)}
-                                  className="p-1 text-slate-500 hover:text-amber-600"
+                                  className="p-1 text-[#77716C] hover:text-amber-600"
                                   title={m.is_pinned ? 'Unpin' : 'Pin'}
                                 >
                                   <Pin className="w-3.5 h-3.5" />
@@ -1061,7 +1052,7 @@ export function CommunicationWorkspace() {
                                       setEditingMsg(m);
                                       setComposerText(m.content || '');
                                     }}
-                                    className="p-1 text-slate-500 hover:text-teal-600"
+                                    className="p-1 text-[#77716C] hover:text-[#25A56A]"
                                     title="Edit"
                                   >
                                     <Pencil className="w-3.5 h-3.5" />
@@ -1070,7 +1061,7 @@ export function CommunicationWorkspace() {
                                 {(isMine || isGroupAdmin) && (
                                   <button
                                     onClick={() => handleDeleteMsg(m.id)}
-                                    className="p-1 text-slate-500 hover:text-red-600"
+                                    className="p-1 text-[#77716C] hover:text-red-600"
                                     title="Delete"
                                   >
                                     <Trash2 className="w-3.5 h-3.5" />
@@ -1089,8 +1080,8 @@ export function CommunicationWorkspace() {
                                   onClick={() => handleReact(m.id, em)}
                                   className={`px-2 py-0.5 rounded-full text-[11px] border flex items-center gap-1 ${
                                     users.includes(currentStaffId)
-                                      ? 'bg-teal-50 border-teal-300 text-teal-800'
-                                      : 'bg-white border-slate-200 text-slate-600'
+                                      ? 'bg-[#E9F8F0] border-[#25A56A]/35 text-[#1B8754]'
+                                      : 'bg-white border-[#E9E0D3] text-slate-600'
                                   }`}
                                 >
                                   <span>{em}</span>
@@ -1108,7 +1099,7 @@ export function CommunicationWorkspace() {
 
                 {/* Reply / Edit Banner */}
                 {(replyTo || editingMsg) && (
-                  <div className="px-4 py-2 bg-teal-50 border-t border-teal-200 flex items-center justify-between text-xs text-teal-900">
+                  <div className="px-4 py-2 bg-[#E9F8F0] border-t border-[#25A56A]/25 flex items-center justify-between text-xs text-[#156E44]">
                     <div className="truncate">
                       <span className="font-bold">
                         {editingMsg ? 'Editing message: ' : `Replying to ${replyTo?.sender?.name || 'Staff'}: `}
@@ -1129,8 +1120,8 @@ export function CommunicationWorkspace() {
 
                 {/* Upload Progress */}
                 {uploadingFile && (
-                  <div className="px-4 py-1.5 bg-slate-50 border-t border-slate-200 text-[11px] text-slate-600 flex items-center gap-2">
-                    <Loader2 className="w-3.5 h-3.5 animate-spin text-teal-600" />
+                  <div className="px-4 py-1.5 bg-[#FAF3E6]/65 border-t border-[#E9E0D3] text-[11px] text-slate-600 flex items-center gap-2">
+                    <Loader2 className="w-3.5 h-3.5 animate-spin text-[#25A56A]" />
                     <span>Uploading attachment to Supabase Storage... {uploadProgress}%</span>
                   </div>
                 )}
@@ -1138,10 +1129,10 @@ export function CommunicationWorkspace() {
                 {/* Composer */}
                 <form
                   onSubmit={handleSendMessage}
-                  className="p-3 border-t border-slate-200 bg-white flex items-center gap-2"
+                  className="p-3 border-t border-[#E9E0D3] bg-white flex items-center gap-2"
                 >
                   <label
-                    className="p-2.5 rounded-xl text-slate-500 hover:text-teal-700 hover:bg-teal-50 cursor-pointer transition"
+                    className="p-2.5 rounded-xl text-[#77716C] hover:text-[#25A56A] hover:bg-[#E9F8F0] cursor-pointer transition"
                     title="Attach image or document"
                   >
                     <Paperclip className="w-4 h-4" />
@@ -1161,13 +1152,13 @@ export function CommunicationWorkspace() {
                       broadcastTyping();
                     }}
                     placeholder="Write a message..."
-                    className="flex-1 px-4 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs focus:outline-none focus:border-teal-500"
+                    className="flex-1 px-4 py-2.5 rounded-[14px] bg-[#FAF3E6]/65 border border-[#E9E0D3] text-xs focus:outline-none focus:border-[#25A56A]"
                   />
 
                   <button
                     type="submit"
                     disabled={sending || !composerText.trim()}
-                    className="p-2.5 rounded-2xl bg-teal-600 hover:bg-teal-700 text-white transition disabled:opacity-50 shadow-xs"
+                    className="p-2.5 rounded-[14px] bg-[#25A56A] hover:bg-[#1B8754] text-white transition disabled:opacity-50 shadow-xs"
                     title="Send"
                   >
                     <Send className="w-4 h-4" />
@@ -1179,14 +1170,14 @@ export function CommunicationWorkspace() {
 
           {/* Right Panel: User / Group Info */}
           {showInfoPanel && selectedConv && (
-            <div className="w-72 bg-white rounded-3xl border border-slate-200 flex flex-col overflow-hidden shrink-0">
-              <div className="p-4 border-b border-slate-200 flex items-center justify-between">
-                <h4 className="font-bold text-xs text-slate-900 uppercase tracking-wider">
+            <div className="w-72 bg-white rounded-[18px] border border-[#E9E0D3] flex flex-col overflow-hidden shrink-0">
+              <div className="p-4 border-b border-[#E9E0D3] flex items-center justify-between">
+                <h4 className="font-bold text-xs text-[#24212C] uppercase tracking-wider">
                   {selectedConv.type === 'group' ? 'Group Info' : 'Contact Info'}
                 </h4>
                 <button
                   onClick={() => setShowInfoPanel(false)}
-                  className="p-1 rounded-lg hover:bg-slate-100 text-slate-400"
+                  className="p-1 rounded-lg hover:bg-[#F5EFE4] text-[#77716C]"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -1195,13 +1186,13 @@ export function CommunicationWorkspace() {
               <div className="flex-1 overflow-y-auto p-4 space-y-5">
                 {selectedConv.type === 'direct' ? (
                   <div className="text-center space-y-2">
-                    <div className="w-16 h-16 mx-auto rounded-full bg-teal-600 text-white font-bold text-lg flex items-center justify-center">
+                    <div className="w-16 h-16 mx-auto rounded-full bg-[#25A56A] text-white font-bold text-lg flex items-center justify-center">
                       {(selectedConv.other_member?.name || 'S').slice(0, 2).toUpperCase()}
                     </div>
-                    <h3 className="font-bold text-sm text-slate-900">
+                    <h3 className="font-bold text-sm text-[#24212C]">
                       {selectedConv.other_member?.name}
                     </h3>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs text-[#77716C]">
                       {selectedConv.other_member?.role === 'STORE_ADMIN' ? 'Store Admin' : 'Store Staff'}
                     </p>
                   </div>
@@ -1213,14 +1204,14 @@ export function CommunicationWorkspace() {
                           type="text"
                           value={editGroupName}
                           onChange={(e) => setEditGroupName(e.target.value)}
-                          className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold"
+                          className="w-full px-3 py-2 rounded-xl border border-[#E9E0D3] text-xs font-bold"
                           placeholder="Group Name"
                         />
                         <textarea
                           value={editGroupDesc}
                           onChange={(e) => setEditGroupDesc(e.target.value)}
                           rows={2}
-                          className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"
+                          className="w-full px-3 py-2 rounded-xl border border-[#E9E0D3] text-xs"
                           placeholder="Group description..."
                         />
                         <button
@@ -1243,8 +1234,8 @@ export function CommunicationWorkspace() {
                       </div>
                     ) : (
                       <div>
-                        <h3 className="font-bold text-sm text-slate-900">{selectedConv.name}</h3>
-                        <p className="text-xs text-slate-500 mt-1">
+                        <h3 className="font-bold text-sm text-[#24212C]">{selectedConv.name}</h3>
+                        <p className="text-xs text-[#77716C] mt-1">
                           {selectedConv.description || 'No description.'}
                         </p>
                       </div>
@@ -1252,20 +1243,20 @@ export function CommunicationWorkspace() {
 
                     {/* Members */}
                     <div>
-                      <h5 className="text-[11px] font-bold text-slate-500 uppercase mb-2">
+                      <h5 className="text-[11px] font-bold text-[#77716C] uppercase mb-2">
                         Members ({selectedConv.members?.length || 0})
                       </h5>
                       <div className="space-y-2">
                         {(selectedConv.members || []).map((m) => (
                           <div
                             key={m.id}
-                            className="flex items-center justify-between text-xs p-2 rounded-xl bg-slate-50"
+                            className="flex items-center justify-between text-xs p-2 rounded-xl bg-[#FAF3E6]/65"
                           >
                             <div className="min-w-0">
                               <p className="font-bold text-slate-800 truncate">
                                 {m.staff?.name || 'Staff'}
                               </p>
-                              <p className="text-[10px] text-slate-500">
+                              <p className="text-[10px] text-[#77716C]">
                                 {m.role === 'admin' ? 'Group Admin' : 'Member'}
                               </p>
                             </div>
@@ -1284,7 +1275,7 @@ export function CommunicationWorkspace() {
                                     });
                                     loadDirectoryAndConversations();
                                   }}
-                                  className="p-1 text-slate-400 hover:text-teal-600"
+                                  className="p-1 text-[#77716C] hover:text-[#25A56A]"
                                   title="Toggle Group Admin"
                                 >
                                   <Shield className="w-3.5 h-3.5" />
@@ -1301,7 +1292,7 @@ export function CommunicationWorkspace() {
                                     });
                                     loadDirectoryAndConversations();
                                   }}
-                                  className="p-1 text-slate-400 hover:text-red-600"
+                                  className="p-1 text-[#77716C] hover:text-red-600"
                                   title="Remove member"
                                 >
                                   <UserMinus className="w-3.5 h-3.5" />
@@ -1313,8 +1304,8 @@ export function CommunicationWorkspace() {
                       </div>
 
                       {isGroupAdmin && (
-                        <div className="mt-3 pt-3 border-t border-slate-200">
-                          <p className="text-[11px] font-bold text-slate-500 mb-1.5 flex items-center gap-1">
+                        <div className="mt-3 pt-3 border-t border-[#E9E0D3]">
+                          <p className="text-[11px] font-bold text-[#77716C] mb-1.5 flex items-center gap-1">
                             <UserPlus className="w-3.5 h-3.5" /> Add Staff
                           </p>
                           <div className="space-y-1 max-h-32 overflow-y-auto">
@@ -1336,10 +1327,10 @@ export function CommunicationWorkspace() {
                                     });
                                     loadDirectoryAndConversations();
                                   }}
-                                  className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs hover:bg-teal-50 text-slate-700 flex items-center justify-between"
+                                  className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs hover:bg-[#E9F8F0] text-slate-700 flex items-center justify-between"
                                 >
                                   <span>{s.name}</span>
-                                  <Plus className="w-3.5 h-3.5 text-teal-600" />
+                                  <Plus className="w-3.5 h-3.5 text-[#25A56A]" />
                                 </button>
                               ))}
                           </div>
@@ -1357,16 +1348,16 @@ export function CommunicationWorkspace() {
       {/* New DM Modal */}
       {newDmOpen && (
         <div className="fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl border border-slate-200 max-w-md w-full p-5 space-y-4">
+          <div className="bg-white rounded-[18px] border border-[#E9E0D3] max-w-md w-full p-5 space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="font-bold text-sm text-slate-900">Start Private Message</h3>
+              <h3 className="font-bold text-sm text-[#24212C]">Start Private Message</h3>
               <button onClick={() => setNewDmOpen(false)}>
-                <X className="w-4 h-4 text-slate-400" />
+                <X className="w-4 h-4 text-[#77716C]" />
               </button>
             </div>
             <div className="space-y-1.5 max-h-72 overflow-y-auto">
               {staffList.filter((s) => s.id !== currentStaffId).length === 0 ? (
-                <div className="py-6 text-center text-xs text-slate-500">
+                <div className="py-6 text-center text-xs text-[#77716C]">
                   No other active teammates found in this store yet.
                 </div>
               ) : (
@@ -1376,15 +1367,15 @@ export function CommunicationWorkspace() {
                     <button
                       key={s.id}
                       onClick={() => handleCreateDm(s.id)}
-                      className="w-full p-3 rounded-2xl border border-slate-200 hover:border-teal-400 hover:bg-teal-50/40 flex items-center justify-between text-left"
+                      className="w-full p-3 rounded-[14px] border border-[#E9E0D3] hover:border-teal-400 hover:bg-[#E9F8F0] flex items-center justify-between text-left"
                     >
                       <div>
-                        <p className="text-xs font-bold text-slate-900">{s.name}</p>
-                        <p className="text-[11px] text-slate-500">
+                        <p className="text-xs font-bold text-[#24212C]">{s.name}</p>
+                        <p className="text-[11px] text-[#77716C]">
                           {s.role === 'STORE_ADMIN' ? 'Admin' : 'Staff'}
                         </p>
                       </div>
-                      <MessageSquare className="w-4 h-4 text-teal-600" />
+                      <MessageSquare className="w-4 h-4 text-[#25A56A]" />
                     </button>
                   ))
               )}
@@ -1398,12 +1389,12 @@ export function CommunicationWorkspace() {
         <div className="fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4">
           <form
             onSubmit={handleCreateGroup}
-            className="bg-white rounded-3xl border border-slate-200 max-w-md w-full p-5 space-y-4"
+            className="bg-white rounded-[18px] border border-[#E9E0D3] max-w-md w-full p-5 space-y-4"
           >
             <div className="flex items-center justify-between">
-              <h3 className="font-bold text-sm text-slate-900">Create Staff Group</h3>
+              <h3 className="font-bold text-sm text-[#24212C]">Create Staff Group</h3>
               <button type="button" onClick={() => setNewGroupOpen(false)}>
-                <X className="w-4 h-4 text-slate-400" />
+                <X className="w-4 h-4 text-[#77716C]" />
               </button>
             </div>
 
@@ -1413,14 +1404,14 @@ export function CommunicationWorkspace() {
               value={groupName}
               onChange={(e) => setGroupName(e.target.value)}
               placeholder="Group name (e.g., Floor Staff, Cashiers)"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-[#E9E0D3] text-xs"
             />
             <textarea
               value={groupDesc}
               onChange={(e) => setGroupDesc(e.target.value)}
               placeholder="Description (optional)"
               rows={2}
-              className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs"
+              className="w-full px-3.5 py-2 rounded-xl border border-[#E9E0D3] text-xs"
             />
 
             <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
@@ -1433,13 +1424,13 @@ export function CommunicationWorkspace() {
             </label>
 
             {!groupShopWide && (
-              <div className="max-h-40 overflow-y-auto space-y-1 border border-slate-200 rounded-xl p-2">
+              <div className="max-h-40 overflow-y-auto space-y-1 border border-[#E9E0D3] rounded-xl p-2">
                 {staffList
                   .filter((s) => s.id !== currentStaffId)
                   .map((s) => (
                     <label
                       key={s.id}
-                      className="flex items-center gap-2 p-1.5 rounded-lg hover:bg-slate-50 text-xs cursor-pointer"
+                      className="flex items-center gap-2 p-1.5 rounded-lg hover:bg-[#FAF3E6]/70 text-xs cursor-pointer"
                     >
                       <input
                         type="checkbox"
@@ -1458,7 +1449,7 @@ export function CommunicationWorkspace() {
 
             <button
               type="submit"
-              className="w-full py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold"
+              className="w-full py-2.5 rounded-xl bg-[#25A56A] hover:bg-[#1B8754] text-white text-xs font-bold"
             >
               Create Group
             </button>

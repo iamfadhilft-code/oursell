@@ -18,9 +18,31 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ success: false, error: 'Database unavailable' }, { status: 503 });
     }
 
+    const localSess = readStoreSessionFromRequest(request);
+
+    // 1. Prefer SECURITY DEFINER RPC first so plan/status always matches /api/store/plan even without service role key
+    const { data: rpcPlanRes } = await (supabase as any).rpc('rpc_get_store_plan_and_usage', {
+      p_store_identifier: storeSlugParam || storeId.trim(),
+    });
+
     const business = await resolveStoreBusiness(supabase, storeId, storeSlugParam);
 
-    const localSess = readStoreSessionFromRequest(request);
+    if (!business && rpcPlanRes?.success && rpcPlanRes?.store && rpcPlanRes?.plan) {
+      const planId = normalizePlanId(rpcPlanRes.plan.id || rpcPlanRes.plan.tier);
+      return NextResponse.json({
+        success: true,
+        store: rpcPlanRes.store,
+        subscription: {
+          plan_id: planId,
+          plan_name: getPlanDisplayName(planId),
+          status: rpcPlanRes.plan.status || 'ACTIVE',
+          billing_cycle: rpcPlanRes.plan.billingCycle || 'MONTHLY',
+          current_period_end: rpcPlanRes.plan.currentPeriodEnd || null,
+        },
+        events: [],
+      });
+    }
+
     if (!business) {
       if (localSess && localSess.storeSlug.toLowerCase() === storeId.trim().toLowerCase()) {
         const planId = normalizePlanId(localSess.planId);
@@ -48,7 +70,7 @@ export async function GET(request: NextRequest) {
       .order('created_at', { ascending: false })
       .limit(20);
 
-    let resolvedPlan = sub?.plan_id || sub?.plan_tier;
+    let resolvedPlan = sub?.plan_id || sub?.plan_tier || rpcPlanRes?.plan?.id || rpcPlanRes?.plan?.tier;
     if (!resolvedPlan && localSess?.sessionToken) {
       try {
         const { data: verified } = await (supabase as any).rpc('rpc_verify_staff_session', {
@@ -69,6 +91,9 @@ export async function GET(request: NextRequest) {
         ...sub,
         plan_id: planId,
         plan_name: getPlanDisplayName(planId),
+        status: sub?.status || rpcPlanRes?.plan?.status || 'ACTIVE',
+        billing_cycle: sub?.billing_cycle || rpcPlanRes?.plan?.billingCycle || 'MONTHLY',
+        current_period_end: sub?.current_period_end || rpcPlanRes?.plan?.currentPeriodEnd || null,
       },
       events: events || [],
     });

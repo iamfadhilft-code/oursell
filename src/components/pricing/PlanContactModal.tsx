@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { db } from '@/db/posDb';
 import { PricingPlan } from '@/types/pos';
-import { X, CheckCircle2, Send, ArrowRight, ShieldCheck, Sparkles, Building2, Phone, Mail, User } from 'lucide-react';
+import { X, CheckCircle2, Send, ArrowRight, ShieldCheck, Zap, Building2, Phone, Mail, User } from 'lucide-react';
 
 interface PlanContactModalProps {
   isOpen: boolean;
@@ -104,12 +104,12 @@ export function PlanContactModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto animate-in fade-in duration-200">
-      <div className="relative w-full max-w-lg bg-[#0F1514] border border-[#232F2C] text-[#F8FAFC] rounded-3xl p-6 sm:p-8 shadow-[0_25px_60px_rgba(0,0,0,0.8)] my-8">
+    <div className="fixed inset-0 z-50 bg-[#24212C]/45 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto animate-in fade-in duration-200">
+      <div className="relative w-full max-w-lg bg-white border border-[#E9E0D3] text-[#24212C] rounded-[18px] p-6 sm:p-8 shadow-[0_24px_60px_rgba(20,35,60,0.16)] my-8">
         {/* Close Button */}
         <button
           onClick={handleResetAndClose}
-          className="absolute top-5 right-5 w-8 h-8 rounded-full bg-[#182321] hover:bg-[#233330] text-neutral-400 hover:text-white flex items-center justify-center transition cursor-pointer"
+          className="absolute top-5 right-5 w-8 h-8 rounded-full bg-[#FAF3E6] hover:bg-[#F5EFE4] text-[#77716C] hover:text-[#24212C] flex items-center justify-center transition cursor-pointer"
           aria-label="Close modal"
         >
           <X className="w-4 h-4" />
@@ -117,30 +117,30 @@ export function PlanContactModal({
 
         {isSuccess ? (
           <div className="text-center py-6 space-y-4 animate-in zoom-in-95 duration-200">
-            <div className="w-16 h-16 rounded-full bg-[#10B981]/20 border border-[#10B981]/40 flex items-center justify-center mx-auto text-[#10B981]">
+            <div className="w-16 h-16 rounded-full bg-[#E9F8F0] border border-[#25A56A]/40 flex items-center justify-center mx-auto text-[#25A56A]">
               <CheckCircle2 className="w-9 h-9" />
             </div>
 
             <div className="space-y-2">
-              <h3 className="text-2xl font-black text-white">Enquiry Received!</h3>
-              <p className="text-xs sm:text-sm text-[#94A3B8] max-w-sm mx-auto leading-relaxed">
-                Thank you <strong className="text-white">{name}</strong>. Our enterprise retail specialist will contact you shortly regarding the <strong className="text-[#10B981]">{plan.name} Plan</strong>.
+              <h3 className="text-2xl font-black text-[#24212C]">Enquiry Received!</h3>
+              <p className="text-xs sm:text-sm text-[#77716C] max-w-sm mx-auto leading-relaxed">
+                Thank you <strong className="text-[#24212C]">{name}</strong>. Our enterprise retail specialist will contact you shortly regarding the <strong className="text-[#25A56A]">{plan.name} Plan</strong>.
               </p>
             </div>
 
             {/* Selected Plan Summary Pill */}
-            <div className="bg-[#151E1C] border border-[#232F2C] rounded-2xl p-4 text-xs font-mono max-w-sm mx-auto text-left space-y-1.5">
-              <div className="flex justify-between text-[#94A3B8]">
+            <div className="bg-[#F5EFE4] border border-[#E9E0D3] rounded-[14px] p-4 text-xs font-mono max-w-sm mx-auto text-left space-y-1.5">
+              <div className="flex justify-between text-[#77716C]">
                 <span>Selected Plan:</span>
-                <span className="text-white font-bold">{plan.name}</span>
+                <span className="text-[#24212C] font-bold">{plan.name}</span>
               </div>
-              <div className="flex justify-between text-[#94A3B8]">
+              <div className="flex justify-between text-[#77716C]">
                 <span>Billing Period:</span>
-                <span className="text-white">{billingCycle === 'ANNUAL' ? 'Annual Billing' : 'Monthly Billing'}</span>
+                <span className="text-[#24212C]">{billingCycle === 'ANNUAL' ? 'Annual Billing' : 'Monthly Billing'}</span>
               </div>
-              <div className="flex justify-between text-[#94A3B8]">
+              <div className="flex justify-between text-[#77716C]">
                 <span>Plan Price:</span>
-                <span className="text-[#10B981] font-bold">
+                <span className="text-[#25A56A] font-bold">
                   ₹{effectivePrice.toLocaleString('en-IN')} / {billingCycle === 'ANNUAL' ? 'year' : 'month'}
                 </span>
               </div>
@@ -149,7 +149,7 @@ export function PlanContactModal({
             <div className="pt-4">
               <button
                 onClick={handleResetAndClose}
-                className="w-full py-3 rounded-xl bg-[#10B981] hover:bg-[#0ea371] text-slate-950 font-black text-xs uppercase tracking-wider transition cursor-pointer shadow-lg shadow-[#10B981]/25"
+                className="w-full py-3 rounded-xl bg-[#25A56A] hover:bg-[#1B8754] text-white font-black text-xs uppercase tracking-wider transition cursor-pointer shadow-lg shadow-[#25A56A]/25"
               >
                 Done & Return to Website
               </button>
@@ -159,35 +159,35 @@ export function PlanContactModal({
           <div className="space-y-6">
             {/* Modal Header with Selected Plan Summary */}
             <div className="space-y-2">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#10B981]/15 text-[#10B981] border border-[#10B981]/30 text-[11px] font-mono font-bold uppercase">
-                <Sparkles className="w-3.5 h-3.5" />
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#E9F8F0] text-[#25A56A] border border-[#25A56A]/30 text-[11px] font-mono font-bold uppercase">
+                <Zap className="w-3.5 h-3.5" />
                 <span>Contact Sales & Onboarding</span>
               </div>
-              <h2 className="text-2xl font-black text-white tracking-tight">
+              <h2 className="text-2xl font-black text-[#24212C] tracking-tight">
                 Get started with {plan.name}
               </h2>
-              <p className="text-xs text-[#94A3B8] leading-relaxed">
+              <p className="text-xs text-[#77716C] leading-relaxed">
                 Share your details and our retail onboarding team will set up your store workspace with full feature access.
               </p>
             </div>
 
             {/* Selected Plan Details Banner */}
-            <div className="bg-[#141C1A] border border-[#232F2C] rounded-2xl p-4 flex items-center justify-between gap-3">
+            <div className="bg-[#FAF3E6] border border-[#E9E0D3] rounded-[14px] p-4 flex items-center justify-between gap-3">
               <div>
-                <span className="text-[10px] font-mono font-bold uppercase text-[#94A3B8] block">
+                <span className="text-[10px] font-mono font-bold uppercase text-[#77716C] block">
                   Chosen Tier
                 </span>
-                <h4 className="font-extrabold text-white text-sm sm:text-base">{plan.name}</h4>
-                <span className="text-[11px] text-[#94A3B8]">
+                <h4 className="font-extrabold text-[#24212C] text-sm sm:text-base">{plan.name}</h4>
+                <span className="text-[11px] text-[#77716C]">
                   {billingCycle === 'ANNUAL' ? 'Billed Annually' : 'Billed Monthly'}
                 </span>
               </div>
 
               <div className="text-right">
-                <div className="text-xl sm:text-2xl font-black text-[#10B981] font-mono">
+                <div className="text-xl sm:text-2xl font-black text-[#25A56A] font-mono">
                   ₹{effectivePrice.toLocaleString('en-IN')}
                 </div>
-                <span className="text-[10px] text-[#94A3B8] font-mono">
+                <span className="text-[10px] text-[#77716C] font-mono">
                   /{billingCycle === 'ANNUAL' ? 'year' : 'month'}
                 </span>
               </div>
@@ -202,8 +202,8 @@ export function PlanContactModal({
             {/* Form */}
             <form onSubmit={handleSubmit} className="space-y-4 text-xs">
               <div>
-                <label className="block font-bold text-neutral-300 mb-1.5 flex items-center gap-1.5">
-                  <User className="w-3.5 h-3.5 text-[#10B981]" />
+                <label className="block font-bold text-[#5B5550] mb-1.5 flex items-center gap-1.5">
+                  <User className="w-3.5 h-3.5 text-[#25A56A]" />
                   <span>Full Name *</span>
                 </label>
                 <input
@@ -212,14 +212,14 @@ export function PlanContactModal({
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="e.g. Rahul Sharma"
-                  className="w-full px-4 py-2.5 rounded-xl bg-[#090D0C] border border-[#232F2C] text-white placeholder-neutral-500 focus:outline-none focus:border-[#10B981] transition"
+                  className="w-full px-4 py-2.5 rounded-xl bg-[#FAF3E6] border border-[#E9E0D3] text-[#24212C] placeholder-neutral-500 focus:outline-none focus:border-[#10B981] transition"
                 />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-bold text-neutral-300 mb-1.5 flex items-center gap-1.5">
-                    <Mail className="w-3.5 h-3.5 text-[#10B981]" />
+                  <label className="block font-bold text-[#5B5550] mb-1.5 flex items-center gap-1.5">
+                    <Mail className="w-3.5 h-3.5 text-[#25A56A]" />
                     <span>Business Email *</span>
                   </label>
                   <input
@@ -228,13 +228,13 @@ export function PlanContactModal({
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="name@store.com"
-                    className="w-full px-4 py-2.5 rounded-xl bg-[#090D0C] border border-[#232F2C] text-white placeholder-neutral-500 focus:outline-none focus:border-[#10B981] transition"
+                    className="w-full px-4 py-2.5 rounded-xl bg-[#FAF3E6] border border-[#E9E0D3] text-[#24212C] placeholder-neutral-500 focus:outline-none focus:border-[#10B981] transition"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-bold text-neutral-300 mb-1.5 flex items-center gap-1.5">
-                    <Phone className="w-3.5 h-3.5 text-[#10B981]" />
+                  <label className="block font-bold text-[#5B5550] mb-1.5 flex items-center gap-1.5">
+                    <Phone className="w-3.5 h-3.5 text-[#25A56A]" />
                     <span>Phone Number *</span>
                   </label>
                   <input
@@ -243,13 +243,13 @@ export function PlanContactModal({
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="+91 98765 43210"
-                    className="w-full px-4 py-2.5 rounded-xl bg-[#090D0C] border border-[#232F2C] text-white placeholder-neutral-500 focus:outline-none focus:border-[#10B981] transition font-mono"
+                    className="w-full px-4 py-2.5 rounded-xl bg-[#FAF3E6] border border-[#E9E0D3] text-[#24212C] placeholder-neutral-500 focus:outline-none focus:border-[#10B981] transition font-mono"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block font-bold text-neutral-300 mb-1.5">
+                <label className="block font-bold text-[#5B5550] mb-1.5">
                   Business Requirements or Store Location (Optional)
                 </label>
                 <textarea
@@ -257,7 +257,7 @@ export function PlanContactModal({
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
                   placeholder="Tell us about your store type, number of counters, or specific requirements..."
-                  className="w-full px-4 py-2.5 rounded-xl bg-[#090D0C] border border-[#232F2C] text-white placeholder-neutral-500 focus:outline-none focus:border-[#10B981] transition resize-none"
+                  className="w-full px-4 py-2.5 rounded-xl bg-[#FAF3E6] border border-[#E9E0D3] text-[#24212C] placeholder-neutral-500 focus:outline-none focus:border-[#10B981] transition resize-none"
                 />
               </div>
 
@@ -265,7 +265,7 @@ export function PlanContactModal({
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="w-full py-3.5 rounded-xl bg-[#10B981] hover:bg-[#0ea371] disabled:opacity-50 text-slate-950 font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition cursor-pointer shadow-lg shadow-[#10B981]/25"
+                  className="w-full py-3.5 rounded-xl bg-[#25A56A] hover:bg-[#1B8754] disabled:opacity-50 text-white font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition cursor-pointer shadow-lg shadow-[#25A56A]/25"
                 >
                   {isSubmitting ? (
                     <span>Submitting Enquiry...</span>
@@ -278,8 +278,8 @@ export function PlanContactModal({
                 </button>
               </div>
 
-              <div className="text-[11px] text-center text-[#94A3B8] flex items-center justify-center gap-1.5 pt-1">
-                <ShieldCheck className="w-3.5 h-3.5 text-[#10B981]" />
+              <div className="text-[11px] text-center text-[#77716C] flex items-center justify-center gap-1.5 pt-1">
+                <ShieldCheck className="w-3.5 h-3.5 text-[#25A56A]" />
                 <span>Zero spam guarantee. No credit card required.</span>
               </div>
             </form>

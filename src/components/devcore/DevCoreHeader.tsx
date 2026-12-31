@@ -158,10 +158,10 @@ export function DevCoreHeader({ onOpenMobileMenu }: DevCoreHeaderProps) {
     <>
       <div className="sticky top-0 z-30 px-3 sm:px-6 pt-3">
         <header
-          className={`max-w-[1600px] mx-auto rounded-2xl border px-3 sm:px-4 py-2.5 transition-all duration-200 ${
+          className={`max-w-[1600px] mx-auto rounded-[14px] border px-3 sm:px-4 py-2.5 transition-all duration-200 ${
             isDark
               ? 'bg-[#0F172A]/95 border-slate-800/90 shadow-saas-lg'
-              : 'bg-white/95 border-slate-200/90 shadow-saas-md'
+              : 'bg-white/95 border-[#E9E0D3] shadow-saas-md'
           } backdrop-blur-md`}
         >
           <div className="flex items-center justify-between gap-3">
@@ -173,7 +173,7 @@ export function DevCoreHeader({ onOpenMobileMenu }: DevCoreHeaderProps) {
                 className={`lg:hidden min-w-[40px] min-h-[40px] rounded-xl border transition cursor-pointer flex items-center justify-center ${
                   isDark
                     ? 'bg-slate-800/70 border-slate-700 text-slate-200 hover:bg-slate-800'
-                    : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
+                    : 'bg-[#FAF3E6] border-[#E9E0D3] text-slate-700 hover:bg-slate-100'
                 }`}
                 title="Open Navigation"
                 aria-label="Open Navigation"
@@ -194,12 +194,12 @@ export function DevCoreHeader({ onOpenMobileMenu }: DevCoreHeaderProps) {
                 <div className="flex items-center gap-1.5">
                   <span
                     className={`text-sm font-black tracking-tight ${
-                      isDark ? 'text-white' : 'text-[#0B1220]'
+                      isDark ? 'text-white' : 'text-[#24212C]'
                     }`}
                   >
                     Oursell
                   </span>
-                  <span className="px-1.5 py-0.5 rounded-md bg-[#1769E8] text-white text-[9px] font-black uppercase tracking-wider">
+                  <span className="px-1.5 py-0.5 rounded-md bg-[#25A56A] text-white text-[9px] font-black uppercase tracking-wider">
                     CORE
                   </span>
                 </div>
@@ -210,8 +210,8 @@ export function DevCoreHeader({ onOpenMobileMenu }: DevCoreHeaderProps) {
             <nav
               className={`hidden xl:flex items-center gap-0.5 p-1 rounded-xl border transition-colors ${
                 isDark
-                  ? 'bg-[#0B1220]/80 border-slate-800'
-                  : 'bg-slate-100/80 border-slate-200/70'
+                  ? 'bg-[#24212C]/80 border-slate-800'
+                  : 'bg-[#F5EFE4] border-[#E9E0D3]'
               }`}
             >
               {navTabs.map((tab) => {
@@ -223,10 +223,10 @@ export function DevCoreHeader({ onOpenMobileMenu }: DevCoreHeaderProps) {
                     onClick={() => setActiveTab(tab.id)}
                     className={`relative px-3 py-1.5 rounded-lg text-xs font-bold transition-all duration-150 cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
                       isActive
-                        ? 'bg-[#1769E8] text-white shadow-primary-glow'
+                        ? 'bg-[#25A56A] text-white shadow-primary-glow'
                         : isDark
                         ? 'text-slate-400 hover:text-white hover:bg-white/[0.06]'
-                        : 'text-slate-600 hover:text-[#0B1220] hover:bg-white/80'
+                        : 'text-slate-600 hover:text-[#24212C] hover:bg-white/80'
                     }`}
                   >
                     <span>{tab.label}</span>
@@ -234,8 +234,8 @@ export function DevCoreHeader({ onOpenMobileMenu }: DevCoreHeaderProps) {
                       <span
                         className={`px-1.5 py-0.2 rounded-full text-[10px] font-extrabold ${
                           isActive
-                            ? 'bg-white text-[#1769E8]'
-                            : 'bg-[#1769E8] text-white'
+                            ? 'bg-white text-[#25A56A]'
+                            : 'bg-[#25A56A] text-white'
                         }`}
                       >
                         {tab.badge}
@@ -255,8 +255,8 @@ export function DevCoreHeader({ onOpenMobileMenu }: DevCoreHeaderProps) {
                 title="Global Search (Ctrl+K)"
                 className={`h-9 px-2.5 sm:px-3 rounded-xl border flex items-center gap-2 transition cursor-pointer ${
                   isDark
-                    ? 'bg-[#0B1220]/80 border-slate-800 text-slate-400 hover:text-white hover:border-slate-700'
-                    : 'bg-slate-50 border-slate-200/90 text-slate-500 hover:text-[#0B1220] hover:border-slate-300'
+                    ? 'bg-[#24212C]/80 border-slate-800 text-slate-400 hover:text-white hover:border-slate-700'
+                    : 'bg-[#FAF3E6] border-[#E9E0D3] text-slate-500 hover:text-[#24212C] hover:border-slate-300'
                 }`}
               >
                 <Search className="w-3.5 h-3.5 stroke-[2.2]" />
@@ -265,7 +265,7 @@ export function DevCoreHeader({ onOpenMobileMenu }: DevCoreHeaderProps) {
                   className={`hidden md:inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold border ${
                     isDark
                       ? 'bg-slate-800 border-slate-700 text-slate-400'
-                      : 'bg-white border-slate-200 text-slate-400'
+                      : 'bg-white border-[#E9E0D3] text-slate-400'
                   }`}
                 >
                   <Command className="w-2.5 h-2.5" />K
@@ -280,13 +280,13 @@ export function DevCoreHeader({ onOpenMobileMenu }: DevCoreHeaderProps) {
                   title={`${totalInboxNotifications} notifications`}
                   className={`relative w-9 h-9 rounded-xl border flex items-center justify-center transition cursor-pointer ${
                     isDark
-                      ? 'bg-[#0B1220]/80 border-slate-800 text-slate-300 hover:text-white hover:border-slate-700'
-                      : 'bg-slate-50 border-slate-200/90 text-slate-600 hover:text-[#0B1220] hover:border-slate-300'
+                      ? 'bg-[#24212C]/80 border-slate-800 text-slate-300 hover:text-white hover:border-slate-700'
+                      : 'bg-[#FAF3E6] border-[#E9E0D3] text-slate-600 hover:text-[#24212C] hover:border-slate-300'
                   }`}
                 >
                   <Bell className="w-4 h-4 stroke-[2.1]" />
                   {totalInboxNotifications > 0 && (
-                    <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#1769E8] text-white text-[10px] font-extrabold flex items-center justify-center ring-2 ring-white dark:ring-[#0F172A]">
+                    <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#25A56A] text-white text-[10px] font-extrabold flex items-center justify-center ring-2 ring-white dark:ring-[#0F172A]">
                       {totalInboxNotifications}
                     </span>
                   )}
@@ -294,13 +294,13 @@ export function DevCoreHeader({ onOpenMobileMenu }: DevCoreHeaderProps) {
 
                 {isNotifOpen && (
                   <div
-                    className={`absolute right-0 mt-2.5 w-80 sm:w-96 rounded-2xl border p-3 shadow-2xl z-50 animate-in fade-in-50 zoom-in-95 duration-150 ${
+                    className={`absolute right-0 mt-2.5 w-80 sm:w-96 rounded-[14px] border p-3 shadow-2xl z-50 animate-in fade-in-50 zoom-in-95 duration-150 ${
                       isDark
                         ? 'bg-[#0F172A] border-slate-800 text-slate-200'
-                        : 'bg-white border-slate-200 text-slate-800'
+                        : 'bg-white border-[#E9E0D3] text-slate-800'
                     }`}
                   >
-                    <div className="flex items-center justify-between px-2 pb-2.5 border-b border-slate-100 dark:border-slate-800">
+                    <div className="flex items-center justify-between px-2 pb-2.5 border-b border-[#E9E0D3]/70 dark:border-slate-800">
                       <div>
                         <h4 className="text-xs font-extrabold">Notifications</h4>
                         <p className="text-[11px] text-slate-400">
@@ -313,7 +313,7 @@ export function DevCoreHeader({ onOpenMobileMenu }: DevCoreHeaderProps) {
                           setActiveTab('inbox');
                           setIsNotifOpen(false);
                         }}
-                        className="text-[11px] font-bold text-[#1769E8] hover:underline cursor-pointer"
+                        className="text-[11px] font-bold text-[#25A56A] hover:underline cursor-pointer"
                       >
                         Open Inbox
                       </button>
@@ -360,7 +360,7 @@ export function DevCoreHeader({ onOpenMobileMenu }: DevCoreHeaderProps) {
                               }}
                               className="w-full p-2.5 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800/70 flex items-start gap-2.5 text-left transition cursor-pointer"
                             >
-                              <div className="w-8 h-8 rounded-lg bg-[#1769E8]/15 text-[#1769E8] flex items-center justify-center shrink-0">
+                              <div className="w-8 h-8 rounded-lg bg-[#25A56A]/15 text-[#25A56A] flex items-center justify-center shrink-0">
                                 <Inbox className="w-4 h-4" />
                               </div>
                               <div className="min-w-0 flex-1">
@@ -385,8 +385,8 @@ export function DevCoreHeader({ onOpenMobileMenu }: DevCoreHeaderProps) {
                 title="Dev Core System Specifications"
                 className={`hidden sm:flex w-9 h-9 rounded-xl border items-center justify-center transition cursor-pointer ${
                   isDark
-                    ? 'bg-[#0B1220]/80 border-slate-800 text-slate-300 hover:text-white hover:border-slate-700'
-                    : 'bg-slate-50 border-slate-200/90 text-slate-600 hover:text-[#0B1220] hover:border-slate-300'
+                    ? 'bg-[#24212C]/80 border-slate-800 text-slate-300 hover:text-white hover:border-slate-700'
+                    : 'bg-[#FAF3E6] border-[#E9E0D3] text-slate-600 hover:text-[#24212C] hover:border-slate-300'
                 }`}
               >
                 <Info className="w-4 h-4 stroke-[2.1]" />
@@ -400,12 +400,12 @@ export function DevCoreHeader({ onOpenMobileMenu }: DevCoreHeaderProps) {
                 title="Refresh Platform Datasets"
                 className={`w-9 h-9 rounded-xl border flex items-center justify-center transition cursor-pointer disabled:opacity-50 ${
                   isDark
-                    ? 'bg-[#0B1220]/80 border-slate-800 text-slate-300 hover:text-white hover:border-slate-700'
-                    : 'bg-slate-50 border-slate-200/90 text-slate-600 hover:text-[#0B1220] hover:border-slate-300'
+                    ? 'bg-[#24212C]/80 border-slate-800 text-slate-300 hover:text-white hover:border-slate-700'
+                    : 'bg-[#FAF3E6] border-[#E9E0D3] text-slate-600 hover:text-[#24212C] hover:border-slate-300'
                 }`}
               >
                 <RefreshCw
-                  className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin text-[#1769E8]' : ''}`}
+                  className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin text-[#25A56A]' : ''}`}
                 />
               </button>
 
@@ -416,18 +416,18 @@ export function DevCoreHeader({ onOpenMobileMenu }: DevCoreHeaderProps) {
                   onClick={() => setIsProfileMenuOpen(!isProfileMenuOpen)}
                   className={`flex items-center gap-2 pl-1.5 pr-2.5 py-1 rounded-xl border transition cursor-pointer ${
                     isDark
-                      ? 'bg-[#0B1220]/80 border-slate-800 hover:border-slate-700'
-                      : 'bg-slate-50 border-slate-200/90 hover:border-slate-300'
+                      ? 'bg-[#24212C]/80 border-slate-800 hover:border-slate-700'
+                      : 'bg-[#FAF3E6] border-[#E9E0D3] hover:border-slate-300'
                   }`}
                 >
-                  <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-[#1769E8] to-[#0B1220] text-white font-black text-[11px] flex items-center justify-center shadow-xs">
+                  <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-[#25A56A] to-[#0B1220] text-white font-black text-[11px] flex items-center justify-center shadow-xs">
                     DC
                   </div>
 
                   <div className="hidden sm:block text-left leading-tight">
                     <div
                       className={`text-xs font-extrabold tracking-tight ${
-                        isDark ? 'text-white' : 'text-[#0B1220]'
+                        isDark ? 'text-white' : 'text-[#24212C]'
                       }`}
                     >
                       Dev Core
@@ -441,20 +441,20 @@ export function DevCoreHeader({ onOpenMobileMenu }: DevCoreHeaderProps) {
                 {/* Profile Dropdown Menu */}
                 {isProfileMenuOpen && (
                   <div
-                    className={`absolute right-0 mt-2.5 w-64 rounded-2xl border p-2 shadow-2xl z-50 animate-in fade-in-50 zoom-in-95 duration-150 ${
+                    className={`absolute right-0 mt-2.5 w-64 rounded-[14px] border p-2 shadow-2xl z-50 animate-in fade-in-50 zoom-in-95 duration-150 ${
                       isDark
                         ? 'bg-[#0F172A] border-slate-800 text-slate-200'
-                        : 'bg-white border-slate-200 text-slate-800'
+                        : 'bg-white border-[#E9E0D3] text-slate-800'
                     }`}
                   >
-                    <div className="p-3 border-b border-slate-100 dark:border-slate-800">
-                      <p className="text-xs font-extrabold text-[#0B1220] dark:text-white">
+                    <div className="p-3 border-b border-[#E9E0D3]/70 dark:border-slate-800">
+                      <p className="text-xs font-extrabold text-[#24212C] dark:text-white">
                         Dev Core Super Admin
                       </p>
                       <p className="text-[11px] text-slate-400 font-mono">
                         devcore@oursell.internal
                       </p>
-                      <div className="mt-2 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-[#EEF5FF] dark:bg-[#1769E8]/20 text-[#1769E8] dark:text-blue-300 text-[10px] font-bold">
+                      <div className="mt-2 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-[#E9F8F0] dark:bg-[#25A56A]/20 text-[#25A56A] dark:text-blue-300 text-[10px] font-bold">
                         <ShieldCheck className="w-3 h-3" />
                         <span>Permanent System Account</span>
                       </div>
@@ -482,7 +482,7 @@ export function DevCoreHeader({ onOpenMobileMenu }: DevCoreHeaderProps) {
                         className="w-full px-3 py-2 text-left text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl flex items-center justify-between cursor-pointer"
                       >
                         <span>RBAC Matrix</span>
-                        <span className="text-[10px] text-[#1769E8] font-bold">Root</span>
+                        <span className="text-[10px] text-[#25A56A] font-bold">Root</span>
                       </button>
 
                       <Link
@@ -495,7 +495,7 @@ export function DevCoreHeader({ onOpenMobileMenu }: DevCoreHeaderProps) {
                       </Link>
                     </div>
 
-                    <div className="pt-1 border-t border-slate-100 dark:border-slate-800">
+                    <div className="pt-1 border-t border-[#E9E0D3]/70 dark:border-slate-800">
                       <button
                         type="button"
                         onClick={() => {
@@ -519,11 +519,11 @@ export function DevCoreHeader({ onOpenMobileMenu }: DevCoreHeaderProps) {
         {actionNotice && (
           <div className="max-w-[1600px] mx-auto mt-2.5">
             <div
-              className={`p-3 rounded-2xl border flex items-center justify-between text-xs shadow-saas-sm animate-in slide-in-from-top-1 duration-200 ${
+              className={`p-3 rounded-[14px] border flex items-center justify-between text-xs shadow-saas-sm animate-in slide-in-from-top-1 duration-200 ${
                 actionNotice.type === 'error'
                   ? 'bg-rose-50 border-rose-200 text-rose-700 dark:bg-rose-950/80 dark:border-rose-500/40 dark:text-rose-200'
                   : actionNotice.type === 'info'
-                  ? 'bg-[#EEF5FF] border-[#BDD7FF] text-[#0F47A6] dark:bg-blue-950/80 dark:border-blue-500/40 dark:text-blue-200'
+                  ? 'bg-[#E9F8F0] border-[#A8E5C6] text-[#156E44] dark:bg-blue-950/80 dark:border-blue-500/40 dark:text-blue-200'
                   : 'bg-emerald-50 border-emerald-200 text-emerald-800 dark:bg-emerald-950/80 dark:border-emerald-500/40 dark:text-emerald-200'
               }`}
             >
@@ -543,19 +543,19 @@ export function DevCoreHeader({ onOpenMobileMenu }: DevCoreHeaderProps) {
       {/* GLOBAL SEARCH PALETTE MODAL */}
       {isSearchOpen && (
         <div
-          className="fixed inset-0 bg-[#0B1220]/60 backdrop-blur-xs z-50 flex items-start justify-center pt-20 p-4"
+          className="fixed inset-0 bg-[#24212C]/60 backdrop-blur-xs z-50 flex items-start justify-center pt-20 p-4"
           onClick={() => setIsSearchOpen(false)}
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className={`w-full max-w-xl rounded-2xl border shadow-2xl overflow-hidden animate-in fade-in-50 zoom-in-95 duration-150 ${
+            className={`w-full max-w-xl rounded-[14px] border shadow-2xl overflow-hidden animate-in fade-in-50 zoom-in-95 duration-150 ${
               isDark
                 ? 'bg-[#0F172A] border-slate-800 text-white'
-                : 'bg-white border-slate-200 text-slate-900'
+                : 'bg-white border-[#E9E0D3] text-slate-900'
             }`}
           >
-            <div className="flex items-center gap-3 px-4 py-3.5 border-b border-slate-100 dark:border-slate-800">
-              <Search className="w-4 h-4 text-[#1769E8] shrink-0" />
+            <div className="flex items-center gap-3 px-4 py-3.5 border-b border-[#E9E0D3]/70 dark:border-slate-800">
+              <Search className="w-4 h-4 text-[#25A56A] shrink-0" />
               <input
                 ref={searchInputRef}
                 type="text"
@@ -588,7 +588,7 @@ export function DevCoreHeader({ onOpenMobileMenu }: DevCoreHeaderProps) {
                           setActiveTab(tab.id);
                           setIsSearchOpen(false);
                         }}
-                        className="px-3 py-2 rounded-xl text-left text-xs font-semibold hover:bg-[#EEF5FF] hover:text-[#1769E8] dark:hover:bg-[#1769E8]/20 flex items-center justify-between transition cursor-pointer"
+                        className="px-3 py-2 rounded-xl text-left text-xs font-semibold hover:bg-[#E9F8F0] hover:text-[#25A56A] dark:hover:bg-[#25A56A]/20 flex items-center justify-between transition cursor-pointer"
                       >
                         <span>{tab.label}</span>
                         <ArrowRight className="w-3.5 h-3.5 opacity-60" />
@@ -615,7 +615,7 @@ export function DevCoreHeader({ onOpenMobileMenu }: DevCoreHeaderProps) {
                         className="w-full px-3 py-2 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800/70 flex items-center justify-between text-left transition cursor-pointer"
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
-                          <div className="w-7 h-7 rounded-lg bg-[#1769E8]/10 text-[#1769E8] flex items-center justify-center shrink-0">
+                          <div className="w-7 h-7 rounded-lg bg-[#25A56A]/10 text-[#25A56A] flex items-center justify-center shrink-0">
                             <Store className="w-3.5 h-3.5" />
                           </div>
                           <div className="min-w-0">
@@ -694,17 +694,17 @@ export function DevCoreHeader({ onOpenMobileMenu }: DevCoreHeaderProps) {
 
       {/* Info Modal */}
       {showInfoModal && (
-        <div className="fixed inset-0 bg-[#0B1220]/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 bg-[#24212C]/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
           <div
-            className={`w-full max-w-md rounded-3xl p-6 border shadow-2xl space-y-4 ${
+            className={`w-full max-w-md rounded-[18px] p-6 border shadow-2xl space-y-4 ${
               isDark
                 ? 'bg-[#0F172A] border-slate-800 text-white'
-                : 'bg-white border-slate-200 text-slate-900'
+                : 'bg-white border-[#E9E0D3] text-slate-900'
             }`}
           >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-[#1769E8] text-white flex items-center justify-center font-black text-sm shadow-primary-glow">
+                <div className="w-9 h-9 rounded-xl bg-[#25A56A] text-white flex items-center justify-center font-black text-sm shadow-primary-glow">
                   O
                 </div>
                 <div>
@@ -721,7 +721,7 @@ export function DevCoreHeader({ onOpenMobileMenu }: DevCoreHeaderProps) {
               </button>
             </div>
 
-            <div className="space-y-2 text-xs divide-y divide-slate-100 dark:divide-slate-800 font-mono">
+            <div className="space-y-2 text-xs divide-y divide-[#E9E0D3]/70 dark:divide-slate-800 font-mono">
               <div className="pt-2 flex justify-between">
                 <span className="text-slate-400">Environment</span>
                 <span className="font-bold text-emerald-500">Production Enterprise</span>
@@ -747,7 +747,7 @@ export function DevCoreHeader({ onOpenMobileMenu }: DevCoreHeaderProps) {
             <button
               type="button"
               onClick={() => setShowInfoModal(false)}
-              className="w-full py-2.5 rounded-xl bg-[#0B1220] hover:bg-[#1769E8] text-white font-bold text-xs uppercase tracking-wider transition cursor-pointer"
+              className="w-full py-2.5 rounded-xl bg-[#24212C] hover:bg-[#25A56A] text-white font-bold text-xs uppercase tracking-wider transition cursor-pointer"
             >
               Close
             </button>

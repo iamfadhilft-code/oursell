@@ -5,37 +5,7 @@ import Link from 'next/link';
 import { useDevCoreStore } from '@/store/useDevCoreStore';
 import { SupportMessage } from '@/types/devcore';
 import { BrandApplication } from '@/types/pos';
-import {
-  Inbox,
-  Search,
-  Store,
-  Clock,
-  Send,
-  CheckCircle2,
-  XCircle,
-  AlertCircle,
-  MessageSquare,
-  CornerDownRight,
-  Trash2,
-  Filter,
-  Shield,
-  User,
-  Plus,
-  ArrowUpRight,
-  Sparkles,
-  Phone,
-  Mail,
-  MapPin,
-  Building,
-  CreditCard,
-  HardDrive,
-  RefreshCw,
-  ExternalLink,
-  ShieldCheck,
-  Check,
-  X,
-  AlertTriangle,
-} from 'lucide-react';
+import { Inbox, Search, Store, Clock, Send, CheckCircle2, XCircle, AlertCircle, MessageSquare, CornerDownRight, Trash2, Filter, Shield, User, Plus, ArrowUpRight, Zap, Phone, Mail, MapPin, Building, CreditCard, HardDrive, RefreshCw, ExternalLink, ShieldCheck, Check, X, AlertTriangle } from 'lucide-react';
 import { DevCoreCreateStoreModal } from './DevCoreCreateStoreModal';
 
 export function DevCoreInboxSection() {
@@ -208,13 +178,13 @@ export function DevCoreInboxSection() {
         </div>
 
         {/* Primary Sub-Tab Switcher */}
-        <div className="flex items-center gap-2 bg-slate-200/70 dark:bg-[#121817] p-1.5 rounded-2xl border border-slate-300/60 dark:border-[#232D2B]">
+        <div className="flex items-center gap-2 bg-slate-200/70 dark:bg-[#121817] p-1.5 rounded-[14px] border border-slate-300/60 dark:border-[#232D2B]">
           <button
             onClick={() => setInboxMode('SHOPS')}
             className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-black transition cursor-pointer ${
               inboxMode === 'SHOPS'
                 ? isDark
-                  ? 'bg-emerald-500 text-slate-950 shadow-md'
+                  ? 'bg-[#25A56A] text-white shadow-md'
                   : 'bg-white text-slate-950 shadow-sm'
                 : isDark
                 ? 'text-slate-400 hover:text-white'
@@ -241,7 +211,7 @@ export function DevCoreInboxSection() {
             className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-black transition cursor-pointer ${
               inboxMode === 'TICKETS'
                 ? isDark
-                  ? 'bg-emerald-500 text-slate-950 shadow-md'
+                  ? 'bg-[#25A56A] text-white shadow-md'
                   : 'bg-white text-slate-950 shadow-sm'
                 : isDark
                 ? 'text-slate-400 hover:text-white'
@@ -280,7 +250,7 @@ export function DevCoreInboxSection() {
                   ? 'ring-2 ring-amber-500/50'
                   : ''
               } ${
-                isDark ? 'bg-[#111717] border-[#232D2B]' : 'bg-white border-slate-200/80'
+                isDark ? 'bg-[#111717] border-[#232D2B]' : 'bg-white border-[#E9E0D3]'
               }`}
             >
               <div className="flex items-center justify-between">
@@ -305,7 +275,7 @@ export function DevCoreInboxSection() {
                   ? 'ring-2 ring-emerald-500/50'
                   : ''
               } ${
-                isDark ? 'bg-[#111717] border-[#232D2B]' : 'bg-white border-slate-200/80'
+                isDark ? 'bg-[#111717] border-[#232D2B]' : 'bg-white border-[#E9E0D3]'
               }`}
             >
               <div className="flex items-center justify-between">
@@ -330,7 +300,7 @@ export function DevCoreInboxSection() {
                   ? 'ring-2 ring-rose-500/50'
                   : ''
               } ${
-                isDark ? 'bg-[#111717] border-[#232D2B]' : 'bg-white border-slate-200/80'
+                isDark ? 'bg-[#111717] border-[#232D2B]' : 'bg-white border-[#E9E0D3]'
               }`}
             >
               <div className="flex items-center justify-between">
@@ -355,7 +325,7 @@ export function DevCoreInboxSection() {
                   ? 'ring-2 ring-slate-400'
                   : ''
               } ${
-                isDark ? 'bg-[#111717] border-[#232D2B]' : 'bg-white border-slate-200/80'
+                isDark ? 'bg-[#111717] border-[#232D2B]' : 'bg-white border-[#E9E0D3]'
               }`}
             >
               <div className="flex items-center justify-between">
@@ -375,7 +345,7 @@ export function DevCoreInboxSection() {
 
           {/* Quick Simulation Banner */}
           <div
-            className={`p-4 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs ${
+            className={`p-4 rounded-[14px] border flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs ${
               isDark
                 ? 'bg-[#121918] border-[#22312E] text-slate-300'
                 : 'bg-emerald-50/60 border-emerald-200 text-slate-700'
@@ -383,7 +353,7 @@ export function DevCoreInboxSection() {
           >
             <div className="flex items-center gap-3">
               <div className="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-500 flex items-center justify-center shrink-0">
-                <Sparkles className="w-4 h-4" />
+                <Zap className="w-4 h-4" />
               </div>
               <div>
                 <span className="font-bold text-slate-900 dark:text-white">
@@ -420,17 +390,17 @@ export function DevCoreInboxSection() {
             className={`border rounded-[28px] overflow-hidden shadow-sm grid grid-cols-1 lg:grid-cols-12 min-h-[640px] transition-colors ${
               isDark
                 ? 'bg-[#111717] border-[#232D2B]'
-                : 'bg-white border-slate-200/80'
+                : 'bg-white border-[#E9E0D3]'
             }`}
           >
             {/* LEFT COLUMN: Applications List (5 cols) */}
             <div
               className={`lg:col-span-5 border-r flex flex-col ${
-                isDark ? 'border-[#232D2B]' : 'border-slate-200/80'
+                isDark ? 'border-[#232D2B]' : 'border-[#E9E0D3]'
               }`}
             >
               {/* Search & Status Filter Header */}
-              <div className={`p-4 border-b space-y-3 ${isDark ? 'border-[#232D2B]' : 'border-slate-200/80'}`}>
+              <div className={`p-4 border-b space-y-3 ${isDark ? 'border-[#232D2B]' : 'border-[#E9E0D3]'}`}>
                 <div className="relative">
                   <Search className="w-3.5 h-3.5 absolute left-3 top-3 text-slate-400" />
                   <input
@@ -441,7 +411,7 @@ export function DevCoreInboxSection() {
                     className={`w-full pl-9 pr-3 py-2 rounded-xl text-xs outline-none transition border ${
                       isDark
                         ? 'bg-[#080B0B] border-[#232D2B] text-white focus:border-emerald-500'
-                        : 'bg-slate-50 border-slate-200 text-slate-900 focus:border-slate-400'
+                        : 'bg-[#FAF3E6] border-[#E9E0D3] text-slate-900 focus:border-slate-400'
                     }`}
                   />
                 </div>
@@ -461,7 +431,7 @@ export function DevCoreInboxSection() {
                         className={`px-3 py-1 rounded-full font-bold uppercase tracking-wider transition shrink-0 cursor-pointer text-[10px] flex items-center gap-1.5 ${
                           shopStatusFilter === filter
                             ? isDark
-                              ? 'bg-emerald-500 text-slate-950 shadow-xs'
+                              ? 'bg-[#25A56A] text-white shadow-xs'
                               : 'bg-slate-950 text-white shadow-xs'
                             : isDark
                             ? 'bg-slate-800 text-slate-400 hover:text-white'
@@ -489,7 +459,7 @@ export function DevCoreInboxSection() {
               {/* List of Applications */}
               <div
                 className={`flex-1 overflow-y-auto divide-y max-h-[580px] ${
-                  isDark ? 'divide-[#1D2625]' : 'divide-slate-100'
+                  isDark ? 'divide-[#1D2625]' : 'divide-[#E9E0D3]/70'
                 }`}
               >
                 {filteredApps.length === 0 ? (
@@ -580,7 +550,7 @@ export function DevCoreInboxSection() {
 
                         {/* Action hints if pending */}
                         {isPending && (
-                          <div className="mt-2.5 pt-2 border-t border-slate-200/50 dark:border-white/5 flex items-center justify-between">
+                          <div className="mt-2.5 pt-2 border-t border-[#E9E0D3] dark:border-white/5 flex items-center justify-between">
                             <span className="text-[10px] text-amber-600 dark:text-amber-400 font-bold flex items-center gap-1">
                               <AlertCircle className="w-3 h-3" />
                               Needs dev decision
@@ -608,7 +578,7 @@ export function DevCoreInboxSection() {
                   {/* Shop Dossier Header */}
                   <div
                     className={`p-6 border-b space-y-4 ${
-                      isDark ? 'border-[#232D2B]' : 'border-slate-200/80 bg-white'
+                      isDark ? 'border-[#232D2B]' : 'border-[#E9E0D3] bg-white'
                     }`}
                   >
                     <div className="flex flex-wrap items-start justify-between gap-4">
@@ -666,7 +636,7 @@ export function DevCoreInboxSection() {
                             <Link
                               href={`/store/${(selectedApp.brandId || selectedApp.requestedUsername).toLowerCase()}`}
                               target="_blank"
-                              className="px-3.5 py-2 bg-[#FF6B1A] text-white font-bold text-xs rounded-xl shadow-sm hover:bg-orange-500 transition flex items-center gap-1.5"
+                              className="px-3.5 py-2 bg-[#25A56A] text-white font-bold text-xs rounded-xl shadow-sm hover:bg-[#FFF8ED]0 transition flex items-center gap-1.5"
                             >
                               <ExternalLink className="w-3.5 h-3.5" />
                               <span>Public Storefront</span>
@@ -704,7 +674,7 @@ export function DevCoreInboxSection() {
 
                     {/* Status Alert Banner */}
                     {selectedApp.status === 'PENDING' && (
-                      <div className="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-600 dark:text-amber-400 text-xs flex items-center justify-between">
+                      <div className="p-3.5 rounded-[14px] bg-amber-500/10 border border-amber-500/30 text-amber-600 dark:text-amber-400 text-xs flex items-center justify-between">
                         <div className="flex items-center gap-2.5">
                           <AlertTriangle className="w-4 h-4 shrink-0" />
                           <span>
@@ -721,7 +691,7 @@ export function DevCoreInboxSection() {
                     )}
 
                     {selectedApp.status === 'APPROVED' && (
-                      <div className="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 text-xs flex items-center justify-between">
+                      <div className="p-3.5 rounded-[14px] bg-emerald-500/10 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 text-xs flex items-center justify-between">
                         <div className="flex items-center gap-2.5">
                           <ShieldCheck className="w-4 h-4 shrink-0" />
                           <span>
@@ -737,7 +707,7 @@ export function DevCoreInboxSection() {
                     )}
 
                     {selectedApp.status === 'REJECTED' && (
-                      <div className="p-3.5 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400 text-xs flex items-start gap-2.5">
+                      <div className="p-3.5 rounded-[14px] bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400 text-xs flex items-start gap-2.5">
                         <XCircle className="w-4 h-4 shrink-0 mt-0.5" />
                         <div>
                           <span className="font-bold block">Application Denied</span>
@@ -753,8 +723,8 @@ export function DevCoreInboxSection() {
                   <div className="p-6 overflow-y-auto space-y-4 max-h-[460px] flex-1">
                     {/* Section 1: Store Configuration */}
                     <div
-                      className={`p-4 rounded-2xl border space-y-3 ${
-                        isDark ? 'bg-[#141C1A] border-[#232D2B]' : 'bg-white border-slate-200/80 shadow-xs'
+                      className={`p-4 rounded-[14px] border space-y-3 ${
+                        isDark ? 'bg-[#141C1A] border-[#232D2B]' : 'bg-white border-[#E9E0D3] shadow-xs'
                       }`}
                     >
                       <span className="text-[10px] font-mono uppercase font-bold text-slate-400 tracking-wider block">
@@ -788,7 +758,7 @@ export function DevCoreInboxSection() {
                       </div>
 
                       {selectedApp.businessAddress && (
-                        <div className="pt-2 border-t border-slate-100 dark:border-white/5 text-xs flex items-start gap-2">
+                        <div className="pt-2 border-t border-[#E9E0D3]/70 dark:border-white/5 text-xs flex items-start gap-2">
                           <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
                           <span className="text-slate-600 dark:text-slate-300">
                             {selectedApp.businessAddress}
@@ -799,8 +769,8 @@ export function DevCoreInboxSection() {
 
                     {/* Section 2: Merchant & Credentials */}
                     <div
-                      className={`p-4 rounded-2xl border space-y-3 ${
-                        isDark ? 'bg-[#141C1A] border-[#232D2B]' : 'bg-white border-slate-200/80 shadow-xs'
+                      className={`p-4 rounded-[14px] border space-y-3 ${
+                        isDark ? 'bg-[#141C1A] border-[#232D2B]' : 'bg-white border-[#E9E0D3] shadow-xs'
                       }`}
                     >
                       <span className="text-[10px] font-mono uppercase font-bold text-slate-400 tracking-wider block">
@@ -827,7 +797,7 @@ export function DevCoreInboxSection() {
                         </div>
                       </div>
 
-                      <div className="pt-3 border-t border-slate-100 dark:border-white/5 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                      <div className="pt-3 border-t border-[#E9E0D3]/70 dark:border-white/5 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                         <div className="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800/60">
                           <span className="text-[10px] font-mono text-slate-400 uppercase block">
                             Requested Store Handle
@@ -849,8 +819,8 @@ export function DevCoreInboxSection() {
 
                     {/* Section 3: Verification Audit Checklist */}
                     <div
-                      className={`p-4 rounded-2xl border space-y-2.5 ${
-                        isDark ? 'bg-[#141C1A] border-[#232D2B]' : 'bg-white border-slate-200/80 shadow-xs'
+                      className={`p-4 rounded-[14px] border space-y-2.5 ${
+                        isDark ? 'bg-[#141C1A] border-[#232D2B]' : 'bg-white border-[#E9E0D3] shadow-xs'
                       }`}
                     >
                       <span className="text-[10px] font-mono uppercase font-bold text-slate-400 tracking-wider block">
@@ -876,7 +846,7 @@ export function DevCoreInboxSection() {
                   {/* Bottom Action Footer for Dev */}
                   <div
                     className={`p-4 border-t flex flex-wrap items-center justify-between gap-3 ${
-                      isDark ? 'border-[#232D2B] bg-[#0B100F]' : 'border-slate-200 bg-white'
+                      isDark ? 'border-[#232D2B] bg-[#0B100F]' : 'border-[#E9E0D3] bg-white'
                     }`}
                   >
                     <div className="flex items-center gap-2 text-xs text-slate-400 font-mono">
@@ -920,7 +890,7 @@ export function DevCoreInboxSection() {
                           <Link
                             href={`/store/${(selectedApp.brandId || selectedApp.requestedUsername).toLowerCase()}`}
                             target="_blank"
-                            className="px-4 py-2.5 rounded-xl bg-[#FF6B1A] hover:bg-orange-500 text-white font-bold text-xs transition shadow-sm flex items-center gap-1.5"
+                            className="px-4 py-2.5 rounded-xl bg-[#25A56A] hover:bg-[#FFF8ED]0 text-white font-bold text-xs transition shadow-sm flex items-center gap-1.5"
                           >
                             <span>Open Public Store</span>
                             <ArrowUpRight className="w-3.5 h-3.5" />
@@ -970,7 +940,7 @@ export function DevCoreInboxSection() {
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
             <div
               className={`p-5 rounded-[28px] border transition shadow-sm text-left ${
-                isDark ? 'bg-[#111717] border-[#232D2B]' : 'bg-white border-slate-200/80'
+                isDark ? 'bg-[#111717] border-[#232D2B]' : 'bg-white border-[#E9E0D3]'
               }`}
             >
               <span className="text-xs font-bold text-slate-400 block">TOTAL TICKETS</span>
@@ -981,7 +951,7 @@ export function DevCoreInboxSection() {
 
             <div
               className={`p-5 rounded-[28px] border transition shadow-sm text-left ${
-                isDark ? 'bg-[#111717] border-[#232D2B]' : 'bg-white border-slate-200/80'
+                isDark ? 'bg-[#111717] border-[#232D2B]' : 'bg-white border-[#E9E0D3]'
               }`}
             >
               <span className="text-xs font-bold text-emerald-600 block">UNREAD TICKETS</span>
@@ -992,7 +962,7 @@ export function DevCoreInboxSection() {
 
             <div
               className={`p-5 rounded-[28px] border transition shadow-sm text-left ${
-                isDark ? 'bg-[#111717] border-[#232D2B]' : 'bg-white border-slate-200/80'
+                isDark ? 'bg-[#111717] border-[#232D2B]' : 'bg-white border-[#E9E0D3]'
               }`}
             >
               <span className="text-xs font-bold text-slate-500 block">RESOLVED / REPLIED</span>
@@ -1003,7 +973,7 @@ export function DevCoreInboxSection() {
 
             <div
               className={`p-5 rounded-[28px] border transition shadow-sm text-left ${
-                isDark ? 'bg-[#111717] border-[#232D2B]' : 'bg-white border-slate-200/80'
+                isDark ? 'bg-[#111717] border-[#232D2B]' : 'bg-white border-[#E9E0D3]'
               }`}
             >
               <span className="text-xs font-bold text-rose-500 block">HIGH / URGENT</span>
@@ -1018,16 +988,16 @@ export function DevCoreInboxSection() {
             className={`border rounded-[28px] overflow-hidden shadow-sm grid grid-cols-1 lg:grid-cols-12 min-h-[620px] transition-colors ${
               isDark
                 ? 'bg-[#111717] border-[#232D2B]'
-                : 'bg-white border-slate-200/80'
+                : 'bg-white border-[#E9E0D3]'
             }`}
           >
             {/* Left Column: Tickets List */}
             <div
               className={`lg:col-span-5 border-r flex flex-col ${
-                isDark ? 'border-[#232D2B]' : 'border-slate-200/80'
+                isDark ? 'border-[#232D2B]' : 'border-[#E9E0D3]'
               }`}
             >
-              <div className={`p-4 border-b space-y-3 ${isDark ? 'border-[#232D2B]' : 'border-slate-200/80'}`}>
+              <div className={`p-4 border-b space-y-3 ${isDark ? 'border-[#232D2B]' : 'border-[#E9E0D3]'}`}>
                 <div className="relative">
                   <Search className="w-3.5 h-3.5 absolute left-3 top-3 text-slate-400" />
                   <input
@@ -1038,7 +1008,7 @@ export function DevCoreInboxSection() {
                     className={`w-full pl-9 pr-3 py-2 rounded-xl text-xs outline-none transition border ${
                       isDark
                         ? 'bg-[#080B0B] border-[#232D2B] text-white focus:border-emerald-500'
-                        : 'bg-slate-50 border-slate-200 text-slate-900 focus:border-slate-400'
+                        : 'bg-[#FAF3E6] border-[#E9E0D3] text-slate-900 focus:border-slate-400'
                     }`}
                   />
                 </div>
@@ -1051,7 +1021,7 @@ export function DevCoreInboxSection() {
                       className={`px-3 py-1 rounded-full font-bold uppercase tracking-wider transition shrink-0 cursor-pointer text-[10px] ${
                         ticketStatusFilter === filter
                           ? isDark
-                            ? 'bg-emerald-500 text-slate-950 shadow-xs'
+                            ? 'bg-[#25A56A] text-white shadow-xs'
                             : 'bg-slate-950 text-white shadow-xs'
                           : isDark
                           ? 'bg-slate-800 text-slate-400 hover:text-white'
@@ -1066,7 +1036,7 @@ export function DevCoreInboxSection() {
 
               <div
                 className={`flex-1 overflow-y-auto divide-y max-h-[540px] ${
-                  isDark ? 'divide-[#1D2625]' : 'divide-slate-100'
+                  isDark ? 'divide-[#1D2625]' : 'divide-[#E9E0D3]/70'
                 }`}
               >
                 {filteredTickets.length === 0 ? (
@@ -1159,7 +1129,7 @@ export function DevCoreInboxSection() {
                 <div className="flex flex-col h-full justify-between">
                   <div
                     className={`p-6 border-b space-y-4 ${
-                      isDark ? 'border-[#232D2B]' : 'border-slate-200/80 bg-white'
+                      isDark ? 'border-[#232D2B]' : 'border-[#E9E0D3] bg-white'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-4">
@@ -1196,10 +1166,10 @@ export function DevCoreInboxSection() {
                     </div>
 
                     <div
-                      className={`p-3.5 rounded-2xl flex flex-wrap items-center justify-between gap-3 text-xs border ${
+                      className={`p-3.5 rounded-[14px] flex flex-wrap items-center justify-between gap-3 text-xs border ${
                         isDark
                           ? 'bg-[#141C1A] border-[#232D2B]'
-                          : 'bg-slate-50 border-slate-200/80'
+                          : 'bg-[#FAF3E6] border-[#E9E0D3]'
                       }`}
                     >
                       <div className="flex items-center gap-3">
@@ -1225,10 +1195,10 @@ export function DevCoreInboxSection() {
 
                   <div className="p-6 overflow-y-auto space-y-4 max-h-[380px] flex-1">
                     <div
-                      className={`p-4 rounded-2xl space-y-2 border ${
+                      className={`p-4 rounded-[14px] space-y-2 border ${
                         isDark
                           ? 'bg-[#141C1A] border-[#232D2B]'
-                          : 'bg-white border-slate-200/80 shadow-xs'
+                          : 'bg-white border-[#E9E0D3] shadow-xs'
                       }`}
                     >
                       <div className="flex items-center gap-2 text-[10px] font-mono text-slate-400">
@@ -1244,7 +1214,7 @@ export function DevCoreInboxSection() {
                     {selectedTicket.replies?.map((rep) => (
                       <div
                         key={rep.id}
-                        className={`p-4 rounded-2xl space-y-2 ml-4 animate-in fade-in border ${
+                        className={`p-4 rounded-[14px] space-y-2 ml-4 animate-in fade-in border ${
                           isDark
                             ? 'bg-[#16201E] border-emerald-500/30'
                             : 'bg-emerald-50/50 border-emerald-200 shadow-xs'
@@ -1270,7 +1240,7 @@ export function DevCoreInboxSection() {
                   <form
                     onSubmit={handleSendTicketReply}
                     className={`p-4 border-t space-y-2.5 ${
-                      isDark ? 'border-[#232D2B] bg-[#0B100F]' : 'border-slate-200 bg-white'
+                      isDark ? 'border-[#232D2B] bg-[#0B100F]' : 'border-[#E9E0D3] bg-white'
                     }`}
                   >
                     <div className="flex items-center gap-2 text-[11px] font-bold text-slate-500">
@@ -1283,16 +1253,16 @@ export function DevCoreInboxSection() {
                         value={replyInput}
                         onChange={(e) => setReplyInput(e.target.value)}
                         placeholder="Type official reply to store owner..."
-                        className={`flex-1 p-3 rounded-2xl text-xs outline-none resize-none border transition ${
+                        className={`flex-1 p-3 rounded-[14px] text-xs outline-none resize-none border transition ${
                           isDark
                             ? 'bg-[#111717] border-[#232D2B] text-white focus:border-emerald-500'
-                            : 'bg-slate-50 border-slate-200 text-slate-900 focus:border-slate-400'
+                            : 'bg-[#FAF3E6] border-[#E9E0D3] text-slate-900 focus:border-slate-400'
                         }`}
                       />
                       <button
                         type="submit"
                         disabled={isSendingReply || !replyInput.trim()}
-                        className="px-5 py-3 bg-slate-950 dark:bg-emerald-500 dark:text-slate-950 hover:opacity-90 text-white font-bold text-xs uppercase tracking-wider rounded-2xl transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-40 self-end shadow-md"
+                        className="px-5 py-3 bg-slate-950 dark:bg-emerald-500 dark:text-slate-950 hover:opacity-90 text-white font-bold text-xs uppercase tracking-wider rounded-[14px] transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-40 self-end shadow-md"
                       >
                         <Send className="w-3.5 h-3.5" />
                         <span className="hidden sm:inline">SEND REPLY</span>
@@ -1320,13 +1290,13 @@ export function DevCoreInboxSection() {
       {isRejectModalOpen && rejectAppTarget && (
         <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
           <div
-            className={`w-full max-w-lg rounded-3xl p-6 border shadow-2xl space-y-5 animate-in zoom-in-95 duration-150 ${
-              isDark ? 'bg-[#111717] border-[#232D2B] text-white' : 'bg-white border-slate-200 text-slate-900'
+            className={`w-full max-w-lg rounded-[18px] p-6 border shadow-2xl space-y-5 animate-in zoom-in-95 duration-150 ${
+              isDark ? 'bg-[#111717] border-[#232D2B] text-white' : 'bg-white border-[#E9E0D3] text-slate-900'
             }`}
           >
             <div className="flex items-start justify-between">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-rose-500/20 text-rose-500 flex items-center justify-center">
+                <div className="w-10 h-10 rounded-[14px] bg-rose-500/20 text-rose-500 flex items-center justify-center">
                   <XCircle className="w-6 h-6" />
                 </div>
                 <div>
@@ -1368,7 +1338,7 @@ export function DevCoreInboxSection() {
                         ? 'border-rose-500 bg-rose-500/10 text-rose-500 font-bold'
                         : isDark
                         ? 'border-[#232D2B] bg-[#16201E] text-slate-300 hover:bg-[#1a2624]'
-                        : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+                        : 'border-[#E9E0D3] bg-slate-50 text-slate-700 hover:bg-slate-100'
                     }`}
                   >
                     <span>{reason}</span>
@@ -1389,7 +1359,7 @@ export function DevCoreInboxSection() {
                   className={`w-full p-3 rounded-xl text-xs outline-none border transition resize-none ${
                     isDark
                       ? 'bg-[#080B0B] border-[#232D2B] text-white focus:border-rose-500'
-                      : 'bg-slate-50 border-slate-200 text-slate-900 focus:border-rose-500'
+                      : 'bg-[#FAF3E6] border-[#E9E0D3] text-slate-900 focus:border-rose-500'
                   }`}
                 />
               </div>

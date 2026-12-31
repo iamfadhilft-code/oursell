@@ -12,20 +12,7 @@ import {
   validateBarcode,
   generateCompliantBarcode,
 } from '@/utils/barcodeUtils';
-import {
-  Barcode,
-  Plus,
-  Search,
-  Printer,
-  Sparkles,
-  CheckCircle2,
-  AlertTriangle,
-  ArrowLeft,
-  RefreshCw,
-  Trash2,
-  Package,
-  Layers,
-} from 'lucide-react';
+import { Barcode, Plus, Search, Printer, Zap, CheckCircle2, AlertTriangle, ArrowLeft, RefreshCw, Trash2, Package, Layers } from 'lucide-react';
 
 export default function StoreBarcodeStudioPage() {
   const params = useParams();
@@ -161,22 +148,22 @@ export default function StoreBarcodeStudioPage() {
   const selectedProd = products.find((p) => p.id === selectedProductId);
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-slate-800 font-sans select-none flex flex-col">
+    <div className="min-h-screen bg-[#FAF3E6] text-slate-800 font-sans select-none flex flex-col">
       {/* Top Header */}
-      <header className="h-16 bg-white border-b border-slate-200 px-3 sm:px-6 flex items-center justify-between gap-2 sticky top-0 z-30 shadow-xs">
+      <header className="h-16 bg-white border-b border-[#E9E0D3] px-3 sm:px-6 flex items-center justify-between gap-2 sticky top-0 z-30 shadow-xs">
         <div className="flex items-center gap-3">
           <Link
             href={`/shop/${storeSlug}`}
-            className="p-2 text-slate-500 hover:text-slate-800 rounded-xl hover:bg-slate-100 transition border border-slate-200"
+            className="p-2 text-[#77716C] hover:text-slate-800 rounded-xl hover:bg-[#F5EFE4] transition border border-[#E9E0D3]"
             title="Back to Store Home"
           >
             <ArrowLeft className="w-4 h-4" />
           </Link>
           <div>
-            <h1 className="font-bold text-sm text-slate-900">
+            <h1 className="font-bold text-sm text-[#24212C]">
               Oursell Barcode Studio • {storeSlug === 'oursell' ? 'Oursell Demo Store' : storeSlug}
             </h1>
-            <span className="text-[11px] text-slate-500 font-mono">
+            <span className="text-[11px] text-[#77716C] font-mono">
               EAN-13, EAN-8, UPC-A, Code 128 & QR Code Label Generation
             </span>
           </div>
@@ -185,7 +172,7 @@ export default function StoreBarcodeStudioPage() {
         <div className="flex items-center gap-3">
           <Link
             href={`/shop/${storeSlug}/pos`}
-            className="px-3.5 py-1.5 bg-teal-700 hover:bg-teal-800 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-xs"
+            className="px-3.5 py-1.5 bg-[#25A56A] hover:bg-[#1B8754] text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-xs"
           >
             <span>Open POS</span>
           </Link>
@@ -203,10 +190,10 @@ export default function StoreBarcodeStudioPage() {
       {/* Main Studio Workspace */}
       <main className="flex-1 p-6 max-w-7xl w-full mx-auto grid lg:grid-cols-2 gap-6">
         {/* LEFT: GENERATOR FORM */}
-        <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs space-y-5">
+        <div className="bg-white border border-[#E9E0D3] rounded-[14px] p-6 shadow-xs space-y-5">
           <div>
-            <h3 className="font-bold text-base text-slate-900">Barcode Generator</h3>
-            <p className="text-xs text-slate-500">
+            <h3 className="font-bold text-base text-[#24212C]">Barcode Generator</h3>
+            <p className="text-xs text-[#77716C]">
               Generate or assign standard optical barcodes to your catalog items.
             </p>
           </div>
@@ -218,7 +205,7 @@ export default function StoreBarcodeStudioPage() {
               <select
                 value={selectedProductId}
                 onChange={(e) => handleSelectProduct(e.target.value)}
-                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white focus:outline-none focus:border-teal-600 font-semibold"
+                className="w-full px-3 py-2 bg-[#FAF3E6]/65 border border-[#E9E0D3] rounded-xl text-[#24212C] focus:bg-white focus:outline-none focus:border-teal-600 font-semibold"
               >
                 {products.map((p) => (
                   <option key={p.id} value={p.id}>
@@ -238,7 +225,7 @@ export default function StoreBarcodeStudioPage() {
                     setBarcodeType(e.target.value as BarcodeType);
                     setValidationError(null);
                   }}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white focus:outline-none focus:border-teal-600 font-mono font-bold"
+                  className="w-full px-3 py-2 bg-[#FAF3E6]/65 border border-[#E9E0D3] rounded-xl text-[#24212C] focus:bg-white focus:outline-none focus:border-teal-600 font-mono font-bold"
                 >
                   <option value="EAN13">EAN-13 (Standard Retail)</option>
                   <option value="EAN8">EAN-8 (Compact Item)</option>
@@ -253,9 +240,9 @@ export default function StoreBarcodeStudioPage() {
                 <button
                   type="button"
                   onClick={handleAutoGenerate}
-                  className="w-full py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl border border-slate-200 flex items-center justify-center gap-1.5 transition"
+                  className="w-full py-2 bg-[#F5EFE4] hover:bg-slate-200 text-slate-700 font-bold rounded-xl border border-[#E9E0D3] flex items-center justify-center gap-1.5 transition"
                 >
-                  <Sparkles className="w-3.5 h-3.5 text-teal-600" />
+                  <Zap className="w-3.5 h-3.5 text-[#25A56A]" />
                   <span>Generate Valid Code</span>
                 </button>
               </div>
@@ -273,7 +260,7 @@ export default function StoreBarcodeStudioPage() {
                   setValidationError(null);
                 }}
                 placeholder="e.g. 890103000001"
-                className="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 font-mono text-sm tracking-wider focus:bg-white focus:outline-none focus:border-teal-600 font-bold"
+                className="w-full px-3 py-2.5 bg-[#FAF3E6]/65 border border-[#E9E0D3] rounded-xl text-[#24212C] font-mono text-sm tracking-wider focus:bg-white focus:outline-none focus:border-teal-600 font-bold"
               />
               {validationError && (
                 <span className="text-[11px] text-red-500 font-semibold block mt-1">
@@ -286,7 +273,7 @@ export default function StoreBarcodeStudioPage() {
             <div className="flex gap-2 pt-2">
               <button
                 type="submit"
-                className="flex-1 py-2.5 bg-teal-700 hover:bg-teal-800 text-white font-bold rounded-xl transition shadow-xs flex items-center justify-center gap-1.5"
+                className="flex-1 py-2.5 bg-[#25A56A] hover:bg-[#1B8754] text-white font-bold rounded-xl transition shadow-xs flex items-center justify-center gap-1.5"
               >
                 <span>Save to Product Database</span>
               </button>
@@ -296,7 +283,7 @@ export default function StoreBarcodeStudioPage() {
                   onClick={() => handleOpenPrintModal(selectedProd, barcodeValue)}
                   className="px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-xl transition shadow-xs flex items-center gap-1.5"
                 >
-                  <Printer className="w-4 h-4 text-[#C4F12A]" />
+                  <Printer className="w-4 h-4 text-[#FFD84D]" />
                   <span>Print Labels</span>
                 </button>
               )}
@@ -305,25 +292,25 @@ export default function StoreBarcodeStudioPage() {
         </div>
 
         {/* RIGHT: LIVE OPTICAL SCANNER PREVIEW */}
-        <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-xs flex flex-col justify-between items-center text-center space-y-6">
+        <div className="bg-white border border-[#E9E0D3] rounded-[14px] p-6 shadow-xs flex flex-col justify-between items-center text-center space-y-6">
           <div>
-            <h3 className="font-bold text-base text-slate-900">Live Optical Preview</h3>
-            <p className="text-xs text-slate-500">
+            <h3 className="font-bold text-base text-[#24212C]">Live Optical Preview</h3>
+            <p className="text-xs text-[#77716C]">
               Scannable barcode generated using precision vector SVG.
             </p>
           </div>
 
           {/* Physical Sticker Card */}
-          <div className="p-6 bg-slate-50 border border-slate-200 rounded-2xl inline-block shadow-sm">
-            <div className="text-xs font-bold text-slate-900 mb-1">
+          <div className="p-6 bg-[#FAF3E6]/65 border border-[#E9E0D3] rounded-[14px] inline-block shadow-sm">
+            <div className="text-xs font-bold text-[#24212C] mb-1">
               {selectedProd?.title || 'Selected Product'}
             </div>
-            <div className="text-[10px] text-slate-500 font-mono mb-2">
+            <div className="text-[10px] text-[#77716C] font-mono mb-2">
               SKU: {selectedProd?.sku || 'SKU-001'}
             </div>
 
             {/* Vector Barcode */}
-            <div className="bg-white p-3 rounded-xl border border-slate-200/80 shadow-xs flex items-center justify-center">
+            <div className="bg-white p-3 rounded-xl border border-[#E9E0D3] shadow-xs flex items-center justify-center">
               <BarcodeRenderer
                 value={barcodeValue || '890103000001'}
                 type={barcodeType}
@@ -333,13 +320,13 @@ export default function StoreBarcodeStudioPage() {
               />
             </div>
 
-            <div className="text-sm font-black text-slate-900 font-mono mt-2">
+            <div className="text-sm font-black text-[#24212C] font-mono mt-2">
               {currency}
               {selectedProd?.sellingPrice?.toFixed(2) || '0.00'}
             </div>
           </div>
 
-          <div className="text-xs text-slate-500 font-mono bg-emerald-50 text-emerald-800 border border-emerald-200 px-3 py-1.5 rounded-xl">
+          <div className="text-xs text-[#77716C] font-mono bg-emerald-50 text-emerald-800 border border-emerald-200 px-3 py-1.5 rounded-xl">
             ✓ 100% Optical Certified for USB & Bluetooth HID Scanners
           </div>
         </div>

@@ -2,18 +2,9 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import {
-  Search,
-  Store,
-  UtensilsCrossed,
-  ShoppingBag,
-  ArrowRight,
-  ArrowLeft,
-  Sparkles,
-  Loader2,
-  MapPin,
-} from 'lucide-react';
+import { Search, Store, UtensilsCrossed, ShoppingBag, ArrowRight, ArrowLeft, Zap, MapPin } from 'lucide-react';
 import { PUBLIC_STORE_CATEGORIES } from '@/types/pos';
+import { AccentBadge, WarmEmptyState } from '@/components/ui/SaasPrimitives';
 
 interface PublicStoreItem {
   id: string;
@@ -36,9 +27,28 @@ export default function AvailableStoresPage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    const isDefaultQuery = !searchQuery.trim() && selectedCategory === 'ALL';
+    // Instant 0ms SWR hydration from localStorage for default store directory view
+    let hydratedFromCache = false;
+    if (isDefaultQuery && typeof window !== 'undefined') {
+      try {
+        const raw = localStorage.getItem('oursell_public_stores_cache_v1');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            setStores(parsed);
+            setIsLoading(false);
+            hydratedFromCache = true;
+          }
+        }
+      } catch {
+        // ignore storage errors
+      }
+    }
+
     const controller = new AbortController();
     const timer = setTimeout(async () => {
-      setIsLoading(true);
+      if (!hydratedFromCache) setIsLoading(true);
       setError(null);
       try {
         const params = new URLSearchParams();
@@ -47,21 +57,28 @@ export default function AvailableStoresPage() {
 
         const res = await fetch(`/api/stores/public?${params.toString()}`, {
           signal: controller.signal,
-          cache: 'no-store',
         });
         const data = await res.json();
         if (!res.ok || !data.success) {
           throw new Error(data.error || 'Failed to load stores');
         }
-        setStores(data.stores || []);
+        const nextStores = data.stores || [];
+        setStores(nextStores);
+        if (isDefaultQuery && typeof window !== 'undefined') {
+          try {
+            localStorage.setItem('oursell_public_stores_cache_v1', JSON.stringify(nextStores));
+          } catch {
+            // ignore
+          }
+        }
       } catch (err: any) {
-        if (err?.name !== 'AbortError') {
+        if (err?.name !== 'AbortError' && !hydratedFromCache) {
           setError(err?.message || 'Unable to load available stores');
         }
       } finally {
         setIsLoading(false);
       }
-    }, 180);
+    }, isDefaultQuery && hydratedFromCache ? 10 : 75);
 
     return () => {
       controller.abort();
@@ -70,39 +87,39 @@ export default function AvailableStoresPage() {
   }, [searchQuery, selectedCategory]);
 
   return (
-    <div className="min-h-screen bg-[#FFFDF9] text-[#1F1F1F]">
+    <div className="min-h-screen bg-[#FAF3E6] text-[#24212C] font-sans">
       {/* Top Bar */}
-      <header className="sticky top-0 z-40 bg-[#FFF0E5]/95 backdrop-blur-md border-b border-orange-200/70">
+      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-[#E9E0D3]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3 sm:gap-4 min-w-0">
             <Link
               href="/"
-              className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1F1F1F]/70 hover:text-[#FF6B1A] transition"
+              className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#77716C] hover:text-[#24212C] transition shrink-0"
             >
               <ArrowLeft className="w-4 h-4" />
-              <span>Oursell Home</span>
+              <span className="hidden sm:inline">Oursell Home</span>
             </Link>
-            <div className="h-4 w-px bg-orange-200" />
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-xl bg-[#FF6B1A] text-white flex items-center justify-center shadow-sm">
+            <div className="h-4 w-px bg-[#E9E0D3]" />
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-8 h-8 rounded-[10px] bg-[#25A56A] text-white flex items-center justify-center shadow-[0_4px_12px_rgba(37,165,106,0.28)] shrink-0">
                 <Store className="w-4 h-4" />
               </div>
-              <span className="font-extrabold tracking-tight text-base">
-                Oursell <span className="text-[#FF6B1A]">Stores</span>
+              <span className="font-extrabold tracking-tight text-[15px] text-[#24212C] whitespace-nowrap">
+                Oursell <span className="text-[#25A56A] hidden min-[440px]:inline">Stores</span>
               </span>
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2 shrink-0">
             <Link
               href="/login"
-              className="px-4 py-2 rounded-full text-xs font-bold border border-orange-200 bg-white text-[#1F1F1F] hover:border-[#FF6B1A] transition"
+              className="px-3.5 sm:px-4 py-2 rounded-[11px] text-[12px] font-bold border border-[#6941E8]/35 bg-white text-[#6941E8] hover:bg-[#F3EEFF] transition"
             >
               POS Login
             </Link>
             <Link
               href="/register-brand"
-              className="px-4 py-2 rounded-full text-xs font-bold bg-[#FF6B1A] text-white hover:bg-[#e55b0f] transition shadow-sm"
+              className="px-3.5 sm:px-4 py-2 rounded-[11px] text-[12px] font-bold bg-[#25A56A] text-white hover:bg-[#1B8754] transition shadow-[0_6px_18px_-4px_rgba(37,165,106,0.35)]"
             >
               Open Your Store
             </Link>
@@ -110,35 +127,39 @@ export default function AvailableStoresPage() {
         </div>
       </header>
 
-      {/* Hero Discovery Header */}
-      <section className="bg-[#FFF0E5] border-b border-orange-100 py-12 sm:py-16">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 text-center space-y-5">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-orange-200 text-xs font-bold text-[#FF6B1A] shadow-xs">
-            <Sparkles className="w-3.5 h-3.5" />
+      {/* Hero Discovery Header (Warm Cream Dot-Grid) */}
+      <section className="dot-grid-warm border-b border-[#E9E0D3] py-12 sm:py-16 relative overflow-hidden">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-20 start-1/2 -translate-x-1/2 w-[560px] h-[260px] rounded-full bg-[#25A56A]/[0.06] blur-3xl"
+        />
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 text-center space-y-5 relative z-10">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#FFF3BF] border border-[#FFD84D] text-[11px] font-bold text-[#6E5200] uppercase tracking-wider shadow-[0_2px_8px_rgba(20,35,60,0.04)]">
+            <Zap className="w-3.5 h-3.5 text-[#D99B00]" />
             <span>Multi-Store Food &amp; Retail Marketplace</span>
           </div>
-          <h1 className="text-3xl sm:text-5xl font-black tracking-tight text-[#1F1F1F] max-w-3xl mx-auto leading-tight">
-            Discover <span className="text-[#FF6B1A]">Available Stores</span> &amp; Order Instantly
+          <h1 className="font-editorial font-extrabold tracking-tight text-[#24212C] max-w-3xl mx-auto leading-[1.02] text-4xl sm:text-6xl">
+            Discover <span className="text-[#25A56A]">Available Stores</span> &amp; Order Instantly
           </h1>
-          <p className="text-sm sm:text-base text-[#5C534E] max-w-2xl mx-auto">
-            Browse verified Cafes, Restaurants, Supermarkets, and Hypermarkets on the Oursell ecosystem. Click any store to open its live Food Dash storefront.
+          <p className="text-[14px] sm:text-[16px] text-[#77716C] max-w-2xl mx-auto leading-relaxed">
+            Browse verified Cafes, Restaurants, Supermarkets, and Hypermarkets on the Oursell ecosystem. Click any store to open its live storefront.
           </p>
 
           {/* Search Input */}
           <div className="max-w-2xl mx-auto pt-2">
-            <div className="relative flex items-center bg-white rounded-full border-2 border-orange-200 focus-within:border-[#FF6B1A] shadow-md px-5 py-3 transition">
-              <Search className="w-5 h-5 text-[#FF6B1A] shrink-0 mr-3" />
+            <div className="relative flex items-center bg-white rounded-[14px] border border-[#E9E0D3] focus-within:border-[#25A56A] focus-within:ring-2 focus-within:ring-[#25A56A]/15 shadow-[0_8px_30px_rgba(20,35,60,0.06)] px-4 py-3 transition">
+              <Search className="w-4.5 h-4.5 text-[#25A56A] shrink-0 me-3" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search by store name, slug, or category (Cafe, Restaurant, Supermarket, Hypermarket)..."
-                className="w-full bg-transparent text-sm font-medium text-[#1F1F1F] placeholder:text-neutral-400 outline-none"
+                className="w-full bg-transparent text-[14px] font-medium text-[#24212C] placeholder:text-[#98A2B3] outline-none"
               />
               {searchQuery && (
                 <button
                   onClick={() => setSearchQuery('')}
-                  className="text-xs font-bold text-neutral-400 hover:text-[#FF6B1A] ml-2"
+                  className="text-[12px] font-bold text-[#77716C] hover:text-[#25A56A] ms-2 cursor-pointer"
                 >
                   Clear
                 </button>
@@ -146,14 +167,14 @@ export default function AvailableStoresPage() {
             </div>
           </div>
 
-          {/* Strictly 4 Store Categories */}
+          {/* Store Categories */}
           <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
             <button
               onClick={() => setSelectedCategory('ALL')}
-              className={`px-4 py-2 rounded-full text-xs font-bold transition ${
+              className={`px-4 py-2 rounded-[11px] text-[12px] font-bold transition cursor-pointer ${
                 selectedCategory === 'ALL'
-                  ? 'bg-[#FF6B1A] text-white shadow-sm'
-                  : 'bg-white text-[#1F1F1F] border border-orange-200 hover:border-[#FF6B1A]'
+                  ? 'bg-[#25A56A] text-white shadow-[0_6px_18px_-4px_rgba(37,165,106,0.35)]'
+                  : 'bg-white text-[#24212C] border border-[#E9E0D3] hover:border-[#6941E8]/40 hover:text-[#6941E8]'
               }`}
             >
               All Stores
@@ -162,10 +183,10 @@ export default function AvailableStoresPage() {
               <button
                 key={cat}
                 onClick={() => setSelectedCategory(cat)}
-                className={`px-4 py-2 rounded-full text-xs font-bold transition inline-flex items-center gap-1.5 ${
+                className={`px-4 py-2 rounded-[11px] text-[12px] font-bold transition inline-flex items-center gap-1.5 cursor-pointer ${
                   selectedCategory === cat
-                    ? 'bg-[#FF6B1A] text-white shadow-sm'
-                    : 'bg-white text-[#1F1F1F] border border-orange-200 hover:border-[#FF6B1A]'
+                    ? 'bg-[#25A56A] text-white shadow-[0_6px_18px_-4px_rgba(37,165,106,0.35)]'
+                    : 'bg-white text-[#24212C] border border-[#E9E0D3] hover:border-[#6941E8]/40 hover:text-[#6941E8]'
                 }`}
               >
                 {cat === 'Cafe' || cat === 'Restaurant' ? (
@@ -183,32 +204,46 @@ export default function AvailableStoresPage() {
       {/* Store Cards Grid */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 py-12">
         {isLoading ? (
-          <div className="flex flex-col items-center justify-center py-20 gap-3 text-[#5C534E]">
-            <Loader2 className="w-8 h-8 animate-spin text-[#FF6B1A]" />
-            <span className="text-sm font-semibold">Loading available stores...</span>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {[0, 1, 2].map((i) => (
+              <div
+                key={i}
+                className="bg-white rounded-[18px] border border-[#E9E0D3] overflow-hidden shadow-[0_2px_8px_rgba(20,35,60,0.04)]"
+              >
+                <div className="h-44 warm-skeleton rounded-none" />
+                <div className="p-5 space-y-3">
+                  <div className="h-5 w-2/3 warm-skeleton" />
+                  <div className="h-3.5 w-full warm-skeleton" />
+                  <div className="h-3.5 w-4/5 warm-skeleton" />
+                  <div className="pt-3 flex justify-between items-center border-t border-[#E9E0D3]">
+                    <div className="h-4 w-20 warm-skeleton" />
+                    <div className="h-8 w-24 warm-skeleton" />
+                  </div>
+                </div>
+              </div>
+            ))}
           </div>
         ) : error ? (
-          <div className="bg-red-50 border border-red-200 text-red-700 rounded-2xl p-6 text-center max-w-lg mx-auto">
-            <p className="font-bold text-sm">{error}</p>
+          <div className="bg-rose-50 border border-rose-200 text-[#C9363B] rounded-[14px] p-6 text-center max-w-lg mx-auto">
+            <p className="font-bold text-[13px]">{error}</p>
           </div>
         ) : stores.length === 0 ? (
-          <div className="bg-[#FFF4EC] border border-dashed border-[#FF6B1A]/40 rounded-3xl p-12 text-center max-w-xl mx-auto space-y-3">
-            <Store className="w-10 h-10 text-[#FF6B1A] mx-auto" />
-            <h2 className="text-xl font-extrabold text-[#1F1F1F]">No matching stores found</h2>
-            <p className="text-sm text-[#5C534E]">
-              Try clearing your search filter or selecting another store category.
-            </p>
-          </div>
+          <WarmEmptyState
+            icon={Store}
+            title="No matching stores found"
+            description="Try clearing your search filter or selecting another store category."
+            className="max-w-xl mx-auto"
+          />
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-7">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {stores.map((store) => (
               <Link
                 key={store.id}
                 href={`/store/${store.slug}`}
-                className="group bg-white rounded-3xl border border-orange-100 hover:border-[#FF6B1A]/60 shadow-sm hover:shadow-xl transition-all duration-300 overflow-hidden flex flex-col"
+                className="group bg-white rounded-[18px] border border-[#E9E0D3] hover:border-[#25A56A]/40 shadow-[0_2px_8px_rgba(20,35,60,0.04)] hover:shadow-[0_12px_32px_rgba(20,35,60,0.09)] hover:-translate-y-0.5 transition-all duration-200 overflow-hidden flex flex-col"
               >
                 {/* Store Cover Image */}
-                <div className="relative h-44 bg-gradient-to-br from-[#FFF0E5] to-[#FFE0CC] overflow-hidden">
+                <div className="relative h-44 bg-[#FFF8ED] dot-grid-cream overflow-hidden border-b border-[#E9E0D3]">
                   {store.coverImageUrl ? (
                     <img
                       src={store.coverImageUrl}
@@ -218,26 +253,26 @@ export default function AvailableStoresPage() {
                   ) : (
                     <div className="w-full h-full flex items-center justify-center">
                       {store.storeType === 'FOOD' ? (
-                        <UtensilsCrossed className="w-14 h-14 text-[#FF6B1A]/35" />
+                        <UtensilsCrossed className="w-14 h-14 text-[#25A56A]/25" />
                       ) : (
-                        <ShoppingBag className="w-14 h-14 text-[#FF6B1A]/35" />
+                        <ShoppingBag className="w-14 h-14 text-[#6941E8]/25" />
                       )}
                     </div>
                   )}
 
                   {/* Category Pill */}
-                  <div className="absolute top-3.5 left-3.5">
-                    <span className="px-3 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-wide bg-white/95 text-[#FF6B1A] shadow-xs">
+                  <div className="absolute top-3.5 start-3.5">
+                    <AccentBadge tone={store.storeType === 'FOOD' ? 'yellow' : 'purple'}>
                       {store.category}
-                    </span>
+                    </AccentBadge>
                   </div>
 
                   {/* Store Logo Floating */}
-                  <div className="absolute -bottom-6 left-5 w-14 h-14 rounded-2xl bg-white border-2 border-dashed border-[#FF6B1A] shadow-md flex items-center justify-center overflow-hidden">
+                  <div className="absolute -bottom-6 start-5 w-14 h-14 rounded-[14px] bg-white border-2 border-[#E9E0D3] shadow-[0_8px_20px_rgba(20,35,60,0.08)] flex items-center justify-center overflow-hidden">
                     {store.logoUrl ? (
                       <img src={store.logoUrl} alt={`${store.name} logo`} className="w-full h-full object-cover" />
                     ) : (
-                      <span className="text-lg font-black text-[#FF6B1A]">
+                      <span className="text-lg font-extrabold text-[#25A56A]">
                         {store.name.slice(0, 2).toUpperCase()}
                       </span>
                     )}
@@ -247,22 +282,20 @@ export default function AvailableStoresPage() {
                 {/* Card Body */}
                 <div className="pt-9 px-5 pb-5 flex-1 flex flex-col justify-between space-y-4">
                   <div>
-                    <div className="flex items-center justify-between gap-2">
-                      <h2 className="text-lg font-extrabold text-[#1F1F1F] group-hover:text-[#FF6B1A] transition line-clamp-1">
-                        {store.name}
-                      </h2>
-                    </div>
-                    <p className="text-xs text-[#5C534E] mt-1.5 line-clamp-2 leading-relaxed">
+                    <h2 className="text-[17px] font-bold text-[#24212C] group-hover:text-[#25A56A] transition line-clamp-1">
+                      {store.name}
+                    </h2>
+                    <p className="text-[13px] text-[#77716C] mt-1 line-clamp-2 leading-relaxed">
                       {store.shortDescription}
                     </p>
                   </div>
 
-                  <div className="pt-3 border-t border-orange-50 flex items-center justify-between">
-                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-neutral-500">
-                      <MapPin className="w-3.5 h-3.5 text-[#FF6B1A]" />
+                  <div className="pt-3 border-t border-[#E9E0D3] flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1 text-[12px] font-mono text-[#77716C] truncate">
+                      <MapPin className="w-3.5 h-3.5 text-[#6941E8] shrink-0" />
                       /{store.slug}
                     </span>
-                    <span className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#FF6B1A] text-white text-xs font-bold group-hover:bg-[#e55b0f] transition">
+                    <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-[10px] bg-[#25A56A] text-white text-[12px] font-bold group-hover:bg-[#1B8754] transition shrink-0">
                       <span>Visit Store</span>
                       <ArrowRight className="w-3.5 h-3.5" />
                     </span>

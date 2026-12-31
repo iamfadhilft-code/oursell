@@ -54,7 +54,7 @@ export async function POST(request: NextRequest) {
       p_plan_id: planId || 'starter',
       p_short_description: shortDescription || null,
       p_phone: phone || null,
-      p_currency: currency || 'â‚¹',
+      p_currency: currency || '₹',
     });
 
     if (error) {

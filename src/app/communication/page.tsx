@@ -6,13 +6,13 @@ import { CommunicationWorkspace } from '@/components/connect/CommunicationWorksp
 
 export default function CommunicationPage() {
   return (
-    <div className="flex min-h-screen bg-[#F8FAFC]">
+    <div className="flex min-h-screen bg-[#FAF3E6]">
       <PosSidebar />
       <div className="flex-1 flex flex-col min-w-0 pb-16 md:pb-0">
         <PosHeader />
         <Suspense
           fallback={
-            <div className="flex-1 flex items-center justify-center text-sm text-slate-400">
+            <div className="flex-1 flex items-center justify-center text-sm text-[#77716C]">
               Loading OURSELL Connect...
             </div>
           }

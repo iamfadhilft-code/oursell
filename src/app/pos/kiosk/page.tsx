@@ -13,30 +13,7 @@ import {
 import { ThermalReceipt } from '@/components/receipts/ThermalReceipt';
 import { KioskCameraScannerModal } from '@/components/kiosk/KioskCameraScannerModal';
 import { KioskPaymentModal } from '@/components/kiosk/KioskPaymentModal';
-import {
-  ShoppingCart,
-  Plus,
-  Minus,
-  Trash2,
-  ArrowLeft,
-  CheckCircle2,
-  AlertTriangle,
-  Scan,
-  Camera,
-  Volume2,
-  VolumeX,
-  HelpCircle,
-  Sparkles,
-  Search,
-  Package,
-  RotateCcw,
-  Printer,
-  ShieldCheck,
-  Zap,
-  ArrowRight,
-  Clock,
-  X,
-} from 'lucide-react';
+import { ShoppingCart, Plus, Minus, Trash2, ArrowLeft, CheckCircle2, AlertTriangle, Scan, Camera, Volume2, VolumeX, HelpCircle, Search, Package, RotateCcw, Printer, ShieldCheck, Zap, ArrowRight, Clock, X } from 'lucide-react';
 
 interface ScanFeedback {
   type: 'SUCCESS' | 'ERROR' | 'WARNING';
@@ -370,27 +347,27 @@ export default function KioskPage() {
   }, [sessionCountdown]);
 
   return (
-    <div className="h-screen w-full bg-slate-950 text-white font-sans flex flex-col overflow-hidden select-none">
+    <div className="h-screen w-full bg-[#FAF3E6] text-[#24212C] font-sans flex flex-col overflow-hidden select-none">
       {/* 1. TOP KIOSK HEADER */}
-      <header className="h-20 bg-slate-950/95 border-b border-slate-800/80 px-6 flex items-center justify-between shrink-0 z-30 backdrop-blur-xl">
+      <header className="h-20 bg-[#FAF3E6] border-b border-[#E9E0D3] px-6 flex items-center justify-between shrink-0 z-30 backdrop-blur-xl">
         {/* Left: Brand Identity */}
         <div className="flex items-center gap-4">
-          <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-teal-600 via-emerald-500 to-teal-400 text-slate-950 flex items-center justify-center font-black text-2xl shadow-lg shadow-teal-500/20">
+          <div className="w-12 h-12 rounded-[14px] bg-[#25A56A] text-white flex items-center justify-center font-black text-2xl shadow-[0_6px_18px_-4px_rgba(37,165,106,0.35)]">
             O
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h1 className="text-xl font-black text-white tracking-wider">OURSELL EXPRESS</h1>
-              <span className="text-[10px] font-mono font-black tracking-widest text-teal-400 uppercase px-2 py-0.5 rounded-full bg-teal-500/10 border border-teal-500/30">
+              <h1 className="text-xl font-black text-[#24212C] tracking-wider">OURSELL EXPRESS</h1>
+              <span className="text-[10px] font-mono font-black tracking-widest text-teal-400 uppercase px-2 py-0.5 rounded-full bg-[#25A56A]/10 border border-teal-500/30">
                 KIOSK #01
               </span>
             </div>
-            <p className="text-xs text-slate-400 font-medium">Self-Checkout Touch & Barcode Station</p>
+            <p className="text-xs text-[#77716C] font-medium">Self-Checkout Touch & Barcode Station</p>
           </div>
         </div>
 
         {/* Center: Live Direct Scanner Radar Capsule */}
-        <div className="hidden lg:flex items-center gap-3 bg-slate-900/90 border border-slate-800 rounded-full px-4 py-2 shadow-inner">
+        <div className="hidden lg:flex items-center gap-3 bg-white border border-[#E9E0D3] rounded-full px-4 py-2 shadow-inner">
           <div className="flex items-center gap-2">
             <span className="relative flex h-3 w-3">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
@@ -401,11 +378,11 @@ export default function KioskPage() {
             </span>
           </div>
 
-          <div className="h-4 w-px bg-slate-800" />
+          <div className="h-4 w-px bg-[#FAF3E6]" />
 
           <button
             onClick={() => setIsCameraScannerOpen(true)}
-            className="flex items-center gap-1.5 px-3 py-1 bg-teal-500/20 hover:bg-teal-500/30 text-teal-300 border border-teal-500/40 rounded-full text-xs font-bold transition active:scale-95"
+            className="flex items-center gap-1.5 px-3 py-1 bg-[#25A56A]/20 hover:bg-[#25A56A]/30 text-teal-300 border border-teal-500/40 rounded-full text-xs font-bold transition active:scale-95"
           >
             <Camera className="w-3.5 h-3.5" />
             <span>Camera Scanner</span>
@@ -419,8 +396,8 @@ export default function KioskPage() {
             onClick={toggleSound}
             className={`p-2.5 rounded-xl border transition ${
               isSoundEnabled
-                ? 'bg-slate-900 border-slate-800 text-teal-400 hover:bg-slate-800'
-                : 'bg-slate-900/50 border-slate-800 text-slate-500 hover:text-slate-300'
+                ? 'bg-white border-[#E9E0D3] text-teal-400 hover:bg-[#FAF3E6]'
+                : 'bg-white border-[#E9E0D3] text-[#77716C] hover:text-[#5B5550]'
             }`}
             title={isSoundEnabled ? 'Mute Sounds' : 'Enable Sounds'}
           >
@@ -430,7 +407,7 @@ export default function KioskPage() {
           {/* Call Attendant */}
           <button
             onClick={() => setIsAttendantAlerted(true)}
-            className="px-3.5 py-2.5 bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-amber-500/50 text-slate-300 hover:text-amber-400 rounded-xl text-xs font-bold transition flex items-center gap-1.5"
+            className="px-3.5 py-2.5 bg-white hover:bg-[#FAF3E6] border border-[#E9E0D3] hover:border-amber-500/50 text-[#5B5550] hover:text-amber-400 rounded-xl text-xs font-bold transition flex items-center gap-1.5"
           >
             <HelpCircle className="w-4 h-4 text-amber-400" />
             <span className="hidden sm:inline">Call Attendant</span>
@@ -438,7 +415,7 @@ export default function KioskPage() {
 
           {/* Digital Time */}
           {currentTime && (
-            <div className="hidden xl:flex items-center gap-1.5 px-3 py-2 bg-slate-900/80 border border-slate-800/80 rounded-xl font-mono text-xs text-slate-300">
+            <div className="hidden xl:flex items-center gap-1.5 px-3 py-2 bg-white border border-[#E9E0D3] rounded-xl font-mono text-xs text-[#5B5550]">
               <Clock className="w-3.5 h-3.5 text-teal-400" />
               <span>{currentTime}</span>
             </div>
@@ -447,7 +424,7 @@ export default function KioskPage() {
           {/* Exit Kiosk Link */}
           <Link
             href="/pos/register"
-            className="px-4 py-2.5 bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 hover:text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5"
+            className="px-4 py-2.5 bg-white hover:bg-[#FAF3E6] border border-[#E9E0D3] text-[#5B5550] hover:text-[#24212C] rounded-xl text-xs font-bold transition flex items-center gap-1.5"
           >
             <ArrowLeft className="w-4 h-4" />
             <span className="hidden sm:inline">Exit Kiosk</span>
@@ -464,7 +441,7 @@ export default function KioskPage() {
           </div>
           <button
             onClick={() => setIsAttendantAlerted(false)}
-            className="text-xs text-amber-300 hover:text-white font-bold bg-amber-500/30 px-2.5 py-1 rounded-lg"
+            className="text-xs text-amber-300 hover:text-[#24212C] font-bold bg-amber-500/30 px-2.5 py-1 rounded-lg"
           >
             Dismiss
           </button>
@@ -475,12 +452,12 @@ export default function KioskPage() {
       {scanFeedback && (
         <div className="absolute top-24 left-1/2 -translate-x-1/2 z-40 max-w-md w-full px-4 animate-in fade-in slide-in-from-top-4 duration-200">
           <div
-            className={`p-4 rounded-2xl shadow-2xl backdrop-blur-xl border flex items-center justify-between gap-4 ${
+            className={`p-4 rounded-[14px] shadow-[0_24px_60px_rgba(20,35,60,0.16)] backdrop-blur-xl border flex items-center justify-between gap-4 ${
               scanFeedback.type === 'SUCCESS'
-                ? 'bg-slate-900/95 border-emerald-500 text-white shadow-emerald-500/20'
+                ? 'bg-white border-emerald-500 text-white shadow-emerald-500/20'
                 : scanFeedback.type === 'WARNING'
-                ? 'bg-slate-900/95 border-amber-500 text-white shadow-amber-500/20'
-                : 'bg-slate-900/95 border-red-500 text-white shadow-red-500/20'
+                ? 'bg-white border-amber-500 text-white shadow-amber-500/20'
+                : 'bg-white border-red-500 text-white shadow-red-500/20'
             }`}
           >
             <div className="flex items-center gap-3">
@@ -490,7 +467,7 @@ export default function KioskPage() {
                     ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
                     : scanFeedback.type === 'WARNING'
                     ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
-                    : 'bg-red-500/20 text-red-400 border border-red-500/30'
+                    : 'bg-red-500/20 text-[#E5484D] border border-red-500/30'
                 }`}
               >
                 {scanFeedback.type === 'SUCCESS' && <CheckCircle2 className="w-6 h-6" />}
@@ -501,12 +478,12 @@ export default function KioskPage() {
               <div>
                 <span className="text-xs font-black block">{scanFeedback.message}</span>
                 {scanFeedback.subMessage && (
-                  <span className="text-[11px] text-slate-400 block mt-0.5">
+                  <span className="text-[11px] text-[#77716C] block mt-0.5">
                     {scanFeedback.subMessage}
                   </span>
                 )}
                 {scanFeedback.barcode && (
-                  <span className="font-mono text-[10px] text-slate-400 block mt-0.5">
+                  <span className="font-mono text-[10px] text-[#77716C] block mt-0.5">
                     Barcode: {scanFeedback.barcode}
                   </span>
                 )}
@@ -523,15 +500,15 @@ export default function KioskPage() {
       )}
 
       {/* 4. MAIN KIOSK VIEWPORT */}
-      <div className="flex-1 flex overflow-hidden">
+      <div className="flex-1 flex flex-col lg:flex-row overflow-y-auto lg:overflow-hidden">
         {/* LEFT PANEL: Direct Scan Dock, Search, Categories & Catalog */}
-        <div className="flex-1 flex flex-col p-6 overflow-hidden space-y-4 min-w-0">
+        <div className="flex-1 flex flex-col p-3 sm:p-5 lg:p-6 overflow-visible lg:overflow-hidden space-y-4 min-w-0">
           {/* DIRECT SCANNING ZONE CARD */}
-          <div className="bg-gradient-to-r from-slate-900 via-slate-900 to-slate-900/80 border border-slate-800/80 rounded-3xl p-4 shadow-xl shrink-0 space-y-3">
-            <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+          <div className="bg-white border border-[#E9E0D3] rounded-[18px] p-3.5 sm:p-4 shadow-[0_2px_8px_rgba(20,35,60,0.04)] shrink-0 space-y-3 overflow-hidden">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5">
               {/* Direct Barcode Input Field */}
-              <div className="flex-1 flex items-center bg-slate-950 border border-slate-700/80 focus-within:border-teal-400 rounded-2xl px-3.5 py-2 transition shadow-inner">
-                <Scan className="w-5 h-5 text-teal-400 shrink-0 mr-2.5 animate-pulse" />
+              <div className="flex-1 min-w-[220px] flex items-center gap-1.5 bg-[#FAF3E6]/60 focus-within:bg-white border border-[#E9E0D3] focus-within:border-[#25A56A] focus-within:ring-2 focus-within:ring-[#25A56A]/15 rounded-[12px] ps-3 pe-1.5 py-1.5 transition">
+                <Scan className="w-4.5 h-4.5 text-[#25A56A] shrink-0 animate-pulse" />
                 <input
                   ref={barcodeInputRef}
                   data-barcode-target="true"
@@ -543,20 +520,20 @@ export default function KioskPage() {
                       handleProcessBarcodeScan(directBarcodeInput);
                     }
                   }}
-                  placeholder="Scan barcode with laser gun or enter code/SKU..."
-                  className="bg-transparent text-sm text-white placeholder-slate-500 focus:outline-none flex-1 font-mono"
+                  placeholder="Scan barcode or enter code..."
+                  className="bg-transparent text-xs sm:text-sm text-[#24212C] placeholder:text-[#98A2B3] focus:outline-none flex-1 min-w-0 font-medium"
                 />
                 {directBarcodeInput && (
                   <button
                     onClick={() => setDirectBarcodeInput('')}
-                    className="text-slate-500 hover:text-slate-300 p-1"
+                    className="text-[#77716C] hover:text-[#24212C] p-1 shrink-0"
                   >
                     <X className="w-4 h-4" />
                   </button>
                 )}
                 <button
                   onClick={() => handleProcessBarcodeScan(directBarcodeInput)}
-                  className="ml-2 px-4 py-1.5 bg-teal-500 hover:bg-teal-400 text-slate-950 font-black text-xs rounded-xl transition shrink-0 active:scale-95"
+                  className="px-3.5 py-1.5 bg-[#25A56A] hover:bg-[#1B8754] text-white font-bold text-xs rounded-[9px] transition shrink-0 active:scale-95 whitespace-nowrap cursor-pointer"
                 >
                   Scan Code
                 </button>
@@ -565,16 +542,16 @@ export default function KioskPage() {
               {/* Camera Scanner Trigger Button */}
               <button
                 onClick={() => setIsCameraScannerOpen(true)}
-                className="px-4 py-3 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-teal-300 hover:text-white rounded-2xl font-bold text-xs flex items-center justify-center gap-2 transition shrink-0 shadow-md active:scale-95"
+                className="px-4 py-2.5 bg-white hover:bg-[#F3EEFF] border border-[#6941E8]/35 text-[#6941E8] rounded-[12px] font-bold text-xs flex items-center justify-center gap-2 transition shrink-0 active:scale-95 cursor-pointer"
               >
-                <Camera className="w-4 h-4 text-teal-400" />
+                <Camera className="w-4 h-4 text-[#6941E8]" />
                 <span>Camera Viewfinder</span>
               </button>
             </div>
 
             {/* Quick Test Barcode Pills */}
             <div className="flex items-center gap-2 overflow-x-auto pt-1 pb-0.5 no-scrollbar">
-              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider shrink-0 flex items-center gap-1">
+              <span className="text-[11px] font-bold text-[#77716C] uppercase tracking-wider shrink-0 flex items-center gap-1">
                 <Zap className="w-3 h-3 text-amber-400" />
                 <span>Test Barcodes:</span>
               </span>
@@ -583,7 +560,7 @@ export default function KioskPage() {
                 <button
                   key={item.code}
                   onClick={() => handleProcessBarcodeScan(item.code)}
-                  className="px-3 py-1 bg-slate-800/80 hover:bg-teal-500/20 border border-slate-700/80 hover:border-teal-400/60 rounded-xl text-[11px] font-mono text-slate-300 hover:text-teal-300 whitespace-nowrap transition active:scale-95 flex items-center gap-1.5"
+                  className="px-3 py-1 bg-[#FAF3E6] hover:bg-[#25A56A]/20 border border-[#E9E0D3] hover:border-teal-400/60 rounded-xl text-[11px] font-mono text-[#5B5550] hover:text-teal-300 whitespace-nowrap transition active:scale-95 flex items-center gap-1.5"
                 >
                   <Scan className="w-3 h-3 text-teal-400" />
                   <span>{item.label}</span>
@@ -601,10 +578,10 @@ export default function KioskPage() {
                 <button
                   key={cat}
                   onClick={() => setSelectedCategory(cat)}
-                  className={`px-5 py-2.5 rounded-2xl text-xs font-extrabold transition shadow-md whitespace-nowrap ${
+                  className={`px-5 py-2.5 rounded-[14px] text-xs font-extrabold transition shadow-md whitespace-nowrap ${
                     selectedCategory === cat
-                      ? 'bg-gradient-to-r from-teal-500 to-emerald-500 text-slate-950 shadow-teal-500/20'
-                      : 'bg-slate-900 border border-slate-800 text-slate-300 hover:bg-slate-800 hover:text-white'
+                      ? 'bg-[#25A56A] text-white shadow-[0_6px_18px_-4px_rgba(37,165,106,0.35)]'
+                      : 'bg-white border border-[#E9E0D3] text-[#5B5550] hover:bg-[#FAF3E6] hover:text-[#25A56A]'
                   }`}
                 >
                   {cat}
@@ -613,17 +590,17 @@ export default function KioskPage() {
             </div>
 
             {/* Catalog Search Filter */}
-            <div className="flex items-center bg-slate-900 border border-slate-800 focus-within:border-teal-500/50 rounded-2xl px-3 py-2 w-full sm:w-64 shrink-0">
-              <Search className="w-4 h-4 text-slate-400 mr-2" />
+            <div className="flex items-center bg-white border border-[#E9E0D3] focus-within:border-teal-500/50 rounded-[14px] px-3 py-2 w-full sm:w-64 shrink-0">
+              <Search className="w-4 h-4 text-[#77716C] mr-2" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search items..."
-                className="bg-transparent text-xs text-white placeholder-slate-500 focus:outline-none w-full"
+                className="bg-transparent text-xs text-[#24212C] placeholder-slate-500 focus:outline-none w-full"
               />
               {searchQuery && (
-                <button onClick={() => setSearchQuery('')} className="text-slate-500 hover:text-white">
+                <button onClick={() => setSearchQuery('')} className="text-[#77716C] hover:text-[#24212C]">
                   <X className="w-3.5 h-3.5" />
                 </button>
               )}
@@ -633,10 +610,10 @@ export default function KioskPage() {
           {/* PRODUCT TOUCH TILES GRID */}
           <div className="flex-1 overflow-y-auto min-h-0 grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4 pr-1">
             {filteredProducts.length === 0 ? (
-              <div className="col-span-full py-20 text-center text-slate-500 space-y-2">
+              <div className="col-span-full py-20 text-center text-[#77716C] space-y-2">
                 <Package className="w-12 h-12 text-slate-700 mx-auto stroke-1" />
-                <p className="text-sm font-bold text-slate-400">No products found</p>
-                <p className="text-xs text-slate-500">
+                <p className="text-sm font-bold text-[#77716C]">No products found</p>
+                <p className="text-xs text-[#77716C]">
                   Try adjusting your search or category filter, or scan a barcode directly.
                 </p>
               </div>
@@ -645,14 +622,19 @@ export default function KioskPage() {
                 <div
                   key={prod.id}
                   onClick={() => handleAddToCart(prod)}
-                  className="bg-slate-900/80 border border-slate-800/80 hover:border-teal-400/70 rounded-3xl p-4 flex flex-col justify-between cursor-pointer transition transform active:scale-95 shadow-lg group relative overflow-hidden backdrop-blur-xs"
+                  className="bg-white border border-[#E9E0D3] hover:border-teal-400/70 rounded-[18px] p-4 flex flex-col justify-between cursor-pointer transition transform active:scale-95 shadow-lg group relative overflow-hidden backdrop-blur-xs"
                 >
                   {/* Card Image Area */}
-                  <div className="h-32 w-full rounded-2xl overflow-hidden bg-slate-950 relative mb-3 flex items-center justify-center">
+                  <div className="h-32 w-full rounded-[14px] overflow-hidden bg-[#FAF3E6] relative mb-3 flex items-center justify-center">
                     {prod.image ? (
                       <img
                         src={prod.image}
                         alt={prod.title}
+                        onError={(e) => {
+                          const target = e.currentTarget;
+                          target.onerror = null;
+                          target.src = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200" viewBox="0 0 300 200"><rect width="300" height="200" fill="#E9F8F0"/><circle cx="150" cy="88" r="34" fill="#25A56A" opacity="0.18"/><path d="M150 62c0 0-20 24-20 38a20 20 0 0 0 40 0c0-14-20-38-20-38z" fill="#25A56A"/><text x="150" y="156" text-anchor="middle" font-family="Montserrat,sans-serif" font-size="13" font-weight="700" fill="#24212C">OURSELL Product</text></svg>');
+                        }}
                         className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
                       />
                     ) : (
@@ -663,7 +645,7 @@ export default function KioskPage() {
                     )}
 
                     {/* Category Tag */}
-                    <span className="absolute bottom-2 left-2 text-[10px] font-bold uppercase bg-black/75 px-2 py-0.5 rounded-md text-slate-200 backdrop-blur-xs">
+                    <span className="absolute bottom-2 left-2 text-[10px] font-bold uppercase bg-[#24212C]/40 px-2 py-0.5 rounded-md text-[#24212C] backdrop-blur-xs">
                       {prod.category}
                     </span>
 
@@ -672,7 +654,7 @@ export default function KioskPage() {
                       className={`absolute top-2 right-2 text-[10px] font-mono font-bold px-2 py-0.5 rounded-md backdrop-blur-xs ${
                         prod.stock <= 5
                           ? 'bg-amber-500/80 text-black'
-                          : 'bg-black/60 text-slate-300'
+                          : 'bg-[#24212C]/35 text-[#5B5550]'
                       }`}
                     >
                       {prod.stock > 0 ? `${prod.stock} in stock` : 'Out of Stock'}
@@ -681,7 +663,7 @@ export default function KioskPage() {
 
                   {/* Product Details */}
                   <div className="space-y-1">
-                    <h4 className="font-extrabold text-sm text-white line-clamp-2 min-h-10 leading-tight">
+                    <h4 className="font-extrabold text-sm text-[#24212C] line-clamp-2 min-h-10 leading-tight">
                       {prod.title}
                     </h4>
 
@@ -699,9 +681,9 @@ export default function KioskPage() {
                   </div>
 
                   {/* Add Action Bar */}
-                  <div className="mt-3 pt-3 border-t border-slate-800 flex justify-between items-center text-xs font-bold text-slate-400 group-hover:text-teal-300">
+                  <div className="mt-3 pt-3 border-t border-[#E9E0D3] flex justify-between items-center text-xs font-bold text-[#77716C] group-hover:text-teal-300">
                     <span>Tap to Add</span>
-                    <div className="w-6 h-6 rounded-lg bg-teal-500/20 text-teal-400 flex items-center justify-center group-hover:bg-teal-500 group-hover:text-slate-950 transition">
+                    <div className="w-6 h-6 rounded-lg bg-[#25A56A]/20 text-teal-400 flex items-center justify-center group-hover:bg-[#25A56A] group-hover:text-slate-950 transition">
                       <Plus className="w-3.5 h-3.5" />
                     </div>
                   </div>
@@ -712,25 +694,25 @@ export default function KioskPage() {
         </div>
 
         {/* RIGHT PANEL: Your Tray (Cart & Checkout) */}
-        <div className="w-96 xl:w-[420px] bg-slate-950/95 border-l border-slate-800/80 flex flex-col h-full shrink-0 z-20 backdrop-blur-xl">
+        <div className="w-full lg:w-[340px] xl:w-[400px] bg-white border-t lg:border-t-0 lg:border-s border-[#E9E0D3] flex flex-col lg:h-full shrink-0 z-20">
           {/* Tray Header */}
-          <div className="p-5 border-b border-slate-800/80 flex items-center justify-between shrink-0 bg-slate-950/80">
+          <div className="p-4 sm:p-5 border-b border-[#E9E0D3] flex items-center justify-between shrink-0 bg-[#FFF8ED]">
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-xl bg-teal-500/20 text-teal-400 border border-teal-500/30 flex items-center justify-center">
+              <div className="w-8 h-8 rounded-[10px] bg-[#E9F8F0] text-[#25A56A] border border-[#25A56A]/25 flex items-center justify-center">
                 <ShoppingCart className="w-4 h-4" />
               </div>
-              <h3 className="font-extrabold text-base text-white">Your Tray</h3>
+              <h3 className="font-extrabold text-base text-[#24212C]">Your Tray</h3>
             </div>
 
             <div className="flex items-center gap-2">
-              <span className="text-xs font-mono font-black bg-teal-950 text-teal-400 px-3 py-1 rounded-full border border-teal-800">
+              <span className="text-xs font-bold bg-[#E9F8F0] text-[#156E44] px-3 py-1 rounded-full border border-[#25A56A]/25">
                 {totalItemCount} {totalItemCount === 1 ? 'item' : 'items'}
               </span>
 
               {cart.length > 0 && (
                 <button
                   onClick={handleClearCart}
-                  className="p-1.5 rounded-lg text-slate-500 hover:text-red-400 hover:bg-slate-900 transition"
+                  className="p-1.5 rounded-lg text-[#77716C] hover:text-[#E5484D] hover:bg-white transition"
                   title="Clear entire tray"
                 >
                   <Trash2 className="w-4 h-4" />
@@ -742,13 +724,13 @@ export default function KioskPage() {
           {/* Tray Items List (Fills exactly available height) */}
           <div className="flex-1 overflow-y-auto min-h-0 p-5 space-y-3">
             {cart.length === 0 ? (
-              <div className="h-full flex flex-col items-center justify-center text-center text-slate-500 space-y-3 p-4">
-                <div className="w-16 h-16 rounded-3xl bg-slate-900 border border-slate-800 flex items-center justify-center text-slate-600 shadow-inner">
+              <div className="h-full flex flex-col items-center justify-center text-center text-[#77716C] space-y-3 p-4">
+                <div className="w-16 h-16 rounded-[18px] bg-white border border-[#E9E0D3] flex items-center justify-center text-slate-600 shadow-inner">
                   <ShoppingCart className="w-8 h-8 stroke-1" />
                 </div>
                 <div>
-                  <p className="text-sm font-extrabold text-slate-300">Your Tray is Empty</p>
-                  <p className="text-xs text-slate-500 mt-1 max-w-[200px]">
+                  <p className="text-sm font-extrabold text-[#5B5550]">Your Tray is Empty</p>
+                  <p className="text-xs text-[#77716C] mt-1 max-w-[200px]">
                     Scan any product barcode or tap items on the catalog to begin.
                   </p>
                 </div>
@@ -757,10 +739,10 @@ export default function KioskPage() {
               cart.map((item) => (
                 <div
                   key={item.productId}
-                  className="p-3.5 bg-slate-900/90 border border-slate-800 rounded-2xl flex items-center justify-between gap-3 text-xs shadow-md"
+                  className="p-3.5 bg-white border border-[#E9E0D3] rounded-[14px] flex items-center justify-between gap-3 text-xs shadow-md"
                 >
                   {/* Thumbnail */}
-                  <div className="w-12 h-12 rounded-xl bg-slate-950 overflow-hidden shrink-0 flex items-center justify-center border border-slate-800">
+                  <div className="w-12 h-12 rounded-xl bg-[#FAF3E6] overflow-hidden shrink-0 flex items-center justify-center border border-[#E9E0D3]">
                     {item.image ? (
                       <img src={item.image} alt={item.title} className="w-full h-full object-cover" />
                     ) : (
@@ -770,31 +752,31 @@ export default function KioskPage() {
 
                   {/* Title & Price */}
                   <div className="flex-1 min-w-0">
-                    <span className="font-bold text-white block truncate">{item.title}</span>
+                    <span className="font-bold text-[#24212C] block truncate">{item.title}</span>
                     <span className="font-mono text-emerald-400 font-black block mt-0.5">
                       {currency}{item.lineTotal.toFixed(2)}
                     </span>
                     {item.barcode && (
-                      <span className="text-[10px] font-mono text-slate-500 block truncate">
+                      <span className="text-[10px] font-mono text-[#77716C] block truncate">
                         {item.barcode}
                       </span>
                     )}
                   </div>
 
                   {/* Quantity Stepper */}
-                  <div className="flex items-center bg-slate-800 rounded-xl overflow-hidden border border-slate-700/80 shrink-0">
+                  <div className="flex items-center bg-[#FAF3E6] rounded-xl overflow-hidden border border-[#E9E0D3] shrink-0">
                     <button
                       onClick={() => handleUpdateQty(item.productId, item.quantity - 1)}
-                      className="p-1.5 hover:bg-slate-700 text-slate-300 active:scale-95 transition"
+                      className="p-1.5 hover:bg-[#EFE6D8] text-[#5B5550] active:scale-95 transition"
                     >
                       <Minus className="w-3.5 h-3.5" />
                     </button>
-                    <span className="px-2 font-mono font-black text-white text-xs">
+                    <span className="px-2 font-mono font-black text-[#24212C] text-xs">
                       {item.quantity}
                     </span>
                     <button
                       onClick={() => handleUpdateQty(item.productId, item.quantity + 1)}
-                      className="p-1.5 hover:bg-slate-700 text-slate-300 active:scale-95 transition"
+                      className="p-1.5 hover:bg-[#EFE6D8] text-[#5B5550] active:scale-95 transition"
                     >
                       <Plus className="w-3.5 h-3.5" />
                     </button>
@@ -803,7 +785,7 @@ export default function KioskPage() {
                   {/* Delete Button */}
                   <button
                     onClick={() => handleUpdateQty(item.productId, 0)}
-                    className="text-slate-500 hover:text-red-400 p-1 transition shrink-0"
+                    className="text-[#77716C] hover:text-[#E5484D] p-1 transition shrink-0"
                     title="Remove item"
                   >
                     <Trash2 className="w-4 h-4" />
@@ -814,17 +796,17 @@ export default function KioskPage() {
           </div>
 
           {/* Checkout Totals & Big Pay CTA */}
-          <div className="p-5 border-t border-slate-800/80 bg-slate-950/90 shrink-0 space-y-4">
-            <div className="space-y-1.5 text-xs text-slate-400">
+          <div className="p-5 border-t border-[#E9E0D3] bg-[#FAF3E6] shrink-0 space-y-4">
+            <div className="space-y-1.5 text-xs text-[#77716C]">
               <div className="flex justify-between">
                 <span>Subtotal</span>
-                <span className="font-mono text-white font-bold">{currency}{subtotal.toFixed(2)}</span>
+                <span className="font-mono text-[#24212C] font-bold">{currency}{subtotal.toFixed(2)}</span>
               </div>
               <div className="flex justify-between">
                 <span>Estimated Tax (5%)</span>
-                <span className="font-mono text-white font-bold">{currency}{tax.toFixed(2)}</span>
+                <span className="font-mono text-[#24212C] font-bold">{currency}{tax.toFixed(2)}</span>
               </div>
-              <div className="flex justify-between items-baseline text-base font-black text-white pt-2.5 border-t border-slate-800">
+              <div className="flex justify-between items-baseline text-base font-black text-[#24212C] pt-2.5 border-t border-[#E9E0D3]">
                 <span>Total Due</span>
                 <span className="font-mono text-emerald-400 text-3xl font-black">
                   {currency}{grandTotal.toFixed(2)}
@@ -835,7 +817,7 @@ export default function KioskPage() {
             <button
               disabled={cart.length === 0}
               onClick={() => setIsPaymentModalOpen(true)}
-              className="w-full h-14 bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 disabled:opacity-40 disabled:cursor-not-allowed text-slate-950 font-black text-base rounded-2xl transition shadow-xl shadow-emerald-500/20 active:scale-95 flex items-center justify-center gap-2"
+              className="w-full h-14 bg-[#25A56A] hover:bg-[#1B8754] disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold text-base rounded-[14px] transition shadow-[0_6px_18px_-4px_rgba(37,165,106,0.35)] active:scale-95 flex items-center justify-center gap-2 cursor-pointer"
             >
               <ShieldCheck className="w-5 h-5" />
               <span>PROCEED TO PAYMENT</span>
@@ -867,7 +849,7 @@ export default function KioskPage() {
       {/* 7. ORDER COMPLETED CELEBRATION SCREEN */}
       {completedOrder && (
         <div className="fixed inset-0 z-50 bg-black/90 backdrop-blur-xl flex items-center justify-center p-6 animate-in fade-in duration-200">
-          <div className="bg-slate-900 border border-slate-700/80 rounded-3xl max-w-md w-full p-8 text-center space-y-6 shadow-2xl">
+          <div className="bg-white border border-[#E9E0D3] rounded-[18px] max-w-md w-full p-8 text-center space-y-6 shadow-[0_24px_60px_rgba(20,35,60,0.16)]">
             {/* Celebration Icon */}
             <div className="w-20 h-20 rounded-full bg-emerald-500/20 text-emerald-400 border-2 border-emerald-400 flex items-center justify-center mx-auto shadow-[0_0_30px_rgba(16,185,129,0.3)] animate-bounce">
               <CheckCircle2 className="w-10 h-10" />
@@ -877,25 +859,25 @@ export default function KioskPage() {
               <span className="text-xs font-mono font-black text-emerald-400 uppercase tracking-widest">
                 TRANSACTION APPROVED
               </span>
-              <h2 className="text-2xl font-black text-white mt-1">Thank You For Your Visit!</h2>
-              <p className="text-xs text-slate-400 mt-1">
-                Your order <span className="font-mono text-white font-bold">{completedOrder.orderNumber}</span> has been processed.
+              <h2 className="text-2xl font-black text-[#24212C] mt-1">Thank You For Your Visit!</h2>
+              <p className="text-xs text-[#77716C] mt-1">
+                Your order <span className="font-mono text-[#24212C] font-bold">{completedOrder.orderNumber}</span> has been processed.
               </p>
             </div>
 
             {/* Summary Pill */}
-            <div className="p-4 bg-slate-950 rounded-2xl border border-slate-800 text-xs space-y-2">
-              <div className="flex justify-between text-slate-400">
+            <div className="p-4 bg-[#FAF3E6] rounded-[14px] border border-[#E9E0D3] text-xs space-y-2">
+              <div className="flex justify-between text-[#77716C]">
                 <span>Total Items</span>
-                <span className="font-bold text-white">
+                <span className="font-bold text-[#24212C]">
                   {completedOrder.items.reduce((s, i) => s + i.quantity, 0)}
                 </span>
               </div>
-              <div className="flex justify-between text-slate-400">
+              <div className="flex justify-between text-[#77716C]">
                 <span>Payment Mode</span>
                 <span className="font-bold text-teal-400">{completedOrder.paymentMethod}</span>
               </div>
-              <div className="flex justify-between text-sm font-black text-white pt-2 border-t border-slate-800">
+              <div className="flex justify-between text-sm font-black text-[#24212C] pt-2 border-t border-[#E9E0D3]">
                 <span>Total Paid</span>
                 <span className="font-mono text-emerald-400 text-lg">
                   {currency}{completedOrder.grandTotal.toFixed(2)}
@@ -905,7 +887,7 @@ export default function KioskPage() {
 
             {/* Countdown Auto Reset */}
             {sessionCountdown !== null && (
-              <div className="text-xs text-slate-400">
+              <div className="text-xs text-[#77716C]">
                 <span>Starting next customer session in </span>
                 <span className="font-mono font-black text-emerald-400">{sessionCountdown}s</span>
               </div>
@@ -915,7 +897,7 @@ export default function KioskPage() {
             <div className="space-y-3">
               <button
                 onClick={() => window.print()}
-                className="w-full py-3.5 bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-2 transition"
+                className="w-full py-3.5 bg-[#FAF3E6] hover:bg-[#EFE6D8] text-[#24212C] font-bold text-xs rounded-xl flex items-center justify-center gap-2 transition"
               >
                 <Printer className="w-4 h-4" />
                 <span>Print Official Receipt</span>
@@ -926,7 +908,7 @@ export default function KioskPage() {
                   setCompletedOrder(null);
                   setSessionCountdown(null);
                 }}
-                className="w-full py-3.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs rounded-xl transition shadow-lg shadow-emerald-500/20 active:scale-95"
+                className="w-full py-3.5 bg-[#25A56A] hover:bg-[#1B8754] text-white font-black text-xs rounded-xl transition shadow-lg shadow-emerald-500/20 active:scale-95"
               >
                 Start Next Order Now
               </button>

@@ -7,6 +7,20 @@ export async function GET(request: NextRequest) {
   const { ctx } = auth;
 
   try {
+    if (ctx.session.sessionToken) {
+      const { data: rpcRes, error: rpcErr } = await (ctx.supabase as any).rpc(
+        'rpc_connect_list_staff_with_presence',
+        { p_session_token: ctx.session.sessionToken }
+      );
+      if (!rpcErr && rpcRes?.success) {
+        return NextResponse.json({
+          success: true,
+          currentStaffId: ctx.staffId,
+          staff: rpcRes.staff || [],
+        });
+      }
+    }
+
     let { data: staffRows, error } = await ctx.supabase
       .from('staff_records')
       .select('id, business_id, employee_id, name, email, role, avatar_url, outlet_id, is_active')

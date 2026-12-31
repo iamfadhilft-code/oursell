@@ -1,18 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import {
-  Lock,
-  Sparkles,
-  CheckCircle2,
-  ArrowRight,
-  X,
-  Shield,
-  Zap,
-  Phone,
-  Mail,
-  Building,
-} from 'lucide-react';
+import { Lock, CheckCircle2, ArrowRight, X, Shield, Zap, Phone, Mail, Building } from 'lucide-react';
 import { PlanContactModal } from './PlanContactModal';
 import { PricingPlan } from '@/types/pos';
 import { PLAN_PRICING } from '@/lib/planAccess';
@@ -95,7 +84,7 @@ export function PlanGateModal({
   return (
     <>
       <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-        <div className="bg-white rounded-3xl shadow-2xl max-w-lg w-full overflow-hidden border border-slate-100 flex flex-col animate-in fade-in zoom-in-95 duration-200">
+        <div className="bg-white rounded-[18px] shadow-[0_14px_40px_rgba(20,35,60,0.09)] max-w-lg w-full overflow-hidden border border-[#E9E0D3]/70 flex flex-col animate-in fade-in zoom-in-95 duration-200">
           {/* Header Banner */}
           <div
             className={`p-6 text-white relative ${
@@ -106,28 +95,28 @@ export function PlanGateModal({
           >
             <button
               onClick={onClose}
-              className="absolute top-4 right-4 p-2 rounded-full bg-white/10 hover:bg-white/20 text-white transition"
+              className="absolute top-4 right-4 p-2 rounded-full bg-white/10 hover:bg-white/20 text-[#24212C] transition"
             >
               <X className="w-4 h-4" />
             </button>
 
             <div className="flex items-center gap-2 mb-2">
-              <span className="px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-white/20 text-white backdrop-blur-xs flex items-center gap-1">
+              <span className="px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-white/20 text-[#24212C] backdrop-blur-xs flex items-center gap-1">
                 <Lock className="w-3 h-3" />
                 {requiredPlan} Feature
               </span>
-              <span className="text-xs text-white/70">Current Plan: {currentPlan}</span>
+              <span className="text-xs text-[#24212C]/70">Current Plan: {currentPlan}</span>
             </div>
 
             <h3 className="text-xl font-bold tracking-tight">{title}</h3>
-            <p className="text-xs text-white/80 mt-1.5 leading-relaxed">{description}</p>
+            <p className="text-xs text-[#24212C]/80 mt-1.5 leading-relaxed">{description}</p>
           </div>
 
           {/* Body Content */}
           <div className="p-6 space-y-5">
             {/* Value Callout / Staff Role Notice */}
             {!isAdmin ? (
-              <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200">
+              <div className="p-4 rounded-[14px] bg-amber-50 border border-amber-200">
                 <div className="flex items-center gap-2 text-amber-800 font-bold text-xs uppercase tracking-wide">
                   <Shield className="w-4 h-4 text-amber-600" />
                   Store Admin Action Required
@@ -140,17 +129,17 @@ export function PlanGateModal({
                 </p>
               </div>
             ) : (
-              <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between">
+              <div className="p-3.5 rounded-[14px] bg-[#FAF3E6]/65 border border-[#E9E0D3] flex items-center justify-between">
                 <div>
-                  <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">
+                  <span className="text-[11px] font-semibold text-[#77716C] uppercase tracking-wider block">
                     Upgrade to {requiredPlan}
                   </span>
                   <div className="flex items-baseline gap-1 mt-0.5">
-                    <span className="text-2xl font-black text-slate-900">₹{targetPrice}</span>
-                    <span className="text-xs text-slate-500 font-medium">/month</span>
+                    <span className="text-2xl font-black text-[#24212C]">₹{targetPrice}</span>
+                    <span className="text-xs text-[#77716C] font-medium">/month</span>
                   </div>
                 </div>
-                <span className="px-3 py-1 rounded-xl bg-teal-50 text-teal-700 border border-teal-200 text-xs font-bold">
+                <span className="px-3 py-1 rounded-xl bg-[#E9F8F0] text-[#25A56A] border border-[#25A56A]/25 text-xs font-bold">
                   Instant Activation
                 </span>
               </div>
@@ -176,7 +165,7 @@ export function PlanGateModal({
               {!isAdmin ? (
                 <button
                   onClick={onClose}
-                  className="w-full py-3 rounded-2xl font-bold text-sm bg-slate-900 hover:bg-slate-800 text-white shadow-md transition"
+                  className="w-full py-3 rounded-[14px] font-bold text-sm bg-slate-900 hover:bg-slate-800 text-white shadow-md transition"
                 >
                   Understood
                 </button>
@@ -184,20 +173,20 @@ export function PlanGateModal({
                 <>
                   <button
                     onClick={handleOpenUpgrade}
-                    className={`w-full py-3 rounded-2xl font-bold text-sm text-white flex items-center justify-center gap-2 shadow-lg transition active:scale-98 ${
+                    className={`w-full py-3 rounded-[14px] font-bold text-sm text-white flex items-center justify-center gap-2 shadow-lg transition active:scale-98 ${
                       isEnterprise
                         ? 'bg-purple-600 hover:bg-purple-700 shadow-purple-600/30'
-                        : 'bg-teal-600 hover:bg-teal-700 shadow-teal-600/30'
+                        : 'bg-[#25A56A] hover:bg-[#1B8754] shadow-teal-600/30'
                     }`}
                   >
-                    <Sparkles className="w-4 h-4" />
+                    <Zap className="w-4 h-4" />
                     Upgrade to {requiredPlan} Plan
                     <ArrowRight className="w-4 h-4" />
                   </button>
 
                   <button
                     onClick={onClose}
-                    className="w-full py-2.5 rounded-xl text-xs font-semibold text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition"
+                    className="w-full py-2.5 rounded-xl text-xs font-semibold text-[#77716C] hover:text-slate-800 hover:bg-[#F5EFE4] transition"
                   >
                     Maybe Later
                   </button>

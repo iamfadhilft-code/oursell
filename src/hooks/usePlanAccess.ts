@@ -24,69 +24,115 @@ export interface PlanUsageState {
   products: { used: number; limit: number | null; remaining: number | null; isExceeded: boolean };
 }
 
+const PLAN_CACHE_TTL_MS = 60_000;
+const planMemoryCache = new Map<string, { ts: number; data: any }>();
+const planInFlightMap = new Map<string, Promise<any>>();
+
+async function fetchPlanOnce(storeSlug: string, bypassCache = false): Promise<any> {
+  const key = storeSlug.trim().toLowerCase();
+  if (!bypassCache) {
+    const cached = planMemoryCache.get(key);
+    if (cached && Date.now() - cached.ts < PLAN_CACHE_TTL_MS) {
+      return cached.data;
+    }
+    const existing = planInFlightMap.get(key);
+    if (existing) return existing;
+  }
+
+  const req = fetch(
+    `/api/store/plan?storeId=${encodeURIComponent(storeSlug)}${bypassCache ? '&refresh=1' : ''}`,
+    { cache: 'no-store' }
+  )
+    .then((r) => r.json().catch(() => null))
+    .then((data) => {
+      if (data?.success && data?.plan) {
+        planMemoryCache.set(key, { ts: Date.now(), data });
+      }
+      return data;
+    })
+    .finally(() => {
+      planInFlightMap.delete(key);
+    });
+
+  planInFlightMap.set(key, req);
+  return req;
+}
+
 export function usePlanAccess(targetStoreSlug?: string) {
   const { activeBrandId } = usePosStore();
   const { currentBrand } = useBrandAuthStore();
 
   const storeSlug = targetStoreSlug || currentBrand?.brandId || activeBrandId || 'oursell';
+  const cacheKey = storeSlug.trim().toLowerCase();
+  const initialCached = planMemoryCache.get(cacheKey)?.data;
 
-  const [planId, setPlanId] = useState<PlanId>('starter');
-  const [planName, setPlanName] = useState<string>('Starter');
-  const [monthlyPrice, setMonthlyPrice] = useState<number>(0);
-  const [annualPrice, setAnnualPrice] = useState<number>(0);
-  const [subscriptionStatus, setSubscriptionStatus] = useState<string>('ACTIVE');
-  const [renewalDate, setRenewalDate] = useState<string | null>(null);
+  const [planId, setPlanId] = useState<PlanId>(() =>
+    initialCached?.plan?.id ? normalizePlanId(initialCached.plan.id) : 'starter'
+  );
+  const [planName, setPlanName] = useState<string>(() =>
+    initialCached?.plan?.tier || (initialCached?.plan?.id ? getPlanDisplayName(normalizePlanId(initialCached.plan.id)) : 'Starter')
+  );
+  const [monthlyPrice, setMonthlyPrice] = useState<number>(() => Number(initialCached?.plan?.monthlyPrice ?? 0));
+  const [annualPrice, setAnnualPrice] = useState<number>(() => Number(initialCached?.plan?.annualPrice ?? 0));
+  const [subscriptionStatus, setSubscriptionStatus] = useState<string>(() => initialCached?.plan?.status || 'ACTIVE');
+  const [renewalDate, setRenewalDate] = useState<string | null>(() => initialCached?.plan?.currentPeriodEnd || null);
 
   const [limits, setLimits] = useState<{
     staff: number;
     outlets: number | null;
     terminals: number | null;
     products: number | null;
-  }>(DEFAULT_PLAN_LIMITS.starter);
+  }>(() => initialCached?.plan?.limits || DEFAULT_PLAN_LIMITS.starter);
 
-  const [usage, setUsage] = useState<PlanUsageState>({
-    staff: { used: 0, limit: 1, remaining: 1, isExceeded: false },
-    outlets: { used: 0, limit: 1, remaining: 1, isExceeded: false },
-    terminals: { used: 0, limit: 2, remaining: 2, isExceeded: false },
-    products: { used: 0, limit: 1000, remaining: 1000, isExceeded: false },
-  });
+  const [usage, setUsage] = useState<PlanUsageState>(() =>
+    initialCached?.usage || {
+      staff: { used: 0, limit: 1, remaining: 1, isExceeded: false },
+      outlets: { used: 0, limit: 1, remaining: 1, isExceeded: false },
+      terminals: { used: 0, limit: 2, remaining: 2, isExceeded: false },
+      products: { used: 0, limit: 1000, remaining: 1000, isExceeded: false },
+    }
+  );
 
-  const [dynamicFeatureOverrides, setDynamicFeatureOverrides] = useState<Record<string, boolean>>({});
-  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [dynamicFeatureOverrides, setDynamicFeatureOverrides] = useState<Record<string, boolean>>(
+    () => initialCached?.features || {}
+  );
+  const [isLoading, setIsLoading] = useState<boolean>(() => !initialCached);
 
-  const fetchPlanData = useCallback(async () => {
+  const fetchPlanData = useCallback(async (bypassCache = false) => {
     if (!storeSlug) return;
-    setIsLoading(true);
+    const hit = !bypassCache ? planMemoryCache.get(storeSlug.trim().toLowerCase()) : null;
+    if (!hit || Date.now() - hit.ts >= PLAN_CACHE_TTL_MS) {
+      setIsLoading(!hit);
+    }
 
     try {
-      // 1. First check local Dexie db for offline responsiveness
-      const localSub = await db.store_subscriptions
-        .where('storeId')
-        .equals(storeSlug)
-        .first()
-        .catch(() => null);
-
+      // 1. Only read local Dexie fallback if we don't already have a fresh memory cache hit
       let resolvedLimits = DEFAULT_PLAN_LIMITS.starter;
-      if (localSub) {
-        const localNorm = normalizePlanId(localSub.plan);
-        const lLimits = DEFAULT_PLAN_LIMITS[localNorm];
-        resolvedLimits = {
-          staff: localSub.staffLimit ?? lLimits.staff,
-          outlets: localSub.outletLimit !== undefined ? localSub.outletLimit : lLimits.outlets,
-          terminals: localSub.terminalLimit !== undefined ? localSub.terminalLimit : lLimits.terminals,
-          products: localSub.productLimit !== undefined ? localSub.productLimit : lLimits.products,
-        };
-        setPlanId(localNorm);
-        setPlanName(getPlanDisplayName(localNorm));
-        setMonthlyPrice(localSub.amount || PLAN_PRICING[localNorm].monthly);
-        setLimits(resolvedLimits);
+      if (!hit) {
+        const localSub = await db.store_subscriptions
+          .where('storeId')
+          .equals(storeSlug)
+          .first()
+          .catch(() => null);
+
+        if (localSub) {
+          const localNorm = normalizePlanId(localSub.plan);
+          const lLimits = DEFAULT_PLAN_LIMITS[localNorm];
+          resolvedLimits = {
+            staff: localSub.staffLimit ?? lLimits.staff,
+            outlets: localSub.outletLimit !== undefined ? localSub.outletLimit : lLimits.outlets,
+            terminals: localSub.terminalLimit !== undefined ? localSub.terminalLimit : lLimits.terminals,
+            products: localSub.productLimit !== undefined ? localSub.productLimit : lLimits.products,
+          };
+          setPlanId(localNorm);
+          setPlanName(getPlanDisplayName(localNorm));
+          setMonthlyPrice(localSub.amount || PLAN_PRICING[localNorm].monthly);
+          setLimits(resolvedLimits);
+        }
       }
 
-      // 2. Fetch authoritative live verified plan & usage from API
-      const res = await fetch(`/api/store/plan?storeId=${encodeURIComponent(storeSlug)}`, {
-        cache: 'no-store',
-      });
-      const data = await res.json().catch(() => null);
+      // 2. Deduplicated & TTL-cached plan & usage fetch (shared across PosSidebar, PosHeader & pages)
+      const data = await fetchPlanOnce(storeSlug, bypassCache);
 
       if (data?.success && data?.plan && !data?.isLocalOnly) {
         const livePlanId = normalizePlanId(data.plan.id);
@@ -191,7 +237,7 @@ export function usePlanAccess(targetStoreSlug?: string) {
   }, [storeSlug]);
 
   useEffect(() => {
-    fetchPlanData();
+    fetchPlanData(false);
   }, [fetchPlanData]);
 
   /**

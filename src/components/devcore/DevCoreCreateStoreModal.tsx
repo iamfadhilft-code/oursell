@@ -3,29 +3,7 @@
 import React, { useState } from 'react';
 import { useDevCoreStore } from '@/store/useDevCoreStore';
 import { BusinessCategory, PlanTier } from '@/types/pos';
-import {
-  X,
-  Store,
-  Sparkles,
-  ShieldCheck,
-  Building,
-  User,
-  Mail,
-  Phone,
-  Lock,
-  Eye,
-  EyeOff,
-  KeyRound,
-  CreditCard,
-  MapPin,
-  FileText,
-  CheckCircle2,
-  ExternalLink,
-  Copy,
-  Check,
-  ArrowRight,
-  RefreshCw,
-} from 'lucide-react';
+import { X, Store, Zap, ShieldCheck, Building, User, Mail, Phone, Lock, Eye, EyeOff, KeyRound, CreditCard, MapPin, FileText, CheckCircle2, ExternalLink, Copy, Check, ArrowRight, RefreshCw } from 'lucide-react';
 import Link from 'next/link';
 
 interface DevCoreCreateStoreModalProps {
@@ -325,17 +303,17 @@ export function DevCoreCreateStoreModal({
         className={`w-full max-w-3xl rounded-[28px] border shadow-2xl overflow-hidden flex flex-col max-h-[92vh] transition-all ${
           isDark
             ? 'bg-[#111717] border-[#232D2B] text-slate-100 shadow-black/80'
-            : 'bg-white border-slate-200 text-slate-900 shadow-slate-300'
+            : 'bg-white border-[#E9E0D3] text-slate-900 shadow-slate-300'
         }`}
       >
         {/* Header */}
         <div
           className={`px-6 py-5 border-b flex items-center justify-between shrink-0 ${
-            isDark ? 'border-[#232D2B] bg-[#0E1413]' : 'border-slate-100 bg-slate-50/80'
+            isDark ? 'border-[#232D2B] bg-[#0E1413]' : 'border-[#E9E0D3] dot-grid-warm'
           }`}
         >
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center shrink-0 border border-emerald-500/30">
+            <div className="w-10 h-10 rounded-[14px] bg-emerald-500/15 text-emerald-500 flex items-center justify-center shrink-0 border border-emerald-500/30">
               <Store className="w-5 h-5 stroke-[2.2]" />
             </div>
             <div>
@@ -369,7 +347,7 @@ export function DevCoreCreateStoreModal({
           /* SUCCESS STATE VIEW */
           <div className="p-6 sm:p-8 space-y-6 overflow-y-auto">
             <div className="text-center space-y-2">
-              <div className="w-14 h-14 rounded-2xl bg-emerald-500/20 text-emerald-500 flex items-center justify-center mx-auto border border-emerald-500/40 shadow-lg shadow-emerald-500/20">
+              <div className="w-14 h-14 rounded-[14px] bg-emerald-500/20 text-emerald-500 flex items-center justify-center mx-auto border border-emerald-500/40 shadow-lg shadow-emerald-500/20">
                 <CheckCircle2 className="w-8 h-8 stroke-[2.5]" />
               </div>
               <h4 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
@@ -383,11 +361,11 @@ export function DevCoreCreateStoreModal({
 
             {/* Store Information Card */}
             <div
-              className={`p-5 rounded-2xl border space-y-4 ${
-                isDark ? 'bg-[#141C1A] border-[#232D2B]' : 'bg-slate-50 border-slate-200/80'
+              className={`p-5 rounded-[14px] border space-y-4 ${
+                isDark ? 'bg-[#141C1A] border-[#232D2B]' : 'bg-[#FAF3E6] border-[#E9E0D3]'
               }`}
             >
-              <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-200/60 dark:border-white/10">
+              <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#E9E0D3] dark:border-white/10">
                 <div>
                   <span className="text-[10px] font-mono text-slate-400 uppercase tracking-wider font-bold">
                     STORE NAME & IDENTIFIER
@@ -404,7 +382,7 @@ export function DevCoreCreateStoreModal({
 
                 <div className="flex items-center gap-1.5">
                   <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                  <span className="px-2.5 py-1 rounded-full bg-emerald-500 text-slate-950 font-black text-[11px] uppercase tracking-wider">
+                  <span className="px-2.5 py-1 rounded-full bg-[#25A56A] text-white font-black text-[11px] uppercase tracking-wider">
                     STATUS: ACTIVE
                   </span>
                 </div>
@@ -414,7 +392,7 @@ export function DevCoreCreateStoreModal({
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div
                   className={`p-3 rounded-xl border ${
-                    isDark ? 'bg-[#0E1413] border-[#232D2B]' : 'bg-white border-slate-200'
+                    isDark ? 'bg-[#0E1413] border-[#232D2B]' : 'bg-white border-[#E9E0D3]'
                   }`}
                 >
                   <span className="text-[10px] text-slate-400 font-mono uppercase block font-bold">
@@ -427,7 +405,7 @@ export function DevCoreCreateStoreModal({
 
                 <div
                   className={`p-3 rounded-xl border ${
-                    isDark ? 'bg-[#0E1413] border-[#232D2B]' : 'bg-white border-slate-200'
+                    isDark ? 'bg-[#0E1413] border-[#232D2B]' : 'bg-white border-[#E9E0D3]'
                   }`}
                 >
                   <span className="text-[10px] text-slate-400 font-mono uppercase block font-bold">
@@ -440,7 +418,7 @@ export function DevCoreCreateStoreModal({
 
                 <div
                   className={`p-3 rounded-xl border ${
-                    isDark ? 'bg-[#0E1413] border-[#232D2B]' : 'bg-white border-slate-200'
+                    isDark ? 'bg-[#0E1413] border-[#232D2B]' : 'bg-white border-[#E9E0D3]'
                   }`}
                 >
                   <span className="text-[10px] text-slate-400 font-mono uppercase block font-bold">
@@ -468,7 +446,7 @@ export function DevCoreCreateStoreModal({
                     ? 'bg-emerald-500/20 text-emerald-500 border-emerald-500/40'
                     : isDark
                     ? 'bg-[#182321] hover:bg-[#202E2B] text-slate-200 border-[#232D2B]'
-                    : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200'
+                    : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border-[#E9E0D3]'
                 }`}
               >
                 {copiedSuccess ? (
@@ -508,7 +486,7 @@ export function DevCoreCreateStoreModal({
           <form onSubmit={handleSubmit} noValidate className="flex flex-col flex-1 overflow-hidden">
             <div className="p-6 space-y-5 overflow-y-auto max-h-[calc(92vh-140px)]">
               {/* Notice & Quick Fill bar */}
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/25">
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-3.5 rounded-[14px] bg-emerald-500/10 border border-emerald-500/25">
                 <div className="flex items-start gap-2.5">
                   <ShieldCheck className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
                   <div>
@@ -526,7 +504,7 @@ export function DevCoreCreateStoreModal({
                   onClick={handleQuickFill}
                   className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-[11px] transition shadow-xs flex items-center justify-center gap-1.5 shrink-0 cursor-pointer"
                 >
-                  <Sparkles className="w-3.5 h-3.5" />
+                  <Zap className="w-3.5 h-3.5" />
                   <span>⚡ Quick Fill Sample Data</span>
                 </button>
               </div>
@@ -560,7 +538,7 @@ export function DevCoreCreateStoreModal({
                       className={`w-full px-3.5 py-2 rounded-xl text-xs outline-none border transition ${
                         isDark
                           ? 'bg-[#0E1413] border-[#232D2B] text-white focus:border-emerald-500'
-                          : 'bg-slate-50 border-slate-200 text-slate-900 focus:border-emerald-600'
+                          : 'bg-[#FAF3E6] border-[#E9E0D3] text-slate-900 focus:border-emerald-600'
                       }`}
                     />
                   </div>
@@ -575,7 +553,7 @@ export function DevCoreCreateStoreModal({
                       className={`w-full px-3.5 py-2 rounded-xl text-xs outline-none border transition cursor-pointer ${
                         isDark
                           ? 'bg-[#0E1413] border-[#232D2B] text-white focus:border-emerald-500'
-                          : 'bg-slate-50 border-slate-200 text-slate-900 focus:border-emerald-600'
+                          : 'bg-[#FAF3E6] border-[#E9E0D3] text-slate-900 focus:border-emerald-600'
                       }`}
                     >
                       {CATEGORIES.map((cat) => (
@@ -598,7 +576,7 @@ export function DevCoreCreateStoreModal({
                       className={`w-full px-3.5 py-2 rounded-xl text-xs outline-none border transition ${
                         isDark
                           ? 'bg-[#0E1413] border-[#232D2B] text-white focus:border-emerald-500'
-                          : 'bg-slate-50 border-slate-200 text-slate-900 focus:border-emerald-600'
+                          : 'bg-[#FAF3E6] border-[#E9E0D3] text-slate-900 focus:border-emerald-600'
                       }`}
                     />
                   </div>
@@ -628,7 +606,7 @@ export function DevCoreCreateStoreModal({
                       className={`w-full px-3.5 py-2 rounded-xl text-xs outline-none border transition ${
                         isDark
                           ? 'bg-[#0E1413] border-[#232D2B] text-white focus:border-emerald-500'
-                          : 'bg-slate-50 border-slate-200 text-slate-900 focus:border-emerald-600'
+                          : 'bg-[#FAF3E6] border-[#E9E0D3] text-slate-900 focus:border-emerald-600'
                       }`}
                     />
                   </div>
@@ -650,7 +628,7 @@ export function DevCoreCreateStoreModal({
                         className={`w-full pl-8 pr-3 py-2 rounded-xl text-xs font-mono outline-none border transition ${
                           isDark
                             ? 'bg-[#0E1413] border-[#232D2B] text-emerald-400 focus:border-emerald-500'
-                            : 'bg-slate-50 border-slate-200 text-emerald-600 focus:border-emerald-600'
+                            : 'bg-[#FAF3E6] border-[#E9E0D3] text-emerald-600 focus:border-emerald-600'
                         }`}
                       />
                     </div>
@@ -670,7 +648,7 @@ export function DevCoreCreateStoreModal({
                         className={`w-full px-3.5 pr-10 py-2 rounded-xl text-xs font-mono outline-none border transition ${
                           isDark
                             ? 'bg-[#0E1413] border-[#232D2B] text-white focus:border-emerald-500'
-                            : 'bg-slate-50 border-slate-200 text-slate-900 focus:border-emerald-600'
+                            : 'bg-[#FAF3E6] border-[#E9E0D3] text-slate-900 focus:border-emerald-600'
                         }`}
                       />
                       <button
@@ -696,7 +674,7 @@ export function DevCoreCreateStoreModal({
                       className={`w-full px-3.5 py-2 rounded-xl text-xs font-mono outline-none border transition ${
                         isDark
                           ? 'bg-[#0E1413] border-[#232D2B] text-white focus:border-emerald-500'
-                          : 'bg-slate-50 border-slate-200 text-slate-900 focus:border-emerald-600'
+                          : 'bg-[#FAF3E6] border-[#E9E0D3] text-slate-900 focus:border-emerald-600'
                       }`}
                     />
                   </div>
@@ -726,7 +704,7 @@ export function DevCoreCreateStoreModal({
                       className={`w-full px-3.5 py-2 rounded-xl text-xs outline-none border transition ${
                         isDark
                           ? 'bg-[#0E1413] border-[#232D2B] text-white focus:border-emerald-500'
-                          : 'bg-slate-50 border-slate-200 text-slate-900 focus:border-emerald-600'
+                          : 'bg-[#FAF3E6] border-[#E9E0D3] text-slate-900 focus:border-emerald-600'
                       }`}
                     />
                   </div>
@@ -743,7 +721,7 @@ export function DevCoreCreateStoreModal({
                       className={`w-full px-3.5 py-2 rounded-xl text-xs outline-none border transition ${
                         isDark
                           ? 'bg-[#0E1413] border-[#232D2B] text-white focus:border-emerald-500'
-                          : 'bg-slate-50 border-slate-200 text-slate-900 focus:border-emerald-600'
+                          : 'bg-[#FAF3E6] border-[#E9E0D3] text-slate-900 focus:border-emerald-600'
                       }`}
                     />
                   </div>
@@ -760,7 +738,7 @@ export function DevCoreCreateStoreModal({
                       className={`w-full px-3.5 py-2 rounded-xl text-xs outline-none border transition ${
                         isDark
                           ? 'bg-[#0E1413] border-[#232D2B] text-white focus:border-emerald-500'
-                          : 'bg-slate-50 border-slate-200 text-slate-900 focus:border-emerald-600'
+                          : 'bg-[#FAF3E6] border-[#E9E0D3] text-slate-900 focus:border-emerald-600'
                       }`}
                     />
                   </div>
@@ -777,7 +755,7 @@ export function DevCoreCreateStoreModal({
                       className={`w-full px-3.5 py-2 rounded-xl text-xs font-mono outline-none border transition ${
                         isDark
                           ? 'bg-[#0E1413] border-[#232D2B] text-white focus:border-emerald-500'
-                          : 'bg-slate-50 border-slate-200 text-slate-900 focus:border-emerald-600'
+                          : 'bg-[#FAF3E6] border-[#E9E0D3] text-slate-900 focus:border-emerald-600'
                       }`}
                     />
                   </div>
@@ -804,7 +782,7 @@ export function DevCoreCreateStoreModal({
                       className={`w-full px-3.5 py-2 rounded-xl text-xs outline-none border transition cursor-pointer ${
                         isDark
                           ? 'bg-[#0E1413] border-[#232D2B] text-white focus:border-emerald-500'
-                          : 'bg-slate-50 border-slate-200 text-slate-900 focus:border-emerald-600'
+                          : 'bg-[#FAF3E6] border-[#E9E0D3] text-slate-900 focus:border-emerald-600'
                       }`}
                     >
                       <option value="Starter">Starter (₹0/mo)</option>
@@ -826,7 +804,7 @@ export function DevCoreCreateStoreModal({
                       className={`w-full px-3.5 py-2 rounded-xl text-xs outline-none border transition ${
                         isDark
                           ? 'bg-[#0E1413] border-[#232D2B] text-white focus:border-emerald-500'
-                          : 'bg-slate-50 border-slate-200 text-slate-900 focus:border-emerald-600'
+                          : 'bg-[#FAF3E6] border-[#E9E0D3] text-slate-900 focus:border-emerald-600'
                       }`}
                     />
                   </div>
@@ -844,7 +822,7 @@ export function DevCoreCreateStoreModal({
                       className={`w-full px-3.5 py-2 rounded-xl text-xs outline-none border transition ${
                         isDark
                           ? 'bg-[#0E1413] border-[#232D2B] text-white focus:border-emerald-500'
-                          : 'bg-slate-50 border-slate-200 text-slate-900 focus:border-emerald-600'
+                          : 'bg-[#FAF3E6] border-[#E9E0D3] text-slate-900 focus:border-emerald-600'
                       }`}
                     />
                   </div>
@@ -855,7 +833,7 @@ export function DevCoreCreateStoreModal({
             {/* Footer Buttons */}
             <div
               className={`px-6 py-4 border-t flex flex-col gap-3 shrink-0 ${
-                isDark ? 'border-[#232D2B] bg-[#0E1413]' : 'border-slate-100 bg-slate-50'
+                isDark ? 'border-[#232D2B] bg-[#0E1413]' : 'border-[#E9E0D3]/70 bg-slate-50'
               }`}
             >
               {errorMessage && (
@@ -885,7 +863,7 @@ export function DevCoreCreateStoreModal({
                   </>
                 ) : (
                   <>
-                    <Sparkles className="w-3.5 h-3.5" />
+                    <Zap className="w-3.5 h-3.5" />
                     <span>Create & Auto-Activate Store</span>
                   </>
                 )}

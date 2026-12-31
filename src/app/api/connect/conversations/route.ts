@@ -11,6 +11,23 @@ export async function GET(request: NextRequest) {
   const { ctx } = auth;
 
   try {
+    if (ctx.session.sessionToken) {
+      const { data: rpcRes, error: rpcErr } = await (ctx.supabase as any).rpc(
+        'rpc_connect_list_conversations',
+        { p_session_token: ctx.session.sessionToken }
+      );
+      if (!rpcErr && rpcRes?.success && Array.isArray(rpcRes.conversations)) {
+        const conversations = rpcRes.conversations.map((c: any) => ({
+          ...c,
+          other_member:
+            c.type === 'direct'
+              ? (c.members || []).find((m: any) => m.staff_id !== ctx.staffId)?.staff || null
+              : null,
+        }));
+        return NextResponse.json({ success: true, conversations });
+      }
+    }
+
     // 1. Find all conversation_ids the current staff member belongs to
     const { data: myMemberships, error: memErr } = await ctx.supabase
       .from('conversation_members')
@@ -133,6 +150,26 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
     const type = body.type === 'group' ? 'group' : 'direct';
+
+    // Prefer session-token-verified SECURITY DEFINER RPC (works without SUPABASE_SERVICE_ROLE_KEY)
+    if (ctx.session.sessionToken) {
+      const { data: rpcRes, error: rpcErr } = await (ctx.supabase as any).rpc(
+        'rpc_connect_create_conversation',
+        {
+          p_session_token: ctx.session.sessionToken,
+          p_type: type,
+          p_target_staff_id: type === 'direct' && isValidUuid(body.targetStaffId) ? body.targetStaffId : null,
+          p_member_ids: Array.isArray(body.memberIds)
+            ? body.memberIds.filter((id: unknown) => isValidUuid(id))
+            : [],
+          p_name: typeof body.name === 'string' ? body.name : null,
+          p_description: typeof body.description === 'string' ? body.description : null,
+        }
+      );
+      if (!rpcErr && rpcRes) {
+        return NextResponse.json(rpcRes, { status: rpcRes.success ? 200 : 400 });
+      }
+    }
 
     if (type === 'direct') {
       const targetStaffId = body.targetStaffId;

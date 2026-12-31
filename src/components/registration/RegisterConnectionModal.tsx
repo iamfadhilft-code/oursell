@@ -209,52 +209,54 @@ export function RegisterConnectionModal({ isOpen, onClose }: RegisterConnectionM
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 overflow-y-auto animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 bg-[#24212C]/45 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 overflow-y-auto animate-in fade-in duration-200"
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-2xl bg-[#0B101B] border border-[#1E293B] rounded-3xl p-6 sm:p-8 shadow-[0_25px_60px_rgba(0,0,0,0.9)] text-left my-auto"
+        className="relative w-full max-w-2xl bg-white border border-[#E9E0D3] rounded-[20px] shadow-[0_24px_60px_rgba(20,35,60,0.20)] text-start my-auto overflow-hidden animate-oursell-modal-in"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Close Button in Top Right */}
-        <button
-          onClick={onClose}
-          aria-label="Close modal"
-          className="absolute top-6 right-6 w-8 h-8 rounded-full border border-slate-800 bg-[#121929] hover:bg-[#1A2338] text-slate-400 hover:text-white flex items-center justify-center transition cursor-pointer"
-        >
-          <X className="w-4 h-4" />
-        </button>
+        {/* Top warm dot-grid header */}
+        <div className="dot-grid-warm px-6 sm:px-8 pt-6 pb-5 border-b border-[#E9E0D3] relative">
+          <button
+            onClick={onClose}
+            aria-label="Close modal"
+            className="absolute top-5 end-5 w-8 h-8 rounded-[10px] border border-[#E9E0D3] bg-white hover:bg-[#FAF3E6] text-[#77716C] hover:text-[#24212C] flex items-center justify-center transition cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
 
-        {/* Top Header matching Screenshot 2 */}
-        <div className="mb-6 pr-8">
-          <span className="text-[11px] font-mono font-bold tracking-widest uppercase text-[#00c957] block mb-1">
-            BRAND ONBOARDING PORTAL
-          </span>
-          <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
-            Register Your Retail Brand
-          </h2>
-          <p className="text-xs sm:text-[13px] text-slate-400 mt-1 leading-relaxed">
-            Fill in your company and outlet details to request an isolated Oursell workspace.
-          </p>
+          <div className="pe-10">
+            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#E9F8F0] border border-[#25A56A]/20 text-[10px] font-bold tracking-wider uppercase text-[#25A56A] mb-2">
+              Brand Onboarding Portal
+            </span>
+            <h2 className="font-editorial font-bold text-3xl text-[#24212C] tracking-tight leading-tight">
+              Register Your Retail Brand
+            </h2>
+            <p className="text-[13px] text-[#77716C] mt-1 leading-relaxed">
+              Fill in your company and outlet details to request an isolated Oursell workspace.
+            </p>
+          </div>
         </div>
 
+        <div className="p-6 sm:p-8">
         {/* Confirmation Screen */}
         {submittedRef ? (
-          <div className="bg-[#101726] border border-[#00c957]/30 rounded-2xl p-6 sm:p-8 text-center space-y-4 animate-in zoom-in-95 duration-200">
-            <div className="w-14 h-14 rounded-2xl bg-[#00c957]/20 text-[#00c957] flex items-center justify-center mx-auto">
+          <div className="bg-[#FFF8ED] border border-[#E9E0D3] rounded-[16px] p-6 sm:p-8 text-center space-y-4 animate-in zoom-in-95 duration-200">
+            <div className="w-14 h-14 rounded-[14px] bg-[#E9F8F0] border border-[#25A56A]/25 text-[#25A56A] flex items-center justify-center mx-auto">
               <CheckCircle2 className="w-7 h-7" />
             </div>
-            <h3 className="text-xl font-bold text-white">Application Submitted to Dev Core!</h3>
-            <p className="text-xs text-slate-300 max-w-md mx-auto leading-relaxed">
-              Your store application for <span className="text-white font-semibold">{brandName}</span>{' '}
+            <h3 className="text-xl font-bold text-[#24212C]">Application Submitted to Dev Core!</h3>
+            <p className="text-[13px] text-[#77716C] max-w-md mx-auto leading-relaxed">
+              Your store application for <span className="text-[#24212C] font-semibold">{brandName}</span>{' '}
               has been routed directly into the Dev Core administration console:
             </p>
-            <div className="inline-block px-4 py-2 bg-[#080D1A] text-[#00c957] font-mono font-bold text-base rounded-xl border border-[#00c957]/40 shadow-inner">
+            <div className="inline-block px-4 py-2 bg-white text-[#25A56A] font-mono font-bold text-base rounded-[12px] border border-[#25A56A]/30 shadow-[0_2px_8px_rgba(20,35,60,0.04)]">
               {submittedRef}
             </div>
-            <p className="text-xs text-slate-400 max-w-md mx-auto">
+            <p className="text-[12px] text-[#77716C] max-w-md mx-auto">
               Platform developers can now view your application in the{' '}
-              <strong className="text-slate-200">Dev Core Inbox</strong> to provision your isolated store
+              <strong className="text-[#24212C]">Dev Core Inbox</strong> to provision your isolated store
               workspace and terminal register.
             </p>
 
@@ -265,53 +267,53 @@ export function RegisterConnectionModal({ isOpen, onClose }: RegisterConnectionM
                   handleReset();
                   onClose();
                 }}
-                className="px-8 py-2.5 bg-[#00c957] hover:bg-[#00b84f] text-slate-950 font-bold text-xs uppercase tracking-wider rounded-xl transition shadow-lg shadow-[#00c957]/20 cursor-pointer inline-flex items-center justify-center"
+                className="px-8 py-2.5 bg-[#25A56A] hover:bg-[#1B8754] text-white font-bold text-[13px] rounded-[12px] transition shadow-[0_6px_18px_-4px_rgba(37,165,106,0.35)] cursor-pointer inline-flex items-center justify-center"
               >
                 Done
               </button>
             </div>
           </div>
         ) : (
-          /* Form State matching Screenshot 2 */
+          /* Form State */
           <form onSubmit={handleSubmit} autoComplete="off" className="space-y-4 text-xs">
             {/* Anti-autofill decoy inputs */}
             <input type="text" name="decoy_reg_user" tabIndex={-1} style={{ display: 'none' }} autoComplete="off" />
             <input type="password" name="decoy_reg_pass" tabIndex={-1} style={{ display: 'none' }} autoComplete="off" />
             {errorMsg && (
-              <div className="p-3 bg-red-950/40 border border-red-500/30 rounded-xl text-red-300 flex items-center gap-2">
-                <ShieldAlert className="w-4 h-4 shrink-0 text-red-400" />
-                <span>{errorMsg}</span>
+              <div className="p-3 bg-rose-50 border border-rose-200 rounded-[12px] text-[#C9363B] flex items-center gap-2">
+                <ShieldAlert className="w-4 h-4 shrink-0 text-[#E5484D]" />
+                <span className="font-medium">{errorMsg}</span>
               </div>
             )}
 
             {/* Row 1: Store / Brand Name & Business Category */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block font-semibold text-slate-300 mb-1.5">
+                <label className="block text-[12px] font-semibold text-[#24212C] mb-1.5">
                   Store / Brand Name *
                 </label>
                 <div className="relative">
-                  <Store className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500" />
+                  <Store className="w-4 h-4 absolute start-3.5 top-1/2 -translate-y-1/2 text-[#98A2B3]" />
                   <input
                     type="text"
                     required
                     placeholder="e.g. Luxe Boutique"
                     value={brandName}
                     onChange={(e) => setBrandName(e.target.value)}
-                    className="w-full bg-[#131B2E] border border-[#24324D] focus:border-[#00c957] rounded-xl pl-10 pr-3.5 py-3 text-sm text-white placeholder-slate-500 outline-none transition"
+                    className="w-full bg-[#FAF3E6]/40 focus:bg-white border border-[#E9E0D3] focus:border-[#25A56A] focus:ring-2 focus:ring-[#25A56A]/15 rounded-[11px] ps-10 pe-3.5 py-2.5 min-h-[42px] text-[14px] text-[#24212C] placeholder:text-[#98A2B3] outline-none transition"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-300 mb-1.5">
+                <label className="block text-[12px] font-semibold text-[#24212C] mb-1.5">
                   Business Category *
                 </label>
                 <div className="relative">
                   <select
                     value={category}
                     onChange={(e) => setCategory(e.target.value as BusinessCategory)}
-                    className="w-full bg-[#131B2E] border border-[#24324D] focus:border-[#00c957] rounded-xl px-3.5 py-3 text-sm text-white outline-none transition appearance-none cursor-pointer pr-10"
+                    className="w-full bg-[#FAF3E6]/40 focus:bg-white border border-[#E9E0D3] focus:border-[#25A56A] focus:ring-2 focus:ring-[#25A56A]/15 rounded-[11px] px-3.5 py-2.5 min-h-[42px] text-[14px] text-[#24212C] outline-none transition appearance-none cursor-pointer pe-10"
                   >
                     <optgroup label="TYPE 1 – FOOD STORES">
                       {foodCategories.map((c) => (
@@ -328,7 +330,7 @@ export function RegisterConnectionModal({ isOpen, onClose }: RegisterConnectionM
                       ))}
                     </optgroup>
                   </select>
-                  <ChevronDown className="w-4 h-4 absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+                  <ChevronDown className="w-4 h-4 absolute end-3.5 top-1/2 -translate-y-1/2 text-[#77716C] pointer-events-none" />
                 </div>
               </div>
             </div>
@@ -336,7 +338,7 @@ export function RegisterConnectionModal({ isOpen, onClose }: RegisterConnectionM
             {/* Row 2: Legal Entity Name & GSTIN / Tax ID */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block font-semibold text-slate-300 mb-1.5">
+                <label className="block text-[12px] font-semibold text-[#24212C] mb-1.5">
                   Legal Entity Name
                 </label>
                 <input
@@ -344,12 +346,12 @@ export function RegisterConnectionModal({ isOpen, onClose }: RegisterConnectionM
                   placeholder="e.g. Luxe Retail Pvt Ltd"
                   value={legalName}
                   onChange={(e) => setLegalName(e.target.value)}
-                  className="w-full bg-[#131B2E] border border-[#24324D] focus:border-[#00c957] rounded-xl px-3.5 py-3 text-sm text-white placeholder-slate-500 outline-none transition"
+                  className="w-full bg-[#FAF3E6]/40 focus:bg-white border border-[#E9E0D3] focus:border-[#25A56A] focus:ring-2 focus:ring-[#25A56A]/15 rounded-[11px] px-3.5 py-2.5 min-h-[42px] text-[14px] text-[#24212C] placeholder:text-[#98A2B3] outline-none transition"
                 />
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-300 mb-1.5">
+                <label className="block text-[12px] font-semibold text-[#24212C] mb-1.5">
                   GSTIN / Tax ID (Optional)
                 </label>
                 <input
@@ -357,7 +359,7 @@ export function RegisterConnectionModal({ isOpen, onClose }: RegisterConnectionM
                   placeholder="E.G. 29ABCDE1234F1Z5"
                   value={gstin}
                   onChange={(e) => setGstin(e.target.value)}
-                  className="w-full bg-[#131B2E] border border-[#24324D] focus:border-[#00c957] rounded-xl px-3.5 py-3 text-sm text-white placeholder-slate-500 outline-none transition uppercase font-mono"
+                  className="w-full bg-[#FAF3E6]/40 focus:bg-white border border-[#E9E0D3] focus:border-[#25A56A] focus:ring-2 focus:ring-[#25A56A]/15 rounded-[11px] px-3.5 py-2.5 min-h-[42px] text-[14px] text-[#24212C] placeholder:text-[#98A2B3] outline-none transition uppercase font-mono"
                 />
               </div>
             </div>
@@ -365,52 +367,52 @@ export function RegisterConnectionModal({ isOpen, onClose }: RegisterConnectionM
             {/* Row 3: Owner Full Name, Official Email, Mobile Number (3 Columns) */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
-                <label className="block font-semibold text-slate-300 mb-1.5">
+                <label className="block text-[12px] font-semibold text-[#24212C] mb-1.5">
                   Owner Full Name *
                 </label>
                 <div className="relative">
-                  <User className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500" />
+                  <User className="w-4 h-4 absolute start-3.5 top-1/2 -translate-y-1/2 text-[#98A2B3]" />
                   <input
                     type="text"
                     required
                     placeholder="e.g. Rahul Sharma"
                     value={ownerName}
                     onChange={(e) => setOwnerName(e.target.value)}
-                    className="w-full bg-[#131B2E] border border-[#24324D] focus:border-[#00c957] rounded-xl pl-10 pr-3 py-3 text-sm text-white placeholder-slate-500 outline-none transition"
+                    className="w-full bg-[#FAF3E6]/40 focus:bg-white border border-[#E9E0D3] focus:border-[#25A56A] focus:ring-2 focus:ring-[#25A56A]/15 rounded-[11px] ps-10 pe-3.5 py-2.5 min-h-[42px] text-[14px] text-[#24212C] placeholder:text-[#98A2B3] outline-none transition"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-300 mb-1.5">
+                <label className="block text-[12px] font-semibold text-[#24212C] mb-1.5">
                   Official Email *
                 </label>
                 <div className="relative">
-                  <Mail className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500" />
+                  <Mail className="w-4 h-4 absolute start-3.5 top-1/2 -translate-y-1/2 text-[#98A2B3]" />
                   <input
                     type="email"
                     required
                     placeholder="owner@brand.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="w-full bg-[#131B2E] border border-[#24324D] focus:border-[#00c957] rounded-xl pl-10 pr-3 py-3 text-sm text-white placeholder-slate-500 outline-none transition"
+                    className="w-full bg-[#FAF3E6]/40 focus:bg-white border border-[#E9E0D3] focus:border-[#25A56A] focus:ring-2 focus:ring-[#25A56A]/15 rounded-[11px] ps-10 pe-3.5 py-2.5 min-h-[42px] text-[14px] text-[#24212C] placeholder:text-[#98A2B3] outline-none transition"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-300 mb-1.5">
+                <label className="block text-[12px] font-semibold text-[#24212C] mb-1.5">
                   Mobile Number *
                 </label>
                 <div className="relative">
-                  <Phone className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500" />
+                  <Phone className="w-4 h-4 absolute start-3.5 top-1/2 -translate-y-1/2 text-[#98A2B3]" />
                   <input
                     type="text"
                     required
                     placeholder="+91 98450 11223"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
-                    className="w-full bg-[#131B2E] border border-[#24324D] focus:border-[#00c957] rounded-xl pl-10 pr-3 py-3 text-sm text-white placeholder-slate-500 outline-none transition"
+                    className="w-full bg-[#FAF3E6]/40 focus:bg-white border border-[#E9E0D3] focus:border-[#25A56A] focus:ring-2 focus:ring-[#25A56A]/15 rounded-[11px] ps-10 pe-3.5 py-2.5 min-h-[42px] text-[14px] text-[#24212C] placeholder:text-[#98A2B3] outline-none transition"
                   />
                 </div>
               </div>
@@ -419,7 +421,7 @@ export function RegisterConnectionModal({ isOpen, onClose }: RegisterConnectionM
             {/* Row 4: Outlets & Terminals (2 Columns) */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block font-semibold text-slate-300 mb-1.5">
+                <label className="block text-[12px] font-semibold text-[#24212C] mb-1.5">
                   Number of Store Outlets
                 </label>
                 <input
@@ -428,12 +430,12 @@ export function RegisterConnectionModal({ isOpen, onClose }: RegisterConnectionM
                   max="100"
                   value={outlets}
                   onChange={(e) => setOutlets(Number(e.target.value))}
-                  className="w-full bg-[#131B2E] border border-[#24324D] focus:border-[#00c957] rounded-xl px-3.5 py-3 text-sm text-white outline-none transition"
+                  className="w-full bg-[#FAF3E6]/40 focus:bg-white border border-[#E9E0D3] focus:border-[#25A56A] focus:ring-2 focus:ring-[#25A56A]/15 rounded-[11px] px-3.5 py-2.5 min-h-[42px] text-[14px] text-[#24212C] font-tabular outline-none transition"
                 />
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-300 mb-1.5">
+                <label className="block text-[12px] font-semibold text-[#24212C] mb-1.5">
                   Estimated POS Terminals
                 </label>
                 <input
@@ -442,19 +444,19 @@ export function RegisterConnectionModal({ isOpen, onClose }: RegisterConnectionM
                   max="500"
                   value={terminals}
                   onChange={(e) => setTerminals(Number(e.target.value))}
-                  className="w-full bg-[#131B2E] border border-[#24324D] focus:border-[#00c957] rounded-xl px-3.5 py-3 text-sm text-white outline-none transition"
+                  className="w-full bg-[#FAF3E6]/40 focus:bg-white border border-[#E9E0D3] focus:border-[#25A56A] focus:ring-2 focus:ring-[#25A56A]/15 rounded-[11px] px-3.5 py-2.5 min-h-[42px] text-[14px] text-[#24212C] font-tabular outline-none transition"
                 />
               </div>
             </div>
 
             {/* Section: Account Login Credentials */}
-            <div className="pt-2">
-              <span className="text-[11px] font-mono font-bold tracking-widest uppercase text-[#00c957] block mb-2">
-                ACCOUNT LOGIN CREDENTIALS
+            <div className="pt-3 border-t border-[#E9E0D3]">
+              <span className="text-[11px] font-bold tracking-wider uppercase text-[#6941E8] block mb-2.5">
+                Account Login Credentials
               </span>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
-                  <label className="block font-semibold text-slate-300 mb-1.5">
+                  <label className="block text-[12px] font-semibold text-[#24212C] mb-1.5">
                     Requested Username *
                   </label>
                   <input
@@ -469,12 +471,12 @@ export function RegisterConnectionModal({ isOpen, onClose }: RegisterConnectionM
                     placeholder="e.g. storeadmin"
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
-                    className="w-full bg-[#131B2E] border border-[#24324D] focus:border-[#00c957] rounded-xl px-3.5 py-3 text-sm text-white placeholder-slate-500 outline-none transition font-mono"
+                    className="w-full bg-[#FAF3E6]/40 focus:bg-white border border-[#E9E0D3] focus:border-[#25A56A] focus:ring-2 focus:ring-[#25A56A]/15 rounded-[11px] px-3.5 py-2.5 min-h-[42px] text-[14px] text-[#24212C] placeholder:text-[#98A2B3] outline-none transition font-mono"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-slate-300 mb-1.5">
+                  <label className="block text-[12px] font-semibold text-[#24212C] mb-1.5">
                     Password *
                   </label>
                   <input
@@ -487,12 +489,12 @@ export function RegisterConnectionModal({ isOpen, onClose }: RegisterConnectionM
                     placeholder="••••••••"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="w-full bg-[#131B2E] border border-[#24324D] focus:border-[#00c957] rounded-xl px-3.5 py-3 text-sm text-white placeholder-slate-500 outline-none transition"
+                    className="w-full bg-[#FAF3E6]/40 focus:bg-white border border-[#E9E0D3] focus:border-[#25A56A] focus:ring-2 focus:ring-[#25A56A]/15 rounded-[11px] px-3.5 py-2.5 min-h-[42px] text-[14px] text-[#24212C] placeholder:text-[#98A2B3] outline-none transition"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-slate-300 mb-1.5">
+                  <label className="block text-[12px] font-semibold text-[#24212C] mb-1.5">
                     Confirm Password *
                   </label>
                   <input
@@ -505,18 +507,18 @@ export function RegisterConnectionModal({ isOpen, onClose }: RegisterConnectionM
                     placeholder="••••••••"
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
-                    className="w-full bg-[#131B2E] border border-[#24324D] focus:border-[#00c957] rounded-xl px-3.5 py-3 text-sm text-white placeholder-slate-500 outline-none transition"
+                    className="w-full bg-[#FAF3E6]/40 focus:bg-white border border-[#E9E0D3] focus:border-[#25A56A] focus:ring-2 focus:ring-[#25A56A]/15 rounded-[11px] px-3.5 py-2.5 min-h-[42px] text-[14px] text-[#24212C] placeholder:text-[#98A2B3] outline-none transition"
                   />
                 </div>
               </div>
             </div>
 
             {/* Submit Application Button */}
-            <div className="pt-4">
+            <div className="pt-3">
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="w-full py-4 bg-[#00c957] hover:bg-[#00b84f] active:scale-[0.99] text-slate-950 font-black text-sm uppercase tracking-wider rounded-2xl shadow-xl shadow-[#00c957]/20 transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                className="w-full py-3.5 min-h-[48px] bg-[#25A56A] hover:bg-[#1B8754] active:scale-[0.99] text-white font-bold text-[14px] rounded-[12px] shadow-[0_6px_18px_-4px_rgba(37,165,106,0.35)] transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
               >
                 {isSubmitting ? (
                   <>
@@ -525,7 +527,7 @@ export function RegisterConnectionModal({ isOpen, onClose }: RegisterConnectionM
                   </>
                 ) : (
                   <>
-                    <Check className="w-5 h-5 stroke-[3]" />
+                    <Check className="w-4.5 h-4.5 stroke-[2.6]" />
                     <span>Submit Application to Dev Core</span>
                   </>
                 )}
@@ -533,6 +535,7 @@ export function RegisterConnectionModal({ isOpen, onClose }: RegisterConnectionM
             </div>
           </form>
         )}
+        </div>
       </div>
     </div>
   );

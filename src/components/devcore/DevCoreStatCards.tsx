@@ -121,15 +121,15 @@ export function StoreKpiGrid({
       value: totalStores,
       subtitle: 'Total tenant organizations',
       icon: Store,
-      accentGradient: 'from-[#1769E8] to-[#3B82F6]',
+      accentGradient: 'from-[#25A56A] to-[#3B82F6]',
       iconBg: isDark
-        ? 'bg-[#1769E8]/20 text-[#60A5FA] border-[#1769E8]/30'
-        : 'bg-[#EEF5FF] text-[#1769E8] border-[#DCEAFF]',
+        ? 'bg-[#25A56A]/20 text-[#60A5FA] border-[#25A56A]/30'
+        : 'bg-[#E9F8F0] text-[#25A56A] border-[#D1F2E1]',
       badgeText: 'All Tenants',
       badgeClass: isDark
-        ? 'bg-[#1769E8]/15 text-[#93C5FD]'
-        : 'bg-[#EEF5FF] text-[#1769E8]',
-      ringClass: 'ring-2 ring-[#1769E8]/40 border-[#1769E8]/50',
+        ? 'bg-[#25A56A]/15 text-[#93C5FD]'
+        : 'bg-[#E9F8F0] text-[#25A56A]',
+      ringClass: 'ring-2 ring-[#25A56A]/40 border-[#25A56A]/50',
       isSelected: activeFilter === 'ALL',
     },
     {
@@ -177,7 +177,7 @@ export function StoreKpiGrid({
       value: pendingQueue,
       subtitle: pendingQueue > 0 ? 'Awaiting Super Admin review' : 'All applications processed',
       icon: Clock,
-      accentGradient: 'from-indigo-500 to-[#1769E8]',
+      accentGradient: 'from-indigo-500 to-[#25A56A]',
       iconBg: isDark
         ? 'bg-indigo-500/15 text-indigo-400 border-indigo-500/25'
         : 'bg-indigo-50 text-indigo-600 border-indigo-100',
@@ -213,12 +213,12 @@ export function StoreKpiGrid({
                 onCardClick?.(card.key);
               }
             }}
-            className={`group relative overflow-hidden rounded-2xl border p-5 text-left transition-all duration-200 ${
+            className={`group relative overflow-hidden rounded-[14px] border p-5 text-left transition-all duration-200 ${
               clickable ? 'cursor-pointer hover:-translate-y-0.5' : ''
             } ${
               isDark
                 ? 'bg-[#0F172A] border-slate-800/90 hover:border-slate-700 shadow-saas-sm'
-                : 'bg-white border-slate-200/80 hover:border-slate-300/90 shadow-saas-sm hover:shadow-saas-md'
+                : 'bg-white border-[#E9E0D3] hover:border-slate-300/90 shadow-saas-sm hover:shadow-saas-md'
             } ${card.isSelected ? card.ringClass : ''}`}
           >
             {/* Top Subtle Gradient Accent Bar */}
@@ -259,7 +259,7 @@ export function StoreKpiGrid({
               <div className="mt-1 flex items-baseline justify-between gap-2">
                 <span
                   className={`text-3xl sm:text-4xl font-extrabold tracking-tight tabular-nums ${
-                    isDark ? 'text-white' : 'text-[#0B1220]'
+                    isDark ? 'text-white' : 'text-[#24212C]'
                   }`}
                 >
                   <AnimatedNumber value={card.value} />
@@ -267,7 +267,7 @@ export function StoreKpiGrid({
                 {clickable && (
                   <ArrowUpRight
                     className={`w-4 h-4 opacity-0 group-hover:opacity-100 transition-all duration-200 -translate-x-1 group-hover:translate-x-0 ${
-                      isDark ? 'text-slate-400' : 'text-[#1769E8]'
+                      isDark ? 'text-slate-400' : 'text-[#25A56A]'
                     }`}
                   />
                 )}

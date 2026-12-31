@@ -16,7 +16,7 @@ export default async function TableQrOrderingPage({
 
   if (!supabase) {
     return (
-      <div className="min-h-screen bg-[#FFF0E5] flex items-center justify-center p-6 text-center">
+      <div className="min-h-screen bg-[#FFF8ED] flex items-center justify-center p-6 text-center">
         <p className="text-sm font-bold text-[#1F1F1F]">Store database unavailable.</p>
       </div>
     );
@@ -29,15 +29,15 @@ export default async function TableQrOrderingPage({
 
   if (!storeData?.found || !tableData?.valid || !tableData?.table) {
     return (
-      <div className="min-h-screen bg-[#FFF0E5] flex items-center justify-center p-6 text-center">
-        <div className="bg-white rounded-3xl p-8 max-w-md shadow-md space-y-4">
+      <div className="min-h-screen bg-[#FFF8ED] flex items-center justify-center p-6 text-center">
+        <div className="bg-white rounded-[18px] p-8 max-w-md shadow-md space-y-4">
           <h1 className="text-2xl font-black text-[#1F1F1F]">Invalid Table QR Code</h1>
           <p className="text-sm text-neutral-600">
             {tableData?.error || storeData?.error || 'This table QR token does not match an active dining table.'}
           </p>
           <Link
             href={`/store/${encodeURIComponent(storeSlug)}`}
-            className="inline-block px-5 py-2.5 rounded-full bg-[#FF6B1A] text-white text-xs font-bold"
+            className="inline-block px-5 py-2.5 rounded-full bg-[#25A56A] text-white text-xs font-bold"
           >
             Open Store Homepage
           </Link>

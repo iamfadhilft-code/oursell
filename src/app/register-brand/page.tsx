@@ -5,7 +5,7 @@ import { db } from '@/db/posDb';
 import { getSupabaseBrowserClient } from '@/lib/supabase/client';
 import { BusinessCategory, BrandApplication } from '@/types/pos';
 import { useDevCoreStore } from '@/store/useDevCoreStore';
-import { ArrowLeft, CheckCircle2, ShieldAlert, Store, User, Mail, Phone, Lock, Building, Check, Sparkles, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, ShieldAlert, Store, User, Mail, Phone, Lock, Building, Check, Zap, ShieldCheck } from 'lucide-react';
 
 export default function RegisterBrandPage() {
   const { isAuthenticated: isDevCoreAdmin } = useDevCoreStore();
@@ -183,22 +183,22 @@ export default function RegisterBrandPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#080B12] text-slate-100 flex flex-col justify-between py-12 px-4 selection:bg-teal-500">
+    <div className="min-h-screen dot-grid-warm text-[#24212C] flex flex-col justify-between py-12 px-4 selection:bg-[#25A56A]">
       <div className="max-w-2xl w-full mx-auto">
         {/* Top Header */}
         <div className="flex items-center justify-between mb-8">
           <Link
             href="/"
-            className="flex items-center gap-2 text-xs font-bold text-slate-400 hover:text-white transition"
+            className="flex items-center gap-2 text-xs font-bold text-[#77716C] hover:text-[#25A56A] transition"
           >
             <ArrowLeft className="w-4 h-4" />
             Back to Home
           </Link>
           <div className="flex items-center gap-2">
-            <span className="text-xs text-slate-400">Already registered?</span>
+            <span className="text-xs text-[#77716C]">Already registered?</span>
             <Link
               href="/login-brand"
-              className="text-xs font-bold text-teal-400 hover:underline"
+              className="text-xs font-bold text-[#25A56A] hover:underline"
             >
               Log Your Brand
             </Link>
@@ -207,29 +207,29 @@ export default function RegisterBrandPage() {
 
         {/* Confirmation State */}
         {submittedRef ? (
-          <div className="bg-slate-900 border border-teal-500/30 rounded-3xl p-8 text-center space-y-4 shadow-2xl">
+          <div className="bg-white border border-[#E9E0D3] rounded-[18px] p-8 text-center space-y-4 shadow-[0_14px_40px_rgba(20,35,60,0.08)]">
             {isAutoActive ? (
               <>
-                <div className="w-16 h-16 rounded-3xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center mx-auto mb-2 border border-emerald-500/40">
+                <div className="w-16 h-16 rounded-[18px] bg-emerald-500/20 text-emerald-400 flex items-center justify-center mx-auto mb-2 border border-emerald-500/40">
                   <ShieldCheck className="w-8 h-8" />
                 </div>
-                <h2 className="text-2xl font-black text-white">Store Created & Auto-Activated!</h2>
-                <p className="text-sm text-slate-300 max-w-md mx-auto">
+                <h2 className="text-2xl font-bold text-[#24212C]">Store Created & Auto-Activated!</h2>
+                <p className="text-sm text-[#24212C] max-w-md mx-auto">
                   Because you are signed in as Dev Core Admin, this store has been <strong className="text-emerald-400 font-bold">INSTANTLY ACTIVATED</strong> in production.
                 </p>
-                <div className="inline-block px-4 py-2 bg-slate-800 text-emerald-400 font-mono font-black text-lg rounded-xl border border-emerald-500/40">
+                <div className="inline-block px-4 py-2 bg-[#FAF3E6] text-emerald-400 font-mono font-black text-lg rounded-xl border border-emerald-500/40">
                   Store ID: {submittedRef}
                 </div>
                 <div className="pt-4 flex flex-wrap items-center justify-center gap-3">
                   <Link
                     href={`/shop/${submittedRef}`}
-                    className="px-6 py-2.5 bg-emerald-500 text-slate-950 hover:bg-emerald-400 rounded-xl text-xs font-black transition shadow-lg shadow-emerald-500/20 inline-flex items-center justify-center gap-1.5"
+                    className="px-6 py-2.5 bg-[#25A56A] text-white hover:bg-[#1B8754] rounded-xl text-xs font-black transition shadow-lg shadow-emerald-500/20 inline-flex items-center justify-center gap-1.5"
                   >
                     <span>Visit Store POS Workspace &rarr;</span>
                   </Link>
                   <Link
                     href="/devcore"
-                    className="px-5 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white rounded-xl text-xs font-bold transition border border-white/10 inline-flex items-center justify-center cursor-pointer"
+                    className="px-5 py-2.5 bg-[#FAF3E6] hover:bg-slate-700 text-[#24212C] hover:text-[#25A56A] rounded-xl text-xs font-bold transition border border-[#E9E0D3] inline-flex items-center justify-center cursor-pointer"
                   >
                     Return to Dev Core Console
                   </Link>
@@ -237,20 +237,20 @@ export default function RegisterBrandPage() {
               </>
             ) : (
               <>
-                <div className="w-16 h-16 rounded-3xl bg-teal-500/20 text-teal-400 flex items-center justify-center mx-auto mb-2">
+                <div className="w-16 h-16 rounded-[18px] bg-[#25A56A]/20 text-[#25A56A] flex items-center justify-center mx-auto mb-2">
                   <CheckCircle2 className="w-8 h-8" />
                 </div>
-                <h2 className="text-2xl font-black text-white">Sent to Dev Core Inbox!</h2>
-                <p className="text-sm text-slate-300 max-w-md mx-auto">
-                  Your shop registration has been routed directly into the <span className="text-teal-400 font-bold">Dev Core Inbox</span> with reference:
+                <h2 className="text-2xl font-bold text-[#24212C]">Sent to Dev Core Inbox!</h2>
+                <p className="text-sm text-[#24212C] max-w-md mx-auto">
+                  Your shop registration has been routed directly into the <span className="text-[#25A56A] font-bold">Dev Core Inbox</span> with reference:
                 </p>
-                <div className="inline-block px-4 py-2 bg-slate-800 text-teal-400 font-mono font-black text-lg rounded-xl border border-teal-500/40">
+                <div className="inline-block px-4 py-2 bg-[#FAF3E6] text-[#25A56A] font-mono font-black text-lg rounded-xl border border-teal-500/40">
                   {submittedRef}
                 </div>
                 <div className="pt-4 flex flex-wrap items-center justify-center gap-3">
                   <Link
                     href="/login"
-                    className="px-6 py-2.5 bg-emerald-500 text-slate-950 hover:bg-emerald-400 rounded-xl text-xs font-black transition shadow-lg shadow-emerald-500/20 inline-flex items-center justify-center"
+                    className="px-6 py-2.5 bg-[#25A56A] text-white hover:bg-[#1B8754] rounded-xl text-xs font-black transition shadow-lg shadow-emerald-500/20 inline-flex items-center justify-center"
                   >
                     Store Login &rarr;
                   </Link>
@@ -264,7 +264,7 @@ export default function RegisterBrandPage() {
                       setPassword('');
                       setConfirmPassword('');
                     }}
-                    className="px-5 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white rounded-xl text-xs font-bold transition border border-white/10 inline-flex items-center justify-center cursor-pointer"
+                    className="px-5 py-2.5 bg-[#FAF3E6] hover:bg-slate-700 text-[#24212C] hover:text-[#25A56A] rounded-xl text-xs font-bold transition border border-[#E9E0D3] inline-flex items-center justify-center cursor-pointer"
                   >
                     Register Another Shop
                   </button>
@@ -274,19 +274,19 @@ export default function RegisterBrandPage() {
           </div>
         ) : (
           /* Form State */
-          <div className="bg-slate-900/80 border border-white/10 rounded-3xl p-8 backdrop-blur-xl shadow-2xl">
+          <div className="bg-white border border-[#E9E0D3] rounded-[18px] p-8 backdrop-blur-xl shadow-[0_14px_40px_rgba(20,35,60,0.08)]">
             <div className="mb-6">
-              <span className="text-xs font-bold font-mono tracking-widest uppercase text-teal-400">
+              <span className="text-xs font-bold font-mono tracking-widest uppercase text-[#25A56A]">
                 Brand Onboarding Portal
               </span>
-              <h1 className="text-2xl font-black text-white mt-1">Register Your Retail Brand</h1>
-              <p className="text-xs text-slate-400 mt-1">
+              <h1 className="text-2xl font-black text-[#24212C] mt-1 font-editorial text-3xl">Register Your Retail Brand</h1>
+              <p className="text-xs text-[#77716C] mt-1">
                 Fill in your company and outlet details to request an isolated Oursell workspace.
               </p>
             </div>
 
             {isDevCoreAdmin && (
-              <div className="mb-6 p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs flex items-center gap-2.5">
+              <div className="mb-6 p-3.5 rounded-[14px] bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs flex items-center gap-2.5">
                 <ShieldCheck className="w-5 h-5 shrink-0 text-emerald-400" />
                 <span>
                   <strong>⚡ Dev Core Direct Mode:</strong> Because you are signed in to Dev Core, submitting this form will <strong>AUTO-ACTIVATE</strong> your store immediately without waiting for review.
@@ -308,26 +308,26 @@ export default function RegisterBrandPage() {
               {/* Brand & Category */}
               <div className="grid sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block font-bold text-slate-300 mb-1">Store / Brand Name *</label>
+                  <label className="block font-bold text-[#24212C] mb-1">Store / Brand Name *</label>
                   <div className="relative">
-                    <Store className="w-4 h-4 absolute left-3 top-3 text-slate-500" />
+                    <Store className="w-4 h-4 absolute left-3 top-3 text-[#77716C]" />
                     <input
                       type="text"
                       required
                       placeholder="e.g. Luxe Boutique"
                       value={brandName}
                       onChange={(e) => setBrandName(e.target.value)}
-                      className="w-full pl-9 pr-3 py-2.5 bg-slate-800/80 border border-white/10 rounded-xl text-white focus:outline-none focus:border-teal-500"
+                      className="w-full pl-9 pr-3 py-2.5 bg-[#FAF3E6]/40 border border-[#E9E0D3] rounded-[11px] text-[#24212C] focus:outline-none focus:bg-white focus:border-[#25A56A] focus:ring-2 focus:ring-[#25A56A]/15"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block font-bold text-slate-300 mb-1">Business Category *</label>
+                  <label className="block font-bold text-[#24212C] mb-1">Business Category *</label>
                   <select
                     value={category}
                     onChange={(e) => setCategory(e.target.value as BusinessCategory)}
-                    className="w-full px-3 py-2.5 bg-slate-800/80 border border-white/10 rounded-xl text-white focus:outline-none focus:border-teal-500"
+                    className="w-full px-3 py-2.5 bg-[#FAF3E6]/40 border border-[#E9E0D3] rounded-[11px] text-[#24212C] focus:outline-none focus:bg-white focus:border-[#25A56A] focus:ring-2 focus:ring-[#25A56A]/15"
                   >
                     {categories.map((c) => (
                       <option key={c} value={c}>
@@ -341,23 +341,23 @@ export default function RegisterBrandPage() {
               {/* Legal Name & GSTIN */}
               <div className="grid sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block font-bold text-slate-300 mb-1">Legal Entity Name</label>
+                  <label className="block font-bold text-[#24212C] mb-1">Legal Entity Name</label>
                   <input
                     type="text"
                     placeholder="e.g. Luxe Retail Pvt Ltd"
                     value={legalName}
                     onChange={(e) => setLegalName(e.target.value)}
-                    className="w-full px-3 py-2.5 bg-slate-800/80 border border-white/10 rounded-xl text-white focus:outline-none focus:border-teal-500"
+                    className="w-full px-3 py-2.5 bg-[#FAF3E6]/40 border border-[#E9E0D3] rounded-[11px] text-[#24212C] focus:outline-none focus:bg-white focus:border-[#25A56A] focus:ring-2 focus:ring-[#25A56A]/15"
                   />
                 </div>
                 <div>
-                  <label className="block font-bold text-slate-300 mb-1">GSTIN / Tax ID (Optional)</label>
+                  <label className="block font-bold text-[#24212C] mb-1">GSTIN / Tax ID (Optional)</label>
                   <input
                     type="text"
                     placeholder="e.g. 29ABCDE1234F1Z5"
                     value={gstin}
                     onChange={(e) => setGstin(e.target.value)}
-                    className="w-full px-3 py-2.5 bg-slate-800/80 border border-white/10 rounded-xl text-white focus:outline-none focus:border-teal-500 uppercase font-mono"
+                    className="w-full px-3 py-2.5 bg-[#FAF3E6]/40 border border-[#E9E0D3] rounded-[11px] text-[#24212C] focus:outline-none focus:bg-white focus:border-[#25A56A] focus:ring-2 focus:ring-[#25A56A]/15 uppercase font-mono"
                   />
                 </div>
               </div>
@@ -365,44 +365,44 @@ export default function RegisterBrandPage() {
               {/* Owner Info */}
               <div className="grid sm:grid-cols-3 gap-4">
                 <div>
-                  <label className="block font-bold text-slate-300 mb-1">Owner Full Name *</label>
+                  <label className="block font-bold text-[#24212C] mb-1">Owner Full Name *</label>
                   <div className="relative">
-                    <User className="w-4 h-4 absolute left-3 top-3 text-slate-500" />
+                    <User className="w-4 h-4 absolute left-3 top-3 text-[#77716C]" />
                     <input
                       type="text"
                       required
                       placeholder="e.g. Rahul Sharma"
                       value={ownerName}
                       onChange={(e) => setOwnerName(e.target.value)}
-                      className="w-full pl-9 pr-3 py-2.5 bg-slate-800/80 border border-white/10 rounded-xl text-white focus:outline-none focus:border-teal-500"
+                      className="w-full pl-9 pr-3 py-2.5 bg-[#FAF3E6]/40 border border-[#E9E0D3] rounded-[11px] text-[#24212C] focus:outline-none focus:bg-white focus:border-[#25A56A] focus:ring-2 focus:ring-[#25A56A]/15"
                     />
                   </div>
                 </div>
                 <div>
-                  <label className="block font-bold text-slate-300 mb-1">Official Email *</label>
+                  <label className="block font-bold text-[#24212C] mb-1">Official Email *</label>
                   <div className="relative">
-                    <Mail className="w-4 h-4 absolute left-3 top-3 text-slate-500" />
+                    <Mail className="w-4 h-4 absolute left-3 top-3 text-[#77716C]" />
                     <input
                       type="email"
                       required
                       placeholder="owner@brand.com"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      className="w-full pl-9 pr-3 py-2.5 bg-slate-800/80 border border-white/10 rounded-xl text-white focus:outline-none focus:border-teal-500"
+                      className="w-full pl-9 pr-3 py-2.5 bg-[#FAF3E6]/40 border border-[#E9E0D3] rounded-[11px] text-[#24212C] focus:outline-none focus:bg-white focus:border-[#25A56A] focus:ring-2 focus:ring-[#25A56A]/15"
                     />
                   </div>
                 </div>
                 <div>
-                  <label className="block font-bold text-slate-300 mb-1">Mobile Number *</label>
+                  <label className="block font-bold text-[#24212C] mb-1">Mobile Number *</label>
                   <div className="relative">
-                    <Phone className="w-4 h-4 absolute left-3 top-3 text-slate-500" />
+                    <Phone className="w-4 h-4 absolute left-3 top-3 text-[#77716C]" />
                     <input
                       type="text"
                       required
                       placeholder="+91 98450 11223"
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
-                      className="w-full pl-9 pr-3 py-2.5 bg-slate-800/80 border border-white/10 rounded-xl text-white focus:outline-none focus:border-teal-500"
+                      className="w-full pl-9 pr-3 py-2.5 bg-[#FAF3E6]/40 border border-[#E9E0D3] rounded-[11px] text-[#24212C] focus:outline-none focus:bg-white focus:border-[#25A56A] focus:ring-2 focus:ring-[#25A56A]/15"
                     />
                   </div>
                 </div>
@@ -411,37 +411,37 @@ export default function RegisterBrandPage() {
               {/* Outlets & Terminals */}
               <div className="grid sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block font-bold text-slate-300 mb-1">Number of Store Outlets</label>
+                  <label className="block font-bold text-[#24212C] mb-1">Number of Store Outlets</label>
                   <input
                     type="number"
                     min="1"
                     max="100"
                     value={outlets}
                     onChange={(e) => setOutlets(Number(e.target.value))}
-                    className="w-full px-3 py-2.5 bg-slate-800/80 border border-white/10 rounded-xl text-white focus:outline-none focus:border-teal-500"
+                    className="w-full px-3 py-2.5 bg-[#FAF3E6]/40 border border-[#E9E0D3] rounded-[11px] text-[#24212C] focus:outline-none focus:bg-white focus:border-[#25A56A] focus:ring-2 focus:ring-[#25A56A]/15"
                   />
                 </div>
                 <div>
-                  <label className="block font-bold text-slate-300 mb-1">Estimated POS Terminals</label>
+                  <label className="block font-bold text-[#24212C] mb-1">Estimated POS Terminals</label>
                   <input
                     type="number"
                     min="1"
                     max="500"
                     value={terminals}
                     onChange={(e) => setTerminals(Number(e.target.value))}
-                    className="w-full px-3 py-2.5 bg-slate-800/80 border border-white/10 rounded-xl text-white focus:outline-none focus:border-teal-500"
+                    className="w-full px-3 py-2.5 bg-[#FAF3E6]/40 border border-[#E9E0D3] rounded-[11px] text-[#24212C] focus:outline-none focus:bg-white focus:border-[#25A56A] focus:ring-2 focus:ring-[#25A56A]/15"
                   />
                 </div>
               </div>
 
               {/* Login Credentials Desired */}
-              <div className="pt-2 border-t border-white/10">
-                <span className="text-[11px] font-bold text-teal-400 uppercase tracking-wider block mb-3">
+              <div className="pt-2 border-t border-[#E9E0D3]">
+                <span className="text-[11px] font-bold text-[#25A56A] uppercase tracking-wider block mb-3">
                   Account Login Credentials
                 </span>
                 <div className="grid sm:grid-cols-3 gap-4">
                   <div>
-                    <label className="block font-bold text-slate-300 mb-1">Requested Username *</label>
+                    <label className="block font-bold text-[#24212C] mb-1">Requested Username *</label>
                     <input
                       type="text"
                       name="new_brand_request_user"
@@ -454,11 +454,11 @@ export default function RegisterBrandPage() {
                       placeholder="e.g. luxeadmin"
                       value={username}
                       onChange={(e) => setUsername(e.target.value)}
-                      className="w-full px-3 py-2.5 bg-slate-800/80 border border-white/10 rounded-xl text-white focus:outline-none focus:border-teal-500 font-mono"
+                      className="w-full px-3 py-2.5 bg-[#FAF3E6]/40 border border-[#E9E0D3] rounded-[11px] text-[#24212C] focus:outline-none focus:bg-white focus:border-[#25A56A] focus:ring-2 focus:ring-[#25A56A]/15 font-mono"
                     />
                   </div>
                   <div>
-                    <label className="block font-bold text-slate-300 mb-1">Password *</label>
+                    <label className="block font-bold text-[#24212C] mb-1">Password *</label>
                     <input
                       type="password"
                       name="new_brand_request_pass"
@@ -469,11 +469,11 @@ export default function RegisterBrandPage() {
                       placeholder="••••••••"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      className="w-full px-3 py-2.5 bg-slate-800/80 border border-white/10 rounded-xl text-white focus:outline-none focus:border-teal-500"
+                      className="w-full px-3 py-2.5 bg-[#FAF3E6]/40 border border-[#E9E0D3] rounded-[11px] text-[#24212C] focus:outline-none focus:bg-white focus:border-[#25A56A] focus:ring-2 focus:ring-[#25A56A]/15"
                     />
                   </div>
                   <div>
-                    <label className="block font-bold text-slate-300 mb-1">Confirm Password *</label>
+                    <label className="block font-bold text-[#24212C] mb-1">Confirm Password *</label>
                     <input
                       type="password"
                       name="new_brand_request_conf"
@@ -484,7 +484,7 @@ export default function RegisterBrandPage() {
                       placeholder="••••••••"
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
-                      className="w-full px-3 py-2.5 bg-slate-800/80 border border-white/10 rounded-xl text-white focus:outline-none focus:border-teal-500"
+                      className="w-full px-3 py-2.5 bg-[#FAF3E6]/40 border border-[#E9E0D3] rounded-[11px] text-[#24212C] focus:outline-none focus:bg-white focus:border-[#25A56A] focus:ring-2 focus:ring-[#25A56A]/15"
                     />
                   </div>
                 </div>
@@ -495,7 +495,7 @@ export default function RegisterBrandPage() {
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="w-full py-4 bg-gradient-to-r from-teal-500 to-emerald-500 hover:from-teal-400 hover:to-emerald-400 text-slate-950 font-black text-sm rounded-2xl shadow-xl shadow-teal-500/20 transition flex items-center justify-center gap-2"
+                  className="w-full py-4 bg-[#25A56A] hover:bg-[#1B8754] text-white font-black text-sm rounded-[14px] shadow-xl shadow-teal-500/20 transition flex items-center justify-center gap-2"
                 >
                   <Check className="w-5 h-5" />
                   {isSubmitting ? 'Registering Application...' : 'Submit Application to Dev Core'}

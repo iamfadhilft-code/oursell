@@ -4,21 +4,7 @@ import React, { useState } from 'react';
 import { useDevCoreStore } from '@/store/useDevCoreStore';
 import { Brand } from '@/types/pos';
 import { StoreKpiGrid } from './DevCoreStatCards';
-import {
-  Store,
-  Search,
-  Eye,
-  AlertTriangle,
-  ChevronLeft,
-  ChevronRight,
-  ShieldAlert,
-  ArrowUpRight,
-  X,
-  Trash2,
-  Plus,
-  Sparkles,
-  CheckCircle2,
-} from 'lucide-react';
+import { Store, Search, Eye, AlertTriangle, ChevronLeft, ChevronRight, ShieldAlert, ArrowUpRight, X, Trash2, Plus, Zap, CheckCircle2 } from 'lucide-react';
 import Link from 'next/link';
 
 export function DevCoreAccountsSection() {
@@ -147,16 +133,16 @@ export function DevCoreAccountsSection() {
 
       {/* 2. ACCOUNTS & ONBOARDING DATA CONTAINER */}
       <div
-        className={`border rounded-2xl overflow-hidden transition-colors ${
+        className={`border rounded-[14px] overflow-hidden transition-colors ${
           isDark
             ? 'bg-[#0F172A] border-slate-800/90 shadow-saas-sm'
-            : 'bg-white border-slate-200/80 shadow-saas-sm'
+            : 'bg-white border-[#E9E0D3] shadow-saas-sm'
         }`}
       >
         {/* Top Toolbar */}
         <div
           className={`px-5 py-4 border-b flex flex-col lg:flex-row lg:items-center justify-between gap-4 ${
-            isDark ? 'border-slate-800' : 'border-slate-200/80'
+            isDark ? 'border-slate-800' : 'border-[#E9E0D3]'
           }`}
         >
           {/* Sub-tabs */}
@@ -166,10 +152,10 @@ export function DevCoreAccountsSection() {
               onClick={() => setActiveSubTab('STORES')}
               className={`px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-2 ${
                 activeSubTab === 'STORES'
-                  ? 'bg-[#1769E8] text-white shadow-primary-glow'
+                  ? 'bg-[#25A56A] text-white shadow-primary-glow'
                   : isDark
                   ? 'bg-slate-800/80 text-slate-400 hover:text-white'
-                  : 'bg-slate-100 text-slate-600 hover:text-[#0B1220]'
+                  : 'bg-slate-100 text-slate-600 hover:text-[#24212C]'
               }`}
             >
               <span>Registered Stores</span>
@@ -189,10 +175,10 @@ export function DevCoreAccountsSection() {
               onClick={() => setActiveSubTab('APPLICATIONS')}
               className={`px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-2 ${
                 activeSubTab === 'APPLICATIONS'
-                  ? 'bg-[#1769E8] text-white shadow-primary-glow'
+                  ? 'bg-[#25A56A] text-white shadow-primary-glow'
                   : isDark
                   ? 'bg-slate-800/80 text-slate-400 hover:text-white'
-                  : 'bg-slate-100 text-slate-600 hover:text-[#0B1220]'
+                  : 'bg-slate-100 text-slate-600 hover:text-[#24212C]'
               }`}
             >
               <span>Onboarding Queue</span>
@@ -200,7 +186,7 @@ export function DevCoreAccountsSection() {
                 <span
                   className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
                     activeSubTab === 'APPLICATIONS'
-                      ? 'bg-white text-[#1769E8]'
+                      ? 'bg-white text-[#25A56A]'
                       : 'bg-amber-500 text-white'
                   }`}
                 >
@@ -225,8 +211,8 @@ export function DevCoreAccountsSection() {
                   placeholder="Search store, slug, owner..."
                   className={`w-full pl-9 pr-8 py-2 rounded-xl text-xs font-medium outline-none transition border ${
                     isDark
-                      ? 'bg-[#0B1220] border-slate-800 text-white focus:border-[#1769E8]'
-                      : 'bg-slate-50 border-slate-200 text-slate-900 focus:border-[#1769E8] focus:bg-white'
+                      ? 'bg-[#24212C] border-slate-800 text-white focus:border-[#25A56A]'
+                      : 'bg-[#FAF3E6] border-[#E9E0D3] text-slate-900 focus:border-[#25A56A] focus:bg-white'
                   }`}
                 />
                 {searchQuery && (
@@ -251,8 +237,8 @@ export function DevCoreAccountsSection() {
                 }}
                 className={`px-3 py-2 rounded-xl text-xs font-semibold outline-none border cursor-pointer ${
                   isDark
-                    ? 'bg-[#0B1220] border-slate-800 text-slate-300'
-                    : 'bg-slate-50 border-slate-200 text-slate-700'
+                    ? 'bg-[#24212C] border-slate-800 text-slate-300'
+                    : 'bg-[#FAF3E6] border-[#E9E0D3] text-slate-700'
                 }`}
               >
                 <option value="ALL">All Status</option>
@@ -268,8 +254,8 @@ export function DevCoreAccountsSection() {
                 }}
                 className={`px-3 py-2 rounded-xl text-xs font-semibold outline-none border cursor-pointer ${
                   isDark
-                    ? 'bg-[#0B1220] border-slate-800 text-slate-300'
-                    : 'bg-slate-50 border-slate-200 text-slate-700'
+                    ? 'bg-[#24212C] border-slate-800 text-slate-300'
+                    : 'bg-[#FAF3E6] border-[#E9E0D3] text-slate-700'
                 }`}
               >
                 <option value="ALL">All Plans</option>
@@ -281,7 +267,7 @@ export function DevCoreAccountsSection() {
               <button
                 type="button"
                 onClick={() => openCreateStoreModal()}
-                className="px-4 py-2 rounded-xl bg-[#1769E8] hover:bg-[#1358C7] active:scale-[0.98] text-white font-bold text-xs transition shadow-primary-glow flex items-center gap-1.5 cursor-pointer shrink-0"
+                className="px-4 py-2 rounded-xl bg-[#25A56A] hover:bg-[#1B8754] active:scale-[0.98] text-white font-bold text-xs transition shadow-primary-glow flex items-center gap-1.5 cursor-pointer shrink-0"
               >
                 <Plus className="w-4 h-4 stroke-[2.5]" />
                 <span>Create Store</span>
@@ -299,8 +285,8 @@ export function DevCoreAccountsSection() {
                   <tr
                     className={`border-b text-[11px] font-bold uppercase tracking-wider ${
                       isDark
-                        ? 'border-slate-800 bg-[#0B1220]/70 text-slate-400'
-                        : 'border-slate-200/80 bg-slate-50/90 text-slate-500'
+                        ? 'border-slate-800 bg-[#24212C]/70 text-slate-400'
+                        : 'border-[#E9E0D3] bg-slate-50/90 text-slate-500'
                     }`}
                   >
                     <th className="py-3.5 px-6">Store Name & Vertical</th>
@@ -313,7 +299,7 @@ export function DevCoreAccountsSection() {
                     <th className="py-3.5 px-6 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className={`divide-y ${isDark ? 'divide-slate-800/80' : 'divide-slate-100'}`}>
+                <tbody className={`divide-y ${isDark ? 'divide-slate-800/80' : 'divide-[#E9E0D3]/70'}`}>
                   {paginatedBrands.length === 0 ? (
                     <tr>
                       <td colSpan={8} className="py-14 text-center text-slate-400">
@@ -338,19 +324,19 @@ export function DevCoreAccountsSection() {
                           key={brand.id}
                           className={`group transition-colors duration-150 ${
                             isDark
-                              ? 'hover:bg-[#1769E8]/[0.08]'
-                              : 'hover:bg-[#EEF5FF]/55'
+                              ? 'hover:bg-[#25A56A]/[0.08]'
+                              : 'hover:bg-[#E9F8F0]/55'
                           }`}
                         >
                           <td className="py-4 px-6">
                             <div className="flex items-center gap-3">
-                              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#1769E8] to-[#0B1220] text-white flex items-center justify-center font-bold shadow-xs shrink-0">
+                              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#25A56A] to-[#0B1220] text-white flex items-center justify-center font-bold shadow-xs shrink-0">
                                 <Store className="w-4 h-4" />
                               </div>
                               <div className="min-w-0">
                                 <span
                                   className={`font-bold block text-sm truncate ${
-                                    isDark ? 'text-white' : 'text-[#0B1220]'
+                                    isDark ? 'text-white' : 'text-[#24212C]'
                                   }`}
                                 >
                                   {brand.brandName}
@@ -376,7 +362,7 @@ export function DevCoreAccountsSection() {
                           </td>
 
                           <td className="py-4 px-5">
-                            <span className="font-mono text-xs font-bold text-[#1769E8] dark:text-blue-400 block">
+                            <span className="font-mono text-xs font-bold text-[#25A56A] dark:text-blue-400 block">
                               /{brand.brandId}
                             </span>
                             <span className="text-[10px] font-mono text-slate-400">
@@ -390,12 +376,12 @@ export function DevCoreAccountsSection() {
                                 brand.planTier === 'Enterprise'
                                   ? 'bg-indigo-50 border-indigo-200/80 text-indigo-700 dark:bg-indigo-950/50 dark:border-indigo-500/30 dark:text-indigo-300'
                                   : brand.planTier === 'Professional'
-                                  ? 'bg-[#EEF5FF] border-[#BDD7FF] text-[#1769E8] dark:bg-[#1769E8]/20 dark:border-[#1769E8]/30 dark:text-blue-300'
-                                  : 'bg-slate-100 border-slate-200 text-slate-600 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-300'
+                                  ? 'bg-[#E9F8F0] border-[#A8E5C6] text-[#25A56A] dark:bg-[#25A56A]/20 dark:border-[#25A56A]/30 dark:text-blue-300'
+                                  : 'bg-slate-100 border-[#E9E0D3] text-slate-600 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-300'
                               }`}
                             >
                               {brand.planTier === 'Enterprise' && (
-                                <Sparkles className="w-3 h-3" />
+                                <Zap className="w-3 h-3" />
                               )}
                               {brand.planTier}
                             </span>
@@ -415,7 +401,7 @@ export function DevCoreAccountsSection() {
                                       ? 'bg-rose-500'
                                       : quotaPct > 65
                                       ? 'bg-amber-500'
-                                      : 'bg-[#1769E8]'
+                                      : 'bg-[#25A56A]'
                                   }`}
                                 />
                               </div>
@@ -453,10 +439,10 @@ export function DevCoreAccountsSection() {
                                 type="button"
                                 onClick={() => setSelectedBrand(brand)}
                                 title="View Store Dossier"
-                                className="relative group/btn p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-[#1769E8] transition cursor-pointer"
+                                className="relative group/btn p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-[#25A56A] transition cursor-pointer"
                               >
                                 <Eye className="w-4 h-4" />
-                                <span className="pointer-events-none absolute bottom-full right-0 mb-1.5 px-2 py-1 rounded-lg bg-[#0B1220] text-white text-[10px] font-bold whitespace-nowrap opacity-0 group-hover/btn:opacity-100 transition-opacity shadow-lg">
+                                <span className="pointer-events-none absolute bottom-full right-0 mb-1.5 px-2 py-1 rounded-lg bg-[#24212C] text-white text-[10px] font-bold whitespace-nowrap opacity-0 group-hover/btn:opacity-100 transition-opacity shadow-lg">
                                   Dossier
                                 </span>
                               </button>
@@ -465,10 +451,10 @@ export function DevCoreAccountsSection() {
                                 href={`/login/${brand.brandId}`}
                                 target="_blank"
                                 title="Open Store Terminal Register"
-                                className="relative group/btn p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-[#1769E8] transition"
+                                className="relative group/btn p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-[#25A56A] transition"
                               >
                                 <ArrowUpRight className="w-4 h-4" />
-                                <span className="pointer-events-none absolute bottom-full right-0 mb-1.5 px-2 py-1 rounded-lg bg-[#0B1220] text-white text-[10px] font-bold whitespace-nowrap opacity-0 group-hover/btn:opacity-100 transition-opacity shadow-lg">
+                                <span className="pointer-events-none absolute bottom-full right-0 mb-1.5 px-2 py-1 rounded-lg bg-[#24212C] text-white text-[10px] font-bold whitespace-nowrap opacity-0 group-hover/btn:opacity-100 transition-opacity shadow-lg">
                                   Open POS
                                 </span>
                               </Link>
@@ -494,7 +480,7 @@ export function DevCoreAccountsSection() {
                                 ) : (
                                   <ShieldAlert className="w-4 h-4" />
                                 )}
-                                <span className="pointer-events-none absolute bottom-full right-0 mb-1.5 px-2 py-1 rounded-lg bg-[#0B1220] text-white text-[10px] font-bold whitespace-nowrap opacity-0 group-hover/btn:opacity-100 transition-opacity shadow-lg">
+                                <span className="pointer-events-none absolute bottom-full right-0 mb-1.5 px-2 py-1 rounded-lg bg-[#24212C] text-white text-[10px] font-bold whitespace-nowrap opacity-0 group-hover/btn:opacity-100 transition-opacity shadow-lg">
                                   {isSuspended ? 'Reactivate' : 'Suspend'}
                                 </span>
                               </button>
@@ -506,7 +492,7 @@ export function DevCoreAccountsSection() {
                                 className="relative group/btn p-2 rounded-xl text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition cursor-pointer"
                               >
                                 <Trash2 className="w-4 h-4" />
-                                <span className="pointer-events-none absolute bottom-full right-0 mb-1.5 px-2 py-1 rounded-lg bg-[#0B1220] text-white text-[10px] font-bold whitespace-nowrap opacity-0 group-hover/btn:opacity-100 transition-opacity shadow-lg">
+                                <span className="pointer-events-none absolute bottom-full right-0 mb-1.5 px-2 py-1 rounded-lg bg-[#24212C] text-white text-[10px] font-bold whitespace-nowrap opacity-0 group-hover/btn:opacity-100 transition-opacity shadow-lg">
                                   Delete
                                 </span>
                               </button>
@@ -524,8 +510,8 @@ export function DevCoreAccountsSection() {
             <div
               className={`px-6 py-3.5 border-t flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500 ${
                 isDark
-                  ? 'border-slate-800 bg-[#0B1220]/50'
-                  : 'border-slate-200/80 bg-slate-50/70'
+                  ? 'border-slate-800 bg-[#24212C]/50'
+                  : 'border-[#E9E0D3] bg-slate-50/70'
               }`}
             >
               <span className="font-medium">
@@ -539,7 +525,7 @@ export function DevCoreAccountsSection() {
                   type="button"
                   disabled={currentPage <= 1}
                   onClick={() => setCurrentPage((p) => p - 1)}
-                  className="p-1.5 rounded-xl border border-slate-200 dark:border-slate-700 disabled:opacity-40 hover:bg-white dark:hover:bg-slate-800 transition cursor-pointer"
+                  className="p-1.5 rounded-xl border border-[#E9E0D3] dark:border-slate-700 disabled:opacity-40 hover:bg-white dark:hover:bg-slate-800 transition cursor-pointer"
                 >
                   <ChevronLeft className="w-4 h-4" />
                 </button>
@@ -550,7 +536,7 @@ export function DevCoreAccountsSection() {
                   type="button"
                   disabled={currentPage >= totalPages}
                   onClick={() => setCurrentPage((p) => p + 1)}
-                  className="p-1.5 rounded-xl border border-slate-200 dark:border-slate-700 disabled:opacity-40 hover:bg-white dark:hover:bg-slate-800 transition cursor-pointer"
+                  className="p-1.5 rounded-xl border border-[#E9E0D3] dark:border-slate-700 disabled:opacity-40 hover:bg-white dark:hover:bg-slate-800 transition cursor-pointer"
                 >
                   <ChevronRight className="w-4 h-4" />
                 </button>
@@ -565,13 +551,13 @@ export function DevCoreAccountsSection() {
             <div
               className={`px-6 py-4 border-b flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs ${
                 isDark
-                  ? 'border-slate-800 bg-[#0B1220]/50'
-                  : 'border-slate-200/80 bg-slate-50/70'
+                  ? 'border-slate-800 bg-[#24212C]/50'
+                  : 'border-[#E9E0D3] bg-slate-50/70'
               }`}
             >
               <div className="flex items-center gap-2">
-                <Store className="w-4 h-4 text-[#1769E8]" />
-                <span className="font-bold text-[#0B1220] dark:text-white">
+                <Store className="w-4 h-4 text-[#25A56A]" />
+                <span className="font-bold text-[#24212C] dark:text-white">
                   Shop Onboarding Applications Queue
                 </span>
                 <span className="text-slate-400">({pendingApps.length} pending review)</span>
@@ -579,7 +565,7 @@ export function DevCoreAccountsSection() {
               <button
                 type="button"
                 onClick={() => setActiveTab('inbox')}
-                className="px-3.5 py-2 rounded-xl bg-[#1769E8] hover:bg-[#1358C7] text-white font-bold text-xs transition shadow-primary-glow flex items-center gap-1.5 cursor-pointer self-start sm:self-auto"
+                className="px-3.5 py-2 rounded-xl bg-[#25A56A] hover:bg-[#1B8754] text-white font-bold text-xs transition shadow-primary-glow flex items-center gap-1.5 cursor-pointer self-start sm:self-auto"
               >
                 <span>Open in Dev Core Inbox</span>
                 <ArrowUpRight className="w-3.5 h-3.5" />
@@ -591,8 +577,8 @@ export function DevCoreAccountsSection() {
                   <tr
                     className={`border-b text-[11px] font-bold uppercase tracking-wider ${
                       isDark
-                        ? 'border-slate-800 bg-[#0B1220]/70 text-slate-400'
-                        : 'border-slate-200/80 bg-slate-50/90 text-slate-500'
+                        ? 'border-slate-800 bg-[#24212C]/70 text-slate-400'
+                        : 'border-[#E9E0D3] bg-slate-50/90 text-slate-500'
                     }`}
                   >
                     <th className="py-3.5 px-6">Brand Name</th>
@@ -604,7 +590,7 @@ export function DevCoreAccountsSection() {
                     <th className="py-3.5 px-6 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className={`divide-y ${isDark ? 'divide-slate-800/80' : 'divide-slate-100'}`}>
+                <tbody className={`divide-y ${isDark ? 'divide-slate-800/80' : 'divide-[#E9E0D3]/70'}`}>
                   {pendingApps.length === 0 ? (
                     <tr>
                       <td colSpan={7} className="py-12 text-center text-slate-400">
@@ -616,10 +602,10 @@ export function DevCoreAccountsSection() {
                       <tr
                         key={app.id}
                         className={`transition ${
-                          isDark ? 'hover:bg-[#1769E8]/[0.08]' : 'hover:bg-[#EEF5FF]/55'
+                          isDark ? 'hover:bg-[#25A56A]/[0.08]' : 'hover:bg-[#E9F8F0]/55'
                         }`}
                       >
-                        <td className="py-4 px-6 font-bold text-[#0B1220] dark:text-white">
+                        <td className="py-4 px-6 font-bold text-[#24212C] dark:text-white">
                           {app.brandName}
                         </td>
                         <td className="py-4 px-5">
@@ -628,7 +614,7 @@ export function DevCoreAccountsSection() {
                           </span>
                           <span className="text-[11px] font-mono text-slate-400">{app.email}</span>
                         </td>
-                        <td className="py-4 px-5 font-mono text-xs font-bold text-[#1769E8]">
+                        <td className="py-4 px-5 font-mono text-xs font-bold text-[#25A56A]">
                           /{app.requestedUsername}
                         </td>
                         <td className="py-4 px-5">
@@ -649,7 +635,7 @@ export function DevCoreAccountsSection() {
                             <button
                               type="button"
                               onClick={() => handleApproveApp(app.id)}
-                              className="px-3 py-1.5 bg-[#1769E8] hover:bg-[#1358C7] text-white font-bold text-[10px] uppercase rounded-lg transition cursor-pointer"
+                              className="px-3 py-1.5 bg-[#25A56A] hover:bg-[#1B8754] text-white font-bold text-[10px] uppercase rounded-lg transition cursor-pointer"
                             >
                               Approve
                             </button>
@@ -674,22 +660,22 @@ export function DevCoreAccountsSection() {
 
       {/* MODAL: STORE DETAILS DOSSIER */}
       {selectedBrand && (
-        <div className="fixed inset-0 bg-[#0B1220]/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 bg-[#24212C]/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
           <div
-            className={`w-full max-w-lg rounded-3xl p-6 border shadow-2xl space-y-5 ${
+            className={`w-full max-w-lg rounded-[18px] p-6 border shadow-2xl space-y-5 ${
               isDark
                 ? 'bg-[#0F172A] border-slate-800 text-white'
-                : 'bg-white border-slate-200 text-slate-900'
+                : 'bg-white border-[#E9E0D3] text-slate-900'
             }`}
           >
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+            <div className="flex items-center justify-between pb-3 border-b border-[#E9E0D3]/70 dark:border-slate-800">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#1769E8] to-[#0B1220] text-white flex items-center justify-center font-bold">
+                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#25A56A] to-[#0B1220] text-white flex items-center justify-center font-bold">
                   <Store className="w-5 h-5" />
                 </div>
                 <div>
                   <h3 className="font-extrabold text-base">{selectedBrand.brandName}</h3>
-                  <span className="text-xs font-mono text-[#1769E8]">/{selectedBrand.brandId}</span>
+                  <span className="text-xs font-mono text-[#25A56A]">/{selectedBrand.brandId}</span>
                 </div>
               </div>
               <button
@@ -702,7 +688,7 @@ export function DevCoreAccountsSection() {
             </div>
 
             <div className="grid grid-cols-2 gap-3 text-xs">
-              <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/40">
+              <div className="p-3 rounded-[14px] bg-slate-50 dark:bg-slate-800/40">
                 <span className="text-slate-400 block text-[10px] uppercase font-bold">
                   Store Owner
                 </span>
@@ -710,7 +696,7 @@ export function DevCoreAccountsSection() {
                   {selectedBrand.ownerName}
                 </span>
               </div>
-              <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/40">
+              <div className="p-3 rounded-[14px] bg-slate-50 dark:bg-slate-800/40">
                 <span className="text-slate-400 block text-[10px] uppercase font-bold">
                   Contact Email
                 </span>
@@ -718,7 +704,7 @@ export function DevCoreAccountsSection() {
                   {selectedBrand.email}
                 </span>
               </div>
-              <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/40">
+              <div className="p-3 rounded-[14px] bg-slate-50 dark:bg-slate-800/40">
                 <span className="text-slate-400 block text-[10px] uppercase font-bold">
                   Plan Tier
                 </span>
@@ -726,7 +712,7 @@ export function DevCoreAccountsSection() {
                   {selectedBrand.planTier}
                 </span>
               </div>
-              <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/40">
+              <div className="p-3 rounded-[14px] bg-slate-50 dark:bg-slate-800/40">
                 <span className="text-slate-400 block text-[10px] uppercase font-bold">
                   Status
                 </span>
@@ -744,7 +730,7 @@ export function DevCoreAccountsSection() {
               <Link
                 href={`/login/${selectedBrand.brandId}`}
                 target="_blank"
-                className="flex-1 py-3 bg-[#1769E8] hover:bg-[#1358C7] text-white rounded-xl font-bold text-xs uppercase tracking-wider text-center flex items-center justify-center gap-2 transition shadow-primary-glow"
+                className="flex-1 py-3 bg-[#25A56A] hover:bg-[#1B8754] text-white rounded-xl font-bold text-xs uppercase tracking-wider text-center flex items-center justify-center gap-2 transition shadow-primary-glow"
               >
                 <span>Launch Terminal</span>
                 <ArrowUpRight className="w-3.5 h-3.5" />
@@ -763,12 +749,12 @@ export function DevCoreAccountsSection() {
 
       {/* MODAL: SUSPEND CONFIRMATION */}
       {suspendingBrand && (
-        <div className="fixed inset-0 bg-[#0B1220]/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 bg-[#24212C]/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
           <div
-            className={`w-full max-w-md rounded-3xl p-6 border shadow-2xl space-y-4 ${
+            className={`w-full max-w-md rounded-[18px] p-6 border shadow-2xl space-y-4 ${
               isDark
                 ? 'bg-[#0F172A] border-slate-800 text-white'
-                : 'bg-white border-slate-200 text-slate-900'
+                : 'bg-white border-[#E9E0D3] text-slate-900'
             }`}
           >
             <div className="flex items-center gap-3 text-rose-500">
@@ -788,10 +774,10 @@ export function DevCoreAccountsSection() {
               value={suspendReason}
               onChange={(e) => setSuspendReason(e.target.value)}
               placeholder="Reason for suspension (optional audit trail note)..."
-              className={`w-full p-3 rounded-2xl text-xs outline-none border ${
+              className={`w-full p-3 rounded-[14px] text-xs outline-none border ${
                 isDark
-                  ? 'bg-[#0B1220] border-slate-800 text-white'
-                  : 'bg-slate-50 border-slate-200 text-slate-900'
+                  ? 'bg-[#24212C] border-slate-800 text-white'
+                  : 'bg-[#FAF3E6] border-[#E9E0D3] text-slate-900'
               }`}
             />
 
@@ -817,12 +803,12 @@ export function DevCoreAccountsSection() {
 
       {/* MODAL: DELETE STORE CONFIRMATION */}
       {deletingBrand && (
-        <div className="fixed inset-0 bg-[#0B1220]/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 bg-[#24212C]/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
           <div
-            className={`w-full max-w-md rounded-3xl p-6 border shadow-2xl space-y-4 ${
+            className={`w-full max-w-md rounded-[18px] p-6 border shadow-2xl space-y-4 ${
               isDark
                 ? 'bg-[#0F172A] border-slate-800 text-white'
-                : 'bg-white border-slate-200 text-slate-900'
+                : 'bg-white border-[#E9E0D3] text-slate-900'
             }`}
           >
             <div className="flex items-center gap-3 text-rose-500">

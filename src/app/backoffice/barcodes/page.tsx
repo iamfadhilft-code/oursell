@@ -12,24 +12,7 @@ import {
   validateBarcode,
   generateCompliantBarcode,
 } from '@/utils/barcodeUtils';
-import {
-  Barcode,
-  Plus,
-  Search,
-  Filter,
-  Printer,
-  Sparkles,
-  CheckCircle2,
-  AlertTriangle,
-  Layers,
-  Clock,
-  Check,
-  RefreshCw,
-  Trash2,
-  Edit2,
-  FileText,
-  Package,
-} from 'lucide-react';
+import { Barcode, Plus, Search, Filter, Printer, Zap, CheckCircle2, AlertTriangle, Layers, Clock, Check, RefreshCw, Trash2, Edit2, FileText, Package } from 'lucide-react';
 
 export default function BarcodeStudioPage() {
   const { activeBrandId, currency } = usePosStore();
@@ -273,7 +256,7 @@ export default function BarcodeStudioPage() {
   const selectedProdForGen = products.find((p) => p.id === selectedProductId);
 
   return (
-    <div className="flex h-screen w-full bg-[#F8FAFC] text-slate-800 font-sans overflow-hidden select-none">
+    <div className="flex h-screen w-full bg-[#FAF3E6] text-[#24212C] font-sans overflow-hidden select-none">
       <PosSidebar />
 
       <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
@@ -284,12 +267,12 @@ export default function BarcodeStudioPage() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <div className="flex items-center gap-2">
-                <Barcode className="w-6 h-6 text-teal-600" />
-                <h1 className="text-xl font-black text-slate-900 tracking-tight">
+                <Barcode className="w-6 h-6 text-[#25A56A]" />
+                <h1 className="text-xl font-black text-[#24212C] tracking-tight">
                   Barcode Studio
                 </h1>
               </div>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs text-[#77716C] mt-0.5">
                 Generate real, physical-scannable EAN-13, UPC-A, Code 128, and QR labels with direct POS integration.
               </p>
             </div>
@@ -299,8 +282,8 @@ export default function BarcodeStudioPage() {
                 onClick={() => setActiveTab('generator')}
                 className={`px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 ${
                   activeTab === 'generator'
-                    ? 'bg-teal-600 text-white shadow-xs'
-                    : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
+                    ? 'bg-[#25A56A] text-white shadow-xs'
+                    : 'bg-white border border-[#E9E0D3] text-slate-700 hover:bg-[#FAF3E6]/70'
                 }`}
               >
                 <Plus className="w-4 h-4" />
@@ -310,8 +293,8 @@ export default function BarcodeStudioPage() {
                 onClick={() => setActiveTab('manager')}
                 className={`px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 ${
                   activeTab === 'manager'
-                    ? 'bg-teal-600 text-white shadow-xs'
-                    : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
+                    ? 'bg-[#25A56A] text-white shadow-xs'
+                    : 'bg-white border border-[#E9E0D3] text-slate-700 hover:bg-[#FAF3E6]/70'
                 }`}
               >
                 <Layers className="w-4 h-4" />
@@ -321,8 +304,8 @@ export default function BarcodeStudioPage() {
                 onClick={() => setActiveTab('history')}
                 className={`px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 ${
                   activeTab === 'history'
-                    ? 'bg-teal-600 text-white shadow-xs'
-                    : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
+                    ? 'bg-[#25A56A] text-white shadow-xs'
+                    : 'bg-white border border-[#E9E0D3] text-slate-700 hover:bg-[#FAF3E6]/70'
                 }`}
               >
                 <Clock className="w-4 h-4" />
@@ -333,7 +316,7 @@ export default function BarcodeStudioPage() {
 
           {/* Notice Feedback Banner */}
           {notice && (
-            <div className="p-3 bg-emerald-50 border border-emerald-300 rounded-2xl text-emerald-800 text-xs font-bold flex items-center gap-2">
+            <div className="p-3 bg-emerald-50 border border-emerald-300 rounded-[14px] text-emerald-800 text-xs font-bold flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
               <span>{notice}</span>
             </div>
@@ -341,38 +324,38 @@ export default function BarcodeStudioPage() {
 
           {/* 1. ACTUAL DATABASE METRIC SUMMARY CARDS */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <div className="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-xs">
-              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
+            <div className="bg-white border border-[#E9E0D3] rounded-[14px] p-4 shadow-xs">
+              <span className="text-[11px] font-bold text-[#77716C] uppercase tracking-wider block">
                 Total Barcodes
               </span>
-              <div className="text-2xl font-black text-slate-900 font-mono mt-0.5">
+              <div className="text-2xl font-black text-[#24212C] font-mono mt-0.5">
                 {totalBarcodes}
               </div>
-              <span className="text-[10px] text-teal-600 font-semibold">Active in registry</span>
+              <span className="text-[10px] text-[#25A56A] font-semibold">Active in registry</span>
             </div>
 
-            <div className="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-xs">
-              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
+            <div className="bg-white border border-[#E9E0D3] rounded-[14px] p-4 shadow-xs">
+              <span className="text-[11px] font-bold text-[#77716C] uppercase tracking-wider block">
                 Missing Barcodes
               </span>
               <div className="text-2xl font-black text-amber-700 font-mono mt-0.5">
                 {productsWithoutBarcode}
               </div>
-              <span className="text-[10px] text-slate-400">Products needing codes</span>
+              <span className="text-[10px] text-[#77716C]">Products needing codes</span>
             </div>
 
-            <div className="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-xs">
-              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
+            <div className="bg-white border border-[#E9E0D3] rounded-[14px] p-4 shadow-xs">
+              <span className="text-[11px] font-bold text-[#77716C] uppercase tracking-wider block">
                 Total Labels Printed
               </span>
-              <div className="text-2xl font-black text-slate-900 font-mono mt-0.5">
+              <div className="text-2xl font-black text-[#24212C] font-mono mt-0.5">
                 {totalPrintedCount}
               </div>
-              <span className="text-[10px] text-slate-400">Lifetime print audit</span>
+              <span className="text-[10px] text-[#77716C]">Lifetime print audit</span>
             </div>
 
-            <div className="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-xs">
-              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
+            <div className="bg-white border border-[#E9E0D3] rounded-[14px] p-4 shadow-xs">
+              <span className="text-[11px] font-bold text-[#77716C] uppercase tracking-wider block">
                 Scanner Latency
               </span>
               <div className="text-2xl font-black text-emerald-700 font-mono mt-0.5">
@@ -386,16 +369,16 @@ export default function BarcodeStudioPage() {
           {activeTab === 'manager' && (
             <div className="space-y-4">
               {/* Filter and Bulk Action Toolbar */}
-              <div className="bg-white p-4 rounded-3xl border border-slate-200/80 shadow-xs flex flex-wrap items-center justify-between gap-3 text-xs">
+              <div className="bg-white p-4 rounded-[18px] border border-[#E9E0D3] shadow-xs flex flex-wrap items-center justify-between gap-3 text-xs">
                 <div className="flex flex-1 items-center gap-3 min-w-[240px]">
                   <div className="relative flex-1">
-                    <Search className="w-4 h-4 absolute left-3.5 top-3 text-slate-400" />
+                    <Search className="w-4 h-4 absolute left-3.5 top-3 text-[#77716C]" />
                     <input
                       type="text"
                       placeholder="Search products by title, SKU, or barcode..."
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
-                      className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:border-teal-500 font-medium"
+                      className="w-full pl-10 pr-4 py-2 bg-[#FAF3E6]/65 border border-[#E9E0D3] rounded-xl focus:bg-white focus:outline-none focus:border-[#25A56A] font-medium"
                     />
                   </div>
 
@@ -404,7 +387,7 @@ export default function BarcodeStudioPage() {
                       type="checkbox"
                       checked={filterMissingOnly}
                       onChange={(e) => setFilterMissingOnly(e.target.checked)}
-                      className="w-4 h-4 rounded text-teal-600"
+                      className="w-4 h-4 rounded text-[#25A56A]"
                     />
                     <span>Unassigned Only</span>
                   </label>
@@ -413,16 +396,16 @@ export default function BarcodeStudioPage() {
                 <div className="flex items-center gap-2">
                   <button
                     onClick={handleBulkGenerateMissing}
-                    className="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold transition flex items-center gap-1.5"
+                    className="px-3.5 py-2 bg-[#F5EFE4] hover:bg-slate-200 text-slate-700 rounded-xl font-bold transition flex items-center gap-1.5"
                   >
-                    <Sparkles className="w-4 h-4 text-teal-600" />
+                    <Zap className="w-4 h-4 text-[#25A56A]" />
                     <span>Auto-Assign Missing</span>
                   </button>
 
                   <button
                     disabled={selectedProductIds.length === 0}
                     onClick={handleBulkPrint}
-                    className="px-4 py-2 bg-teal-600 hover:bg-teal-700 disabled:opacity-40 disabled:cursor-not-allowed text-white rounded-xl font-black transition flex items-center gap-1.5 shadow"
+                    className="px-4 py-2 bg-[#25A56A] hover:bg-[#1B8754] disabled:opacity-40 disabled:cursor-not-allowed text-white rounded-xl font-black transition flex items-center gap-1.5 shadow"
                   >
                     <Printer className="w-4 h-4" />
                     <span>Print Selected ({selectedProductIds.length})</span>
@@ -431,9 +414,9 @@ export default function BarcodeStudioPage() {
               </div>
 
               {/* Products Table with Checkboxes */}
-              <div className="bg-white border border-slate-200/80 rounded-3xl overflow-x-auto shadow-xs">
+              <div className="bg-white border border-[#E9E0D3] rounded-[18px] overflow-x-auto shadow-xs">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50 text-slate-400 uppercase font-mono text-[10px] border-b border-slate-200">
+                  <thead className="bg-[#FAF3E6]/65 text-[#77716C] uppercase font-mono text-[10px] border-b border-[#E9E0D3]">
                     <tr>
                       <th className="p-3.5 pl-5 w-10">
                         <input
@@ -443,7 +426,7 @@ export default function BarcodeStudioPage() {
                             selectedProductIds.length === filteredProducts.length
                           }
                           onChange={handleSelectAll}
-                          className="w-4 h-4 rounded text-teal-600"
+                          className="w-4 h-4 rounded text-[#25A56A]"
                         />
                       </th>
                       <th className="p-3.5">Product & SKU</th>
@@ -454,30 +437,30 @@ export default function BarcodeStudioPage() {
                       <th className="p-3.5 pr-5 text-right">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-[#E9E0D3]/70">
                     {filteredProducts.map((prod) => {
                       const isSelected = selectedProductIds.includes(prod.id);
                       const hasBarcode = Boolean(prod.barcode && prod.barcode.trim());
 
                       return (
-                        <tr key={prod.id} className="hover:bg-slate-50/60 transition">
+                        <tr key={prod.id} className="hover:bg-[#FAF3E6]/70 transition">
                           <td className="p-3.5 pl-5">
                             <input
                               type="checkbox"
                               checked={isSelected}
                               onChange={() => toggleSelectProduct(prod.id)}
-                              className="w-4 h-4 rounded text-teal-600"
+                              className="w-4 h-4 rounded text-[#25A56A]"
                             />
                           </td>
                           <td className="p-3.5">
-                            <div className="font-bold text-slate-900">{prod.title}</div>
-                            <span className="font-mono text-[10px] text-slate-400">
+                            <div className="font-bold text-[#24212C]">{prod.title}</div>
+                            <span className="font-mono text-[10px] text-[#77716C]">
                               SKU: {prod.sku} • {prod.category}
                             </span>
                           </td>
                           <td className="p-3.5 font-mono">
                             {hasBarcode ? (
-                              <span className="font-bold text-slate-800 bg-slate-100 px-2 py-0.5 rounded text-[11px]">
+                              <span className="font-bold text-slate-800 bg-[#F5EFE4] px-2 py-0.5 rounded text-[11px]">
                                 {prod.barcode}
                               </span>
                             ) : (
@@ -489,7 +472,7 @@ export default function BarcodeStudioPage() {
                           </td>
                           <td className="p-3.5">
                             {hasBarcode ? (
-                              <div className="w-32 bg-white p-1 rounded border border-slate-200 shadow-2xs">
+                              <div className="w-32 bg-white p-1 rounded border border-[#E9E0D3] shadow-2xs">
                                 <BarcodeRenderer
                                   type={prod.barcode.length === 13 || (prod.barcode.length === 12 && prod.barcode.startsWith('890')) ? 'EAN13' : 'CODE128'}
                                   value={prod.barcode}
@@ -502,7 +485,7 @@ export default function BarcodeStudioPage() {
                               <span className="text-slate-300 font-mono text-[10px]">—</span>
                             )}
                           </td>
-                          <td className="p-3.5 font-mono font-bold text-slate-900">
+                          <td className="p-3.5 font-mono font-bold text-[#24212C]">
                             {currency}{prod.sellingPrice.toFixed(2)}
                           </td>
                           <td className="p-3.5 text-center">
@@ -517,7 +500,7 @@ export default function BarcodeStudioPage() {
                                   [prod.id]: Math.max(1, parseInt(e.target.value) || 1),
                                 })
                               }
-                              className="w-16 px-2 py-1 text-center bg-slate-50 border border-slate-200 rounded-lg font-mono font-bold"
+                              className="w-16 px-2 py-1 text-center bg-[#FAF3E6]/65 border border-[#E9E0D3] rounded-lg font-mono font-bold"
                             />
                           </td>
                           <td className="p-3.5 pr-5 text-right space-x-1.5">
@@ -526,7 +509,7 @@ export default function BarcodeStudioPage() {
                                 handleSelectProductForGen(prod.id);
                                 setActiveTab('generator');
                               }}
-                              className="px-2.5 py-1 text-[11px] font-bold text-teal-700 bg-teal-50 hover:bg-teal-100 rounded-lg transition"
+                              className="px-2.5 py-1 text-[11px] font-bold text-[#25A56A] bg-[#E9F8F0] hover:bg-[#D1F2E1] rounded-lg transition"
                             >
                               Edit / Gen
                             </button>
@@ -545,7 +528,7 @@ export default function BarcodeStudioPage() {
                                 ]);
                                 setIsPrintModalOpen(true);
                               }}
-                              className="p-1.5 text-slate-500 hover:text-teal-700 disabled:opacity-30 rounded-lg hover:bg-slate-100 transition"
+                              className="p-1.5 text-[#77716C] hover:text-[#25A56A] disabled:opacity-30 rounded-lg hover:bg-[#F5EFE4] transition"
                               title="Print Single Label"
                             >
                               <Printer className="w-3.5 h-3.5" />
@@ -564,17 +547,17 @@ export default function BarcodeStudioPage() {
           {activeTab === 'generator' && (
             <div className="grid lg:grid-cols-2 gap-6">
               {/* Left: Input Form */}
-              <div className="bg-white border border-slate-200/80 rounded-3xl p-6 shadow-xs space-y-4">
-                <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                  <h3 className="font-extrabold text-sm text-slate-900">
+              <div className="bg-white border border-[#E9E0D3] rounded-[18px] p-6 shadow-xs space-y-4">
+                <div className="flex items-center justify-between border-b border-[#E9E0D3]/70 pb-3">
+                  <h3 className="font-extrabold text-sm text-[#24212C]">
                     Barcode Generator & Format Engine
                   </h3>
                   <button
                     type="button"
                     onClick={handleAutoGenerate}
-                    className="text-xs text-teal-600 hover:text-teal-700 font-bold flex items-center gap-1"
+                    className="text-xs text-[#25A56A] hover:text-[#25A56A] font-bold flex items-center gap-1"
                   >
-                    <Sparkles className="w-3.5 h-3.5" />
+                    <Zap className="w-3.5 h-3.5" />
                     Auto-Generate
                   </button>
                 </div>
@@ -586,7 +569,7 @@ export default function BarcodeStudioPage() {
                     <select
                       value={selectedProductId}
                       onChange={(e) => handleSelectProductForGen(e.target.value)}
-                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-semibold text-slate-800 focus:outline-none focus:border-teal-500"
+                      className="w-full px-3 py-2 bg-[#FAF3E6]/65 border border-[#E9E0D3] rounded-xl font-semibold text-slate-800 focus:outline-none focus:border-[#25A56A]"
                     >
                       {products.map((p) => (
                         <option key={p.id} value={p.id}>
@@ -598,18 +581,18 @@ export default function BarcodeStudioPage() {
 
                   {/* Product Info Readout */}
                   {selectedProdForGen && (
-                    <div className="grid grid-cols-3 gap-2 p-3 bg-slate-50 rounded-2xl border border-slate-100 text-[11px]">
+                    <div className="grid grid-cols-3 gap-2 p-3 bg-[#FAF3E6]/65 rounded-[14px] border border-[#E9E0D3]/70 text-[11px]">
                       <div>
-                        <span className="text-slate-400 block">Category</span>
+                        <span className="text-[#77716C] block">Category</span>
                         <strong className="text-slate-800">{selectedProdForGen.category}</strong>
                       </div>
                       <div>
-                        <span className="text-slate-400 block">SKU</span>
+                        <span className="text-[#77716C] block">SKU</span>
                         <strong className="text-slate-800 font-mono">{selectedProdForGen.sku}</strong>
                       </div>
                       <div>
-                        <span className="text-slate-400 block">Selling Price</span>
-                        <strong className="text-slate-900 font-mono">
+                        <span className="text-[#77716C] block">Selling Price</span>
+                        <strong className="text-[#24212C] font-mono">
                           {currency}{selectedProdForGen.sellingPrice.toFixed(2)}
                         </strong>
                       </div>
@@ -628,7 +611,7 @@ export default function BarcodeStudioPage() {
                           setBarcodeValue(generateCompliantBarcode(newType));
                           setValidationError(null);
                         }}
-                        className="w-full px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-xl font-semibold focus:outline-none focus:border-teal-500"
+                        className="w-full px-2.5 py-2 bg-[#FAF3E6]/65 border border-[#E9E0D3] rounded-xl font-semibold focus:outline-none focus:border-[#25A56A]"
                       >
                         <option value="EAN13">EAN-13 (13 Digits)</option>
                         <option value="EAN8">EAN-8 (8 Digits)</option>
@@ -642,7 +625,7 @@ export default function BarcodeStudioPage() {
                     <div className="col-span-2">
                       <div className="flex justify-between items-center mb-1">
                         <label className="font-bold text-slate-700">Barcode Value *</label>
-                        <span className="text-[10px] text-slate-400 font-mono">
+                        <span className="text-[10px] text-[#77716C] font-mono">
                           {barcodeValue.length} chars
                         </span>
                       </div>
@@ -654,7 +637,7 @@ export default function BarcodeStudioPage() {
                           setBarcodeValue(e.target.value);
                           setValidationError(null);
                         }}
-                        className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-mono font-bold text-slate-900 focus:bg-white focus:outline-none focus:border-teal-500"
+                        className="w-full px-3 py-2 bg-[#FAF3E6]/65 border border-[#E9E0D3] rounded-xl font-mono font-bold text-[#24212C] focus:bg-white focus:outline-none focus:border-[#25A56A]"
                       />
                     </div>
                   </div>
@@ -677,15 +660,15 @@ export default function BarcodeStudioPage() {
                       max="1000"
                       value={labelQuantity}
                       onChange={(e) => setLabelQuantity(Math.max(1, parseInt(e.target.value) || 1))}
-                      className="w-32 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-mono font-bold"
+                      className="w-32 px-3 py-2 bg-[#FAF3E6]/65 border border-[#E9E0D3] rounded-xl font-mono font-bold"
                     />
                   </div>
 
                   {/* Actions */}
-                  <div className="pt-2 flex gap-3 border-t border-slate-100">
+                  <div className="pt-2 flex gap-3 border-t border-[#E9E0D3]/70">
                     <button
                       type="submit"
-                      className="flex-1 py-3 bg-teal-600 hover:bg-teal-700 text-white rounded-2xl font-black text-xs shadow-md shadow-teal-600/20 transition flex items-center justify-center gap-1.5"
+                      className="flex-1 py-3 bg-[#25A56A] hover:bg-[#1B8754] text-white rounded-[14px] font-black text-xs shadow-md shadow-teal-600/20 transition flex items-center justify-center gap-1.5"
                     >
                       <Check className="w-4 h-4" />
                       <span>Save to Product</span>
@@ -694,7 +677,7 @@ export default function BarcodeStudioPage() {
                     <button
                       type="button"
                       onClick={handlePrintSingle}
-                      className="px-5 py-3 bg-slate-900 hover:bg-slate-800 text-white rounded-2xl font-bold text-xs transition flex items-center gap-1.5"
+                      className="px-5 py-3 bg-slate-900 hover:bg-slate-800 text-white rounded-[14px] font-bold text-xs transition flex items-center gap-1.5"
                     >
                       <Printer className="w-4 h-4" />
                       <span>Print Label</span>
@@ -704,19 +687,19 @@ export default function BarcodeStudioPage() {
               </div>
 
               {/* Right: Live Scannable Preview Card */}
-              <div className="bg-white border border-slate-200/80 rounded-3xl p-6 shadow-xs flex flex-col justify-between items-center text-center">
+              <div className="bg-white border border-[#E9E0D3] rounded-[18px] p-6 shadow-xs flex flex-col justify-between items-center text-center">
                 <div className="w-full">
-                  <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                    <h4 className="font-extrabold text-sm text-slate-900">
+                  <div className="flex items-center justify-between border-b border-[#E9E0D3]/70 pb-3">
+                    <h4 className="font-extrabold text-sm text-[#24212C]">
                       Live Physical Scannable Preview
                     </h4>
-                    <span className="text-[10px] font-mono font-bold bg-teal-50 text-teal-800 px-2 py-0.5 rounded">
+                    <span className="text-[10px] font-mono font-bold bg-[#E9F8F0] text-[#1B8754] px-2 py-0.5 rounded">
                       Standard 50×25mm Sticker
                     </span>
                   </div>
 
                   {/* Realistic Label Render Box */}
-                  <div className="my-8 mx-auto w-64 bg-white border-2 border-slate-800 rounded-xl p-3 shadow-md flex flex-col items-center justify-between text-slate-900 font-sans">
+                  <div className="my-8 mx-auto w-64 bg-white border-2 border-slate-800 rounded-xl p-3 shadow-md flex flex-col items-center justify-between text-[#24212C] font-sans">
                     <div className="font-bold text-xs truncate w-full text-center">
                       {selectedProdForGen ? selectedProdForGen.title : 'Sample Product Name'}
                     </div>
@@ -731,7 +714,7 @@ export default function BarcodeStudioPage() {
                       />
                     </div>
 
-                    <div className="w-full flex justify-between items-center font-mono text-[10px] border-t border-slate-200 pt-1">
+                    <div className="w-full flex justify-between items-center font-mono text-[10px] border-t border-[#E9E0D3] pt-1">
                       <span>{selectedProdForGen ? selectedProdForGen.sku : 'SKU-001'}</span>
                       <span className="font-bold">
                         {currency}
@@ -741,7 +724,7 @@ export default function BarcodeStudioPage() {
                   </div>
                 </div>
 
-                <div className="text-xs text-slate-400 max-w-sm">
+                <div className="text-xs text-[#77716C] max-w-sm">
                   This preview renders the exact optical bars and checksum digits that will be read by USB/Bluetooth handheld barcode scanners.
                 </div>
               </div>
@@ -750,9 +733,9 @@ export default function BarcodeStudioPage() {
 
           {/* TAB 3: PRINT LOGS AUDIT TRAIL */}
           {activeTab === 'history' && (
-            <div className="bg-white border border-slate-200/80 rounded-3xl overflow-x-auto shadow-xs">
+            <div className="bg-white border border-[#E9E0D3] rounded-[18px] overflow-x-auto shadow-xs">
               <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50 text-slate-400 uppercase font-mono text-[10px] border-b border-slate-200">
+                <thead className="bg-[#FAF3E6]/65 text-[#77716C] uppercase font-mono text-[10px] border-b border-[#E9E0D3]">
                   <tr>
                     <th className="p-3.5 pl-5">Product Name</th>
                     <th className="p-3.5">Barcode Value</th>
@@ -761,21 +744,21 @@ export default function BarcodeStudioPage() {
                     <th className="p-3.5 pr-5 text-right">Printed Timestamp</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-[#E9E0D3]/70">
                   {printLogs.length === 0 ? (
                     <tr>
-                      <td colSpan={5} className="p-8 text-center text-slate-400 text-xs">
+                      <td colSpan={5} className="p-8 text-center text-[#77716C] text-xs">
                         No print history recorded yet. Print labels using the buttons above.
                       </td>
                     </tr>
                   ) : (
                     printLogs.map((log) => (
-                      <tr key={log.id} className="hover:bg-slate-50/60 transition">
-                        <td className="p-3.5 pl-5 font-bold text-slate-900">{log.productName}</td>
-                        <td className="p-3.5 font-mono font-bold text-teal-700">{log.barcodeValue}</td>
+                      <tr key={log.id} className="hover:bg-[#FAF3E6]/70 transition">
+                        <td className="p-3.5 pl-5 font-bold text-[#24212C]">{log.productName}</td>
+                        <td className="p-3.5 font-mono font-bold text-[#25A56A]">{log.barcodeValue}</td>
                         <td className="p-3.5 font-mono">{log.labelCount} label(s)</td>
-                        <td className="p-3.5 font-mono text-slate-500">{log.labelSize}</td>
-                        <td className="p-3.5 pr-5 text-right font-mono text-slate-400 text-[11px]">
+                        <td className="p-3.5 font-mono text-[#77716C]">{log.labelSize}</td>
+                        <td className="p-3.5 pr-5 text-right font-mono text-[#77716C] text-[11px]">
                           {new Date(log.printedAt).toLocaleString()}
                         </td>
                       </tr>

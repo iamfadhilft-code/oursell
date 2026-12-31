@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { Product } from '@/types/pos';
-import { X, Barcode, Sparkles, Save, Loader2, AlertCircle } from 'lucide-react';
+import { X, Barcode, Zap, Save, Loader2, AlertCircle } from 'lucide-react';
 
 interface ExternalMetadata {
   source: string;
@@ -133,7 +133,7 @@ export function BarcodeUnknownProductModal({
 
   return (
     <div className="fixed inset-0 z-[9999] bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl border border-slate-200">
+      <div className="bg-white rounded-[18px] max-w-lg w-full overflow-hidden shadow-2xl border border-[#E9E0D3]">
         <div className="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <Barcode className="w-5 h-5 text-emerald-400" />
@@ -152,7 +152,7 @@ export function BarcodeUnknownProductModal({
         <form onSubmit={handleSubmit} className="p-6 space-y-4 text-xs">
           {externalMetadata?.title ? (
             <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 flex items-center gap-2 font-semibold">
-              <Sparkles className="w-4 h-4 shrink-0 text-emerald-600" />
+              <Zap className="w-4 h-4 shrink-0 text-emerald-600" />
               <span>Pre-filled verified product details from {externalMetadata.source}. Confirm price &amp; stock to save.</span>
             </div>
           ) : (
@@ -177,7 +177,7 @@ export function BarcodeUnknownProductModal({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Enter exact product name"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 font-semibold outline-none focus:border-teal-600"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-[#E9E0D3] font-semibold outline-none focus:border-teal-600"
             />
           </div>
 
@@ -188,7 +188,7 @@ export function BarcodeUnknownProductModal({
                 type="text"
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
-                className="w-full px-3.5 py-2 rounded-xl border border-slate-200 outline-none focus:border-teal-600"
+                className="w-full px-3.5 py-2 rounded-xl border border-[#E9E0D3] outline-none focus:border-teal-600"
               />
             </div>
             <div>
@@ -198,7 +198,7 @@ export function BarcodeUnknownProductModal({
                 value={unit}
                 onChange={(e) => setUnit(e.target.value)}
                 placeholder="Pcs, Kg, Pack"
-                className="w-full px-3.5 py-2 rounded-xl border border-slate-200 outline-none focus:border-teal-600"
+                className="w-full px-3.5 py-2 rounded-xl border border-[#E9E0D3] outline-none focus:border-teal-600"
               />
             </div>
           </div>
@@ -212,7 +212,7 @@ export function BarcodeUnknownProductModal({
                 min="0"
                 value={costPrice}
                 onChange={(e) => setCostPrice(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 font-mono"
+                className="w-full px-3 py-2 rounded-xl border border-[#E9E0D3] font-mono"
               />
             </div>
             <div>
@@ -237,7 +237,7 @@ export function BarcodeUnknownProductModal({
                 value={mrp}
                 onChange={(e) => setMrp(e.target.value)}
                 placeholder="Optional"
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 font-mono"
+                className="w-full px-3 py-2 rounded-xl border border-[#E9E0D3] font-mono"
               />
             </div>
           </div>
@@ -251,7 +251,7 @@ export function BarcodeUnknownProductModal({
                 required
                 value={stock}
                 onChange={(e) => setStock(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 font-mono font-bold"
+                className="w-full px-3 py-2 rounded-xl border border-[#E9E0D3] font-mono font-bold"
               />
             </div>
             <div>
@@ -261,7 +261,7 @@ export function BarcodeUnknownProductModal({
                 min="1"
                 value={lowStockThreshold}
                 onChange={(e) => setLowStockThreshold(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 font-mono"
+                className="w-full px-3 py-2 rounded-xl border border-[#E9E0D3] font-mono"
               />
             </div>
             <div>
@@ -272,7 +272,7 @@ export function BarcodeUnknownProductModal({
                 min="0"
                 value={taxRate}
                 onChange={(e) => setTaxRate(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 font-mono"
+                className="w-full px-3 py-2 rounded-xl border border-[#E9E0D3] font-mono"
               />
             </div>
           </div>
@@ -281,14 +281,14 @@ export function BarcodeUnknownProductModal({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2.5 rounded-xl border border-slate-200 font-bold"
+              className="px-4 py-2.5 rounded-xl border border-[#E9E0D3] font-bold"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-black inline-flex items-center gap-1.5 disabled:opacity-50"
+              className="px-5 py-2.5 rounded-xl bg-[#25A56A] hover:bg-[#1B8754] text-white font-black inline-flex items-center gap-1.5 disabled:opacity-50"
             >
               {saving ? (
                 <>

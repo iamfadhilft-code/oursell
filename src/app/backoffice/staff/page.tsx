@@ -19,24 +19,7 @@ import {
   deleteUnifiedStaff,
   toggleActiveUnifiedStaff,
 } from '@/utils/staffSync';
-import {
-  UserCheck,
-  Plus,
-  Key,
-  Shield,
-  Award,
-  DollarSign,
-  TrendingUp,
-  X,
-  CheckCircle2,
-  Lock,
-  Edit2,
-  Trash2,
-  AlertTriangle,
-  ArrowRight,
-  Sparkles,
-  Users,
-} from 'lucide-react';
+import { UserCheck, Plus, Key, Shield, Award, DollarSign, TrendingUp, X, CheckCircle2, Lock, Edit2, Trash2, AlertTriangle, ArrowRight, Zap, Users } from 'lucide-react';
 
 interface StaffDirectoryItem extends StaffUser {
   permissions?: StaffPermission[];
@@ -489,23 +472,23 @@ export default function StaffPage() {
   // If user lacks staff_manage permission, show access restriction view
   if (!canManageStaff) {
     return (
-      <div className="flex h-screen w-full bg-[#F8FAFC] text-slate-800 font-sans overflow-hidden select-none">
+      <div className="flex h-screen w-full bg-[#FAF3E6] text-[#24212C] font-sans overflow-hidden select-none">
         <PosSidebar />
         <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
           <PosHeader />
           <main className="flex-1 flex items-center justify-center p-6">
-            <div className="max-w-md w-full bg-white border border-slate-200 rounded-3xl p-8 shadow-sm text-center space-y-4">
-              <div className="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center mx-auto">
+            <div className="max-w-md w-full bg-white border border-[#E9E0D3] rounded-[18px] p-8 shadow-sm text-center space-y-4">
+              <div className="w-12 h-12 rounded-[14px] bg-amber-50 text-amber-600 flex items-center justify-center mx-auto">
                 <Lock className="w-6 h-6" />
               </div>
-              <h2 className="text-xl font-bold text-slate-900">Access Restricted to Administrators</h2>
-              <p className="text-xs text-slate-500 leading-relaxed">
+              <h2 className="text-xl font-bold text-[#24212C]">Access Restricted to Administrators</h2>
+              <p className="text-xs text-[#77716C] leading-relaxed">
                 You are currently working in <strong className="text-slate-700">Store Staff mode</strong>. Managing staff associates, configuring PIN credentials, and adjusting discount authorizations are restricted to Store Administrators.
               </p>
               <div className="pt-2">
                 <Link
                   href="/pos/register"
-                  className="w-full py-2.5 bg-teal-700 hover:bg-teal-800 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-2 transition shadow-xs"
+                  className="w-full py-2.5 bg-[#25A56A] hover:bg-[#1B8754] text-white font-bold text-xs rounded-xl flex items-center justify-center gap-2 transition shadow-xs"
                 >
                   <span>Return to POS Billing Register</span>
                   <ArrowRight className="w-4 h-4" />
@@ -519,7 +502,7 @@ export default function StaffPage() {
   }
 
   return (
-    <div className="flex h-screen w-full bg-[#F8FAFC] text-slate-800 font-sans overflow-hidden select-none">
+    <div className="flex h-screen w-full bg-[#FAF3E6] text-[#24212C] font-sans overflow-hidden select-none">
       <PosSidebar />
 
       <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
@@ -538,18 +521,18 @@ export default function StaffPage() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <div className="flex items-center gap-2">
-                <UserCheck className="w-6 h-6 text-teal-600" />
-                <h1 className="text-xl font-black text-slate-900 tracking-tight">
+                <UserCheck className="w-6 h-6 text-[#25A56A]" />
+                <h1 className="text-xl font-black text-[#24212C] tracking-tight">
                   Staff Permissions & PIN Management
                 </h1>
                 <span className="text-[10px] font-mono font-bold bg-slate-900 text-white px-2 py-0.5 rounded uppercase">
                   STORE_ADMIN
                 </span>
-                <span className="text-[10px] font-mono font-bold bg-teal-100 text-teal-800 px-2 py-0.5 rounded uppercase">
+                <span className="text-[10px] font-mono font-bold bg-[#D1F2E1] text-[#1B8754] px-2 py-0.5 rounded uppercase">
                   {planTier} Plan
                 </span>
               </div>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs text-[#77716C] mt-0.5">
                 Administer 4-digit cashier/manager PIN codes, discount authorization privileges, and sales commissions.
               </p>
             </div>
@@ -559,10 +542,10 @@ export default function StaffPage() {
                 onClick={handleOpenAdd}
                 disabled={isLimitReached}
                 title={isLimitReached ? 'Your staff limit has been reached. Upgrade to add more staff.' : 'Add Staff Associate'}
-                className={`px-4 py-2 rounded-2xl text-xs font-bold transition flex items-center gap-1.5 shadow ${
+                className={`px-4 py-2 rounded-[14px] text-xs font-bold transition flex items-center gap-1.5 shadow ${
                   isLimitReached
-                    ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
-                    : 'bg-teal-600 hover:bg-teal-700 text-white cursor-pointer'
+                    ? 'bg-slate-200 text-[#77716C] cursor-not-allowed'
+                    : 'bg-[#25A56A] hover:bg-[#1B8754] text-white cursor-pointer'
                 }`}
               >
                 <Plus className="w-4 h-4" />
@@ -572,24 +555,24 @@ export default function StaffPage() {
           </div>
 
           {/* STAFF USAGE & CAPACITY PROGRESS INDICATOR */}
-          <div className="bg-white border border-slate-200 rounded-3xl p-5 shadow-xs space-y-3">
+          <div className="bg-white border border-[#E9E0D3] rounded-[18px] p-5 shadow-xs space-y-3">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div className="flex items-center gap-2.5">
                 <div className={`w-8 h-8 rounded-xl flex items-center justify-center ${
-                  isLimitReached ? 'bg-rose-50 text-rose-600' : 'bg-teal-50 text-teal-600'
+                  isLimitReached ? 'bg-rose-50 text-rose-600' : 'bg-[#E9F8F0] text-[#25A56A]'
                 }`}>
                   <Users className="w-4 h-4" />
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold text-slate-900">
-                      Staff Usage: <strong className={isLimitReached ? 'text-rose-600' : 'text-teal-700'}>{activeStaffCount}/{effectiveLimit} Staff Accounts Used</strong>
+                    <span className="text-xs font-bold text-[#24212C]">
+                      Staff Usage: <strong className={isLimitReached ? 'text-rose-600' : 'text-[#25A56A]'}>{activeStaffCount}/{effectiveLimit} Staff Accounts Used</strong>
                     </span>
-                    <span className="text-[11px] font-mono text-slate-500">
+                    <span className="text-[11px] font-mono text-[#77716C]">
                       ({planTier || planName} Plan Limit)
                     </span>
                   </div>
-                  <span className="text-[11px] text-slate-500">
+                  <span className="text-[11px] text-[#77716C]">
                     {isLimitReached
                       ? planId === 'enterprise'
                         ? 'Maximum enterprise staff limit reached (5 accounts).'
@@ -602,23 +585,23 @@ export default function StaffPage() {
               {isLimitReached && planId !== 'enterprise' && (
                 <button
                   onClick={() => setIsGateModalOpen(true)}
-                  className="px-3.5 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-xs cursor-pointer self-start sm:self-auto"
+                  className="px-3.5 py-1.5 rounded-xl bg-[#25A56A] hover:bg-[#1B8754] text-white text-xs font-bold transition flex items-center gap-1.5 shadow-xs cursor-pointer self-start sm:self-auto"
                 >
-                  <Sparkles className="w-3.5 h-3.5" />
+                  <Zap className="w-3.5 h-3.5" />
                   <span>Upgrade Staff Limit</span>
                 </button>
               )}
             </div>
 
             {/* Visual Progress Bar */}
-            <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+            <div className="w-full bg-[#F5EFE4] rounded-full h-2 overflow-hidden">
               <div
                 className={`h-2 rounded-full transition-all duration-500 ${
                   isLimitReached
                     ? 'bg-rose-500'
                     : usagePercentage >= 80
                     ? 'bg-amber-500'
-                    : 'bg-teal-600'
+                    : 'bg-[#25A56A]'
                 }`}
                 style={{ width: `${usagePercentage}%` }}
               />
@@ -627,7 +610,7 @@ export default function StaffPage() {
 
           {/* Limit Reached Warning Alert */}
           {isLimitReached && (
-            <div className="bg-rose-50 border border-rose-200 rounded-2xl p-4 flex items-start gap-3 text-xs text-rose-900">
+            <div className="bg-rose-50 border border-rose-200 rounded-[14px] p-4 flex items-start gap-3 text-xs text-rose-900">
               <AlertTriangle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
               <div className="flex-1 space-y-1">
                 <h4 className="font-bold text-rose-950">Your staff limit has been reached.</h4>
@@ -639,7 +622,7 @@ export default function StaffPage() {
                   <div className="pt-1.5">
                     <button
                       onClick={() => setIsGateModalOpen(true)}
-                      className="text-xs font-bold text-teal-800 underline hover:text-teal-950 cursor-pointer"
+                      className="text-xs font-bold text-[#1B8754] underline hover:text-teal-950 cursor-pointer"
                     >
                       Contact Us to Request an Upgrade →
                     </button>
@@ -654,15 +637,15 @@ export default function StaffPage() {
             {staff.map((s) => (
               <div
                 key={s.id}
-                className="bg-white border border-slate-200 rounded-3xl p-5 shadow-xs space-y-4 hover:border-slate-300 transition"
+                className="bg-white border border-[#E9E0D3] rounded-[18px] p-5 shadow-xs space-y-4 hover:border-slate-300 transition"
               >
                 <div className="flex items-start justify-between">
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-2xl bg-teal-50 text-teal-700 flex items-center justify-center font-black text-sm">
+                    <div className="w-10 h-10 rounded-[14px] bg-[#E9F8F0] text-[#25A56A] flex items-center justify-center font-black text-sm">
                       {s.name.slice(0, 2).toUpperCase()}
                     </div>
                     <div>
-                      <h4 className="font-extrabold text-sm text-slate-900">{s.name}</h4>
+                      <h4 className="font-extrabold text-sm text-[#24212C]">{s.name}</h4>
                       <div className="flex items-center gap-1.5 mt-0.5">
                         <span
                           className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase font-mono ${
@@ -679,7 +662,7 @@ export default function StaffPage() {
                           className={`text-[9px] font-bold px-1.5 py-0.5 rounded uppercase font-mono ${
                             s.isActive !== false
                               ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                              : 'bg-slate-100 text-slate-500 border border-slate-200'
+                              : 'bg-[#F5EFE4] text-[#77716C] border border-[#E9E0D3]'
                           }`}
                         >
                           {s.isActive !== false ? 'ACTIVE' : 'DISABLED'}
@@ -702,14 +685,14 @@ export default function StaffPage() {
                     </button>
                     <button
                       onClick={() => handleOpenEdit(s)}
-                      className="p-1.5 text-slate-400 hover:text-teal-700 hover:bg-teal-50 rounded-lg transition cursor-pointer"
+                      className="p-1.5 text-[#77716C] hover:text-[#25A56A] hover:bg-[#E9F8F0] rounded-lg transition cursor-pointer"
                       title="Edit Staff User"
                     >
                       <Edit2 className="w-3.5 h-3.5" />
                     </button>
                     <button
                       onClick={() => setStaffToDelete(s)}
-                      className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition cursor-pointer"
+                      className="p-1.5 text-[#77716C] hover:text-red-600 hover:bg-red-50 rounded-lg transition cursor-pointer"
                       title="Delete Staff User"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -717,29 +700,29 @@ export default function StaffPage() {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2 text-xs bg-slate-50 p-3 rounded-2xl border border-slate-100 font-mono">
+                <div className="grid grid-cols-2 gap-2 text-xs bg-[#FAF3E6]/65 p-3 rounded-[14px] border border-[#E9E0D3]/70 font-mono">
                   <div>
-                    <span className="text-[10px] text-slate-400 block uppercase">Terminal PIN</span>
+                    <span className="text-[10px] text-[#77716C] block uppercase">Terminal PIN</span>
                     <span className="font-bold text-slate-800">{s.pin}</span>
                   </div>
                   <div>
-                    <span className="text-[10px] text-slate-400 block uppercase">Commission</span>
-                    <span className="font-bold text-teal-700">{(s.commissionRate * 100).toFixed(0)}% per sale</span>
+                    <span className="text-[10px] text-[#77716C] block uppercase">Commission</span>
+                    <span className="font-bold text-[#25A56A]">{(s.commissionRate * 100).toFixed(0)}% per sale</span>
                   </div>
-                  <div className="pt-1 border-t border-slate-200/60">
-                    <span className="text-[10px] text-slate-400 block uppercase">Discounts</span>
+                  <div className="pt-1 border-t border-[#E9E0D3]">
+                    <span className="text-[10px] text-[#77716C] block uppercase">Discounts</span>
                     <span className="font-bold text-slate-700">
                       {s.canGiveDiscount ? 'Authorized' : 'Restricted'}
                     </span>
                   </div>
-                  <div className="pt-1 border-t border-slate-200/60">
-                    <span className="text-[10px] text-slate-400 uppercase block">Sales Handled</span>
-                    <span className="font-bold text-slate-900">{currency}{s.totalSalesGenerated.toFixed(2)}</span>
+                  <div className="pt-1 border-t border-[#E9E0D3]">
+                    <span className="text-[10px] text-[#77716C] uppercase block">Sales Handled</span>
+                    <span className="font-bold text-[#24212C]">{currency}{s.totalSalesGenerated.toFixed(2)}</span>
                   </div>
                 </div>
 
                 <div className="flex items-center justify-between gap-2 pt-1 text-[11px]">
-                  <span className="text-slate-500 font-medium truncate">
+                  <span className="text-[#77716C] font-medium truncate">
                     {s.role === 'ADMIN' || s.permissions?.includes('all')
                       ? 'Full Store Access (All Modules)'
                       : `${s.permissions?.length || 0} Module Permission(s)`}
@@ -747,7 +730,7 @@ export default function StaffPage() {
                   <button
                     type="button"
                     onClick={() => handleOpenEdit(s)}
-                    className="px-2.5 py-1 rounded-lg bg-teal-50 text-teal-800 hover:bg-teal-100 font-bold shrink-0 transition cursor-pointer"
+                    className="px-2.5 py-1 rounded-lg bg-[#E9F8F0] text-[#1B8754] hover:bg-[#D1F2E1] font-bold shrink-0 transition cursor-pointer"
                   >
                     Staff Permissions
                   </button>
@@ -761,12 +744,12 @@ export default function StaffPage() {
       {/* ADD STAFF MODAL (Admin) */}
       {isAddStaffOpen && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-6 space-y-4">
-            <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-              <h3 className="font-extrabold text-sm text-slate-900">Add Staff User (Admin)</h3>
+          <div className="bg-white rounded-[18px] shadow-2xl max-w-sm w-full p-6 space-y-4">
+            <div className="flex items-center justify-between pb-2 border-b border-[#E9E0D3]/70">
+              <h3 className="font-extrabold text-sm text-[#24212C]">Add Staff User (Admin)</h3>
               <button
                 onClick={() => setIsAddStaffOpen(false)}
-                className="p-1 text-slate-400 hover:text-slate-600 rounded-lg"
+                className="p-1 text-[#77716C] hover:text-slate-600 rounded-lg"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -789,7 +772,7 @@ export default function StaffPage() {
                   placeholder="e.g. John Doe"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl"
+                  className="w-full px-3 py-2 bg-[#FAF3E6]/65 border border-[#E9E0D3] rounded-xl"
                 />
               </div>
 
@@ -806,7 +789,7 @@ export default function StaffPage() {
                     required
                     value={pin}
                     onChange={(e) => setPin(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-mono text-center text-lg font-bold"
+                    className="w-full px-3 py-2 bg-[#FAF3E6]/65 border border-[#E9E0D3] rounded-xl font-mono text-center text-lg font-bold"
                   />
                 </div>
                 <div>
@@ -814,7 +797,7 @@ export default function StaffPage() {
                   <select
                     value={role}
                     onChange={(e) => setRole(e.target.value as 'ADMIN' | 'MANAGER' | 'CASHIER')}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-bold"
+                    className="w-full px-3 py-2 bg-[#FAF3E6]/65 border border-[#E9E0D3] rounded-xl font-bold"
                   >
                     <option value="CASHIER">Cashier</option>
                     <option value="MANAGER">Store Manager</option>
@@ -830,7 +813,7 @@ export default function StaffPage() {
                   step="0.01"
                   value={commissionRate}
                   onChange={(e) => setCommissionRate(Number(e.target.value))}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-mono"
+                  className="w-full px-3 py-2 bg-[#FAF3E6]/65 border border-[#E9E0D3] rounded-xl font-mono"
                 />
               </div>
 
@@ -839,7 +822,7 @@ export default function StaffPage() {
                   type="checkbox"
                   checked={canGiveDiscount}
                   onChange={(e) => setCanGiveDiscount(e.target.checked)}
-                  className="w-4 h-4 rounded text-teal-600 focus:ring-teal-500"
+                  className="w-4 h-4 rounded text-[#25A56A] focus:ring-[#25A56A]/20"
                 />
                 <span className="font-semibold text-slate-700">Authorize Register Line Discounts</span>
               </label>
@@ -847,14 +830,14 @@ export default function StaffPage() {
               {role !== 'ADMIN' && (
                 <div className="pt-2 space-y-1.5">
                   <span className="block font-bold text-slate-600">Granular POS Permissions</span>
-                  <div className="grid grid-cols-2 gap-1.5 max-h-36 overflow-y-auto bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+                  <div className="grid grid-cols-2 gap-1.5 max-h-36 overflow-y-auto bg-[#FAF3E6]/65 p-2.5 rounded-xl border border-[#E9E0D3]">
                     {GRANULAR_PERMISSIONS.map((perm) => (
                       <label key={perm.key} className="flex items-center gap-1.5 cursor-pointer text-[11px]">
                         <input
                           type="checkbox"
                           checked={selectedPermissions.includes(perm.key)}
                           onChange={() => togglePermission(perm.key)}
-                          className="rounded text-teal-600"
+                          className="rounded text-[#25A56A]"
                         />
                         <span className="truncate font-medium text-slate-700">{perm.label}</span>
                       </label>
@@ -867,7 +850,7 @@ export default function StaffPage() {
                 <button
                   type="button"
                   onClick={() => setIsAddStaffOpen(false)}
-                  className="flex-1 py-2 text-xs font-bold text-slate-600 bg-slate-100 rounded-xl"
+                  className="flex-1 py-2 text-xs font-bold text-slate-600 bg-[#F5EFE4] rounded-xl"
                 >
                   Cancel
                 </button>
@@ -886,12 +869,12 @@ export default function StaffPage() {
       {/* EDIT STAFF MODAL (Admin) */}
       {isEditStaffOpen && editingStaff && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-6 space-y-4">
-            <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-              <h3 className="font-extrabold text-sm text-slate-900">Edit Staff Associate (Admin)</h3>
+          <div className="bg-white rounded-[18px] shadow-2xl max-w-sm w-full p-6 space-y-4">
+            <div className="flex items-center justify-between pb-2 border-b border-[#E9E0D3]/70">
+              <h3 className="font-extrabold text-sm text-[#24212C]">Edit Staff Associate (Admin)</h3>
               <button
                 onClick={() => setIsEditStaffOpen(false)}
-                className="p-1 text-slate-400 hover:text-slate-600 rounded-lg"
+                className="p-1 text-[#77716C] hover:text-slate-600 rounded-lg"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -913,7 +896,7 @@ export default function StaffPage() {
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-bold"
+                  className="w-full px-3 py-2 bg-[#FAF3E6]/65 border border-[#E9E0D3] rounded-xl font-bold"
                 />
               </div>
 
@@ -933,7 +916,7 @@ export default function StaffPage() {
                     placeholder={editingStaff.isSupabaseRecord ? '••••' : ''}
                     value={pin}
                     onChange={(e) => setPin(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-mono text-center text-lg font-bold"
+                    className="w-full px-3 py-2 bg-[#FAF3E6]/65 border border-[#E9E0D3] rounded-xl font-mono text-center text-lg font-bold"
                   />
                 </div>
                 <div>
@@ -941,7 +924,7 @@ export default function StaffPage() {
                   <select
                     value={role}
                     onChange={(e) => setRole(e.target.value as 'ADMIN' | 'MANAGER' | 'CASHIER')}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-bold"
+                    className="w-full px-3 py-2 bg-[#FAF3E6]/65 border border-[#E9E0D3] rounded-xl font-bold"
                   >
                     <option value="CASHIER">Cashier</option>
                     <option value="MANAGER">Store Manager</option>
@@ -957,7 +940,7 @@ export default function StaffPage() {
                   step="0.01"
                   value={commissionRate}
                   onChange={(e) => setCommissionRate(Number(e.target.value))}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-mono"
+                  className="w-full px-3 py-2 bg-[#FAF3E6]/65 border border-[#E9E0D3] rounded-xl font-mono"
                 />
               </div>
 
@@ -966,7 +949,7 @@ export default function StaffPage() {
                   type="checkbox"
                   checked={canGiveDiscount}
                   onChange={(e) => setCanGiveDiscount(e.target.checked)}
-                  className="w-4 h-4 rounded text-teal-600 focus:ring-teal-500"
+                  className="w-4 h-4 rounded text-[#25A56A] focus:ring-[#25A56A]/20"
                 />
                 <span className="font-semibold text-slate-700">Authorize Register Line Discounts</span>
               </label>
@@ -974,14 +957,14 @@ export default function StaffPage() {
               {role !== 'ADMIN' && (
                 <div className="pt-2 space-y-1.5">
                   <span className="block font-bold text-slate-600">Granular POS Permissions</span>
-                  <div className="grid grid-cols-2 gap-1.5 max-h-36 overflow-y-auto bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+                  <div className="grid grid-cols-2 gap-1.5 max-h-36 overflow-y-auto bg-[#FAF3E6]/65 p-2.5 rounded-xl border border-[#E9E0D3]">
                     {GRANULAR_PERMISSIONS.map((perm) => (
                       <label key={perm.key} className="flex items-center gap-1.5 cursor-pointer text-[11px]">
                         <input
                           type="checkbox"
                           checked={selectedPermissions.includes(perm.key)}
                           onChange={() => togglePermission(perm.key)}
-                          className="rounded text-teal-600"
+                          className="rounded text-[#25A56A]"
                         />
                         <span className="truncate font-medium text-slate-700">{perm.label}</span>
                       </label>
@@ -994,13 +977,13 @@ export default function StaffPage() {
                 <button
                   type="button"
                   onClick={() => setIsEditStaffOpen(false)}
-                  className="flex-1 py-2 text-xs font-bold text-slate-600 bg-slate-100 rounded-xl"
+                  className="flex-1 py-2 text-xs font-bold text-slate-600 bg-[#F5EFE4] rounded-xl"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="flex-[2] py-2 text-xs font-black text-white bg-teal-700 hover:bg-teal-800 rounded-xl shadow"
+                  className="flex-[2] py-2 text-xs font-black text-white bg-[#25A56A] hover:bg-[#1B8754] rounded-xl shadow"
                 >
                   Save Changes
                 </button>
@@ -1012,13 +995,13 @@ export default function StaffPage() {
       {/* DELETE STAFF CONFIRMATION MODAL */}
       {staffToDelete && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-6 space-y-4">
-            <div className="w-12 h-12 rounded-2xl bg-red-50 text-red-600 flex items-center justify-center mx-auto">
+          <div className="bg-white rounded-[18px] shadow-2xl max-w-sm w-full p-6 space-y-4">
+            <div className="w-12 h-12 rounded-[14px] bg-red-50 text-red-600 flex items-center justify-center mx-auto">
               <Trash2 className="w-6 h-6" />
             </div>
             <div className="text-center space-y-1">
-              <h3 className="font-extrabold text-base text-slate-900">Remove Staff Associate?</h3>
-              <p className="text-xs text-slate-500">
+              <h3 className="font-extrabold text-base text-[#24212C]">Remove Staff Associate?</h3>
+              <p className="text-xs text-[#77716C]">
                 Are you sure you want to permanently remove associate <strong className="text-slate-800">&quot;{staffToDelete.name}&quot;</strong>?
               </p>
             </div>
@@ -1026,7 +1009,7 @@ export default function StaffPage() {
               <button
                 type="button"
                 onClick={() => setStaffToDelete(null)}
-                className="flex-1 py-2.5 text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition"
+                className="flex-1 py-2.5 text-xs font-bold text-slate-600 bg-[#F5EFE4] hover:bg-slate-200 rounded-xl transition"
               >
                 Cancel
               </button>

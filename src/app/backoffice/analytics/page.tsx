@@ -13,32 +13,7 @@ import {
   seedRealisticRetailTransactions,
   clearDemoRetailTransactions,
 } from '@/utils/demoAnalyticsSeeder';
-import {
-  BarChart3,
-  TrendingUp,
-  DollarSign,
-  ShoppingBag,
-  Clock,
-  Sparkles,
-  ArrowUpRight,
-  ShieldCheck,
-  Lock,
-  Calendar,
-  RefreshCw,
-  Download,
-  PlusCircle,
-  Trash2,
-  CheckCircle2,
-  AlertCircle,
-  CreditCard,
-  Banknote,
-  QrCode,
-  BookOpen,
-  Package,
-  Layers,
-  ChevronRight,
-  Zap,
-} from 'lucide-react';
+import { BarChart3, TrendingUp, DollarSign, ShoppingBag, Clock, ArrowUpRight, ShieldCheck, Lock, Calendar, RefreshCw, Download, PlusCircle, Trash2, CheckCircle2, AlertCircle, CreditCard, Banknote, QrCode, BookOpen, Package, Layers, ChevronRight, Zap } from 'lucide-react';
 
 type TimeRange = 'TODAY' | 'YESTERDAY' | '7D' | '30D' | 'THIS_MONTH' | 'ALL';
 
@@ -387,7 +362,7 @@ export default function AnalyticsPage() {
   };
 
   return (
-    <div className="flex h-screen w-full bg-[#F8FAFC] text-slate-800 font-sans overflow-hidden select-none">
+    <div className="flex h-screen w-full bg-[#FAF3E6] text-[#24212C] font-sans overflow-hidden select-none">
       <PosSidebar />
 
       <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
@@ -397,25 +372,25 @@ export default function AnalyticsPage() {
           {/* Toast Notification Banner */}
           {notice && (
             <div
-              className={`p-3.5 rounded-2xl flex items-center justify-between text-xs font-semibold shadow-sm transition-all duration-300 ${
+              className={`p-3.5 rounded-[14px] flex items-center justify-between text-xs font-semibold shadow-sm transition-all duration-300 ${
                 notice.type === 'success'
                   ? 'bg-emerald-50 text-emerald-900 border border-emerald-200'
                   : notice.type === 'error'
                   ? 'bg-rose-50 text-rose-900 border border-rose-200'
-                  : 'bg-teal-50 text-teal-900 border border-teal-200'
+                  : 'bg-[#E9F8F0] text-[#156E44] border border-[#25A56A]/25'
               }`}
             >
               <div className="flex items-center gap-2">
                 {notice.type === 'success' ? (
                   <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
                 ) : (
-                  <AlertCircle className="w-4 h-4 text-teal-600 shrink-0" />
+                  <AlertCircle className="w-4 h-4 text-[#25A56A] shrink-0" />
                 )}
                 <span>{notice.message}</span>
               </div>
               <button
                 onClick={() => setNotice(null)}
-                className="text-[11px] font-bold text-slate-500 hover:text-slate-800 px-2 py-0.5 rounded cursor-pointer"
+                className="text-[11px] font-bold text-[#77716C] hover:text-slate-800 px-2 py-0.5 rounded cursor-pointer"
               >
                 Dismiss
               </button>
@@ -426,12 +401,12 @@ export default function AnalyticsPage() {
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div>
               <div className="flex items-center gap-2.5">
-                <div className="p-2 bg-teal-50 text-teal-700 rounded-xl border border-teal-100/80 shadow-xs">
-                  <BarChart3 className="w-5 h-5 text-teal-600" />
+                <div className="p-2 bg-[#E9F8F0] text-[#25A56A] rounded-xl border border-teal-100/80 shadow-xs">
+                  <BarChart3 className="w-5 h-5 text-[#25A56A]" />
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
-                    <h1 className="text-xl font-black text-slate-900 tracking-tight">
+                    <h1 className="text-xl font-black text-[#24212C] tracking-tight">
                       Bill & Basket Retail Analytics
                     </h1>
                     {/* Live Sync Beacon */}
@@ -443,7 +418,7 @@ export default function AnalyticsPage() {
                       LIVE FEED
                     </span>
                   </div>
-                  <p className="text-xs text-slate-500 mt-0.5">
+                  <p className="text-xs text-[#77716C] mt-0.5">
                     Live business intelligence: Gross margin, average order value, peak traffic, and co-purchase affinities.
                   </p>
                 </div>
@@ -453,7 +428,7 @@ export default function AnalyticsPage() {
             {/* Controls: Date Filter & Action Buttons */}
             <div className="flex flex-wrap items-center gap-2">
               {/* Time Range Pills */}
-              <div className="flex items-center bg-slate-200/60 p-1 rounded-2xl border border-slate-200 text-xs font-bold text-slate-600">
+              <div className="flex items-center bg-slate-200/60 p-1 rounded-[14px] border border-[#E9E0D3] text-xs font-bold text-slate-600">
                 {(
                   [
                     { id: 'TODAY', label: 'Today' },
@@ -469,8 +444,8 @@ export default function AnalyticsPage() {
                     onClick={() => setTimeRange(t.id)}
                     className={`px-3 py-1.5 rounded-xl transition-all cursor-pointer ${
                       timeRange === t.id
-                        ? 'bg-white text-teal-800 shadow-xs font-black'
-                        : 'hover:text-slate-900 hover:bg-slate-200/40'
+                        ? 'bg-white text-[#1B8754] shadow-xs font-black'
+                        : 'hover:text-[#24212C] hover:bg-slate-200/40'
                     }`}
                   >
                     {t.label}
@@ -483,19 +458,19 @@ export default function AnalyticsPage() {
                 onClick={() => loadData()}
                 disabled={isRefreshing}
                 title={`Last synced: ${lastRefreshed}`}
-                className="p-2 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200/80 rounded-2xl shadow-xs transition flex items-center gap-1.5 text-xs font-bold cursor-pointer disabled:opacity-50"
+                className="p-2 bg-white hover:bg-[#F5EFE4] text-slate-700 border border-[#E9E0D3] rounded-[14px] shadow-xs transition flex items-center gap-1.5 text-xs font-bold cursor-pointer disabled:opacity-50"
               >
-                <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin text-teal-600' : ''}`} />
+                <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin text-[#25A56A]' : ''}`} />
                 <span className="hidden sm:inline">Refresh</span>
               </button>
 
               {/* Export CSV */}
               <button
                 onClick={handleExportCsv}
-                className="p-2 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200/80 rounded-2xl shadow-xs transition flex items-center gap-1.5 text-xs font-bold cursor-pointer"
+                className="p-2 bg-white hover:bg-[#F5EFE4] text-slate-700 border border-[#E9E0D3] rounded-[14px] shadow-xs transition flex items-center gap-1.5 text-xs font-bold cursor-pointer"
                 title="Export report to CSV"
               >
-                <Download className="w-3.5 h-3.5 text-slate-500" />
+                <Download className="w-3.5 h-3.5 text-[#77716C]" />
                 <span className="hidden sm:inline">Export</span>
               </button>
 
@@ -505,7 +480,7 @@ export default function AnalyticsPage() {
                   <button
                     onClick={handleSeedDemoData}
                     disabled={isRefreshing}
-                    className="px-3 py-2 bg-teal-700 hover:bg-teal-800 text-white rounded-2xl shadow-xs transition flex items-center gap-1.5 text-xs font-black cursor-pointer active:scale-95"
+                    className="px-3 py-2 bg-[#25A56A] hover:bg-[#1B8754] text-white rounded-[14px] shadow-xs transition flex items-center gap-1.5 text-xs font-black cursor-pointer active:scale-95"
                     title="Generate realistic retail sales transactions to preview live analytics"
                   >
                     <Zap className="w-3.5 h-3.5 text-amber-300 fill-amber-300" />
@@ -517,7 +492,7 @@ export default function AnalyticsPage() {
                     <button
                       onClick={handleClearDemoData}
                       disabled={isRefreshing}
-                      className="p-2 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-2xl shadow-xs transition flex items-center gap-1 text-xs font-bold cursor-pointer"
+                      className="p-2 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-[14px] shadow-xs transition flex items-center gap-1 text-xs font-bold cursor-pointer"
                       title="Clear generated sample retail transactions"
                     >
                       <Trash2 className="w-3.5 h-3.5 text-rose-600" />
@@ -531,13 +506,13 @@ export default function AnalyticsPage() {
 
           {/* Empty State Banner (When 0 receipts exist) */}
           {totalOrdersCount === 0 && (
-            <div className="bg-gradient-to-r from-teal-50 via-emerald-50 to-sky-50 border border-teal-200/80 rounded-3xl p-5 shadow-xs flex flex-col md:flex-row items-center justify-between gap-4">
+            <div className="bg-gradient-to-r from-teal-50 via-emerald-50 to-sky-50 border border-[#25A56A]/25 rounded-[18px] p-5 shadow-xs flex flex-col md:flex-row items-center justify-between gap-4">
               <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-2xl bg-teal-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+                <div className="w-12 h-12 rounded-[14px] bg-[#25A56A] text-white flex items-center justify-center shrink-0 shadow-sm">
                   <ShoppingBag className="w-6 h-6" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-black text-slate-900">
+                  <h3 className="text-sm font-black text-[#24212C]">
                     No transactions recorded for {timeRange === 'ALL' ? 'this store' : timeRange.toLowerCase()} yet
                   </h3>
                   <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">
@@ -549,7 +524,7 @@ export default function AnalyticsPage() {
                 {isAdmin && (
                   <button
                     onClick={handleSeedDemoData}
-                    className="flex-1 md:flex-initial px-4 py-2.5 bg-teal-700 hover:bg-teal-800 text-white text-xs font-black rounded-xl shadow-xs transition flex items-center justify-center gap-2 cursor-pointer"
+                    className="flex-1 md:flex-initial px-4 py-2.5 bg-[#25A56A] hover:bg-[#1B8754] text-white text-xs font-black rounded-xl shadow-xs transition flex items-center justify-center gap-2 cursor-pointer"
                   >
                     <Zap className="w-4 h-4 text-amber-300 fill-amber-300" />
                     <span>Generate Sample Sales</span>
@@ -557,9 +532,9 @@ export default function AnalyticsPage() {
                 )}
                 <Link
                   href="/pos/register"
-                  className="flex-1 md:flex-initial px-4 py-2.5 bg-white hover:bg-slate-50 text-slate-800 border border-slate-200 text-xs font-bold rounded-xl shadow-xs transition flex items-center justify-center gap-1.5"
+                  className="flex-1 md:flex-initial px-4 py-2.5 bg-white hover:bg-[#FAF3E6]/70 text-slate-800 border border-[#E9E0D3] text-xs font-bold rounded-xl shadow-xs transition flex items-center justify-center gap-1.5"
                 >
-                  <ShoppingBag className="w-3.5 h-3.5 text-teal-600" />
+                  <ShoppingBag className="w-3.5 h-3.5 text-[#25A56A]" />
                   <span>Open Register</span>
                 </Link>
               </div>
@@ -569,11 +544,11 @@ export default function AnalyticsPage() {
           {/* 4 Major KPI Cards */}
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {/* Total Gross Revenue */}
-            <div className="bg-white border border-slate-200/80 rounded-3xl p-5 space-y-1.5 shadow-xs relative overflow-hidden group hover:border-teal-300/60 transition">
-              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
+            <div className="bg-white border border-[#E9E0D3] rounded-[18px] p-5 space-y-1.5 shadow-xs relative overflow-hidden group hover:border-[#25A56A]/35 transition">
+              <span className="text-[11px] font-bold text-[#77716C] uppercase tracking-wider block">
                 Total Gross Revenue
               </span>
-              <div className="text-2xl font-black text-slate-900 font-mono tracking-tight">
+              <div className="text-2xl font-black text-[#24212C] font-mono tracking-tight">
                 {safeCurrency}{totalGrossRevenue.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </div>
               <div className="flex items-center justify-between pt-1">
@@ -581,7 +556,7 @@ export default function AnalyticsPage() {
                   <ArrowUpRight className="w-3.5 h-3.5 text-emerald-600" />
                   Verified from {totalOrdersCount} {totalOrdersCount === 1 ? 'receipt' : 'receipts'}
                 </span>
-                <span className="text-[10px] text-slate-400 font-mono">
+                <span className="text-[10px] text-[#77716C] font-mono">
                   {totalItemsSold} items
                 </span>
               </div>
@@ -589,9 +564,9 @@ export default function AnalyticsPage() {
 
             {/* Net Profit Margin (Gated by Pro/Enterprise or dynamic calculation) */}
             {isAdvancedAnalyticsAllowed ? (
-              <div className="bg-white border border-slate-200/80 rounded-3xl p-5 space-y-1.5 shadow-xs relative overflow-hidden group hover:border-teal-300/60 transition">
+              <div className="bg-white border border-[#E9E0D3] rounded-[18px] p-5 space-y-1.5 shadow-xs relative overflow-hidden group hover:border-[#25A56A]/35 transition">
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
+                  <span className="text-[11px] font-bold text-[#77716C] uppercase tracking-wider block">
                     Net Profit Margin
                   </span>
                   {totalGrossRevenue > 0 && (
@@ -600,7 +575,7 @@ export default function AnalyticsPage() {
                         marginPercent >= 35
                           ? 'bg-emerald-50 text-emerald-800'
                           : marginPercent >= 20
-                          ? 'bg-teal-50 text-teal-800'
+                          ? 'bg-[#E9F8F0] text-[#1B8754]'
                           : 'bg-amber-50 text-amber-800'
                       }`}
                     >
@@ -608,18 +583,18 @@ export default function AnalyticsPage() {
                     </span>
                   )}
                 </div>
-                <div className="text-2xl font-black text-teal-700 font-mono tracking-tight">
+                <div className="text-2xl font-black text-[#25A56A] font-mono tracking-tight">
                   {marginPercent.toFixed(1)}%
                 </div>
-                <div className="text-[10px] text-slate-400 flex items-center justify-between pt-1">
+                <div className="text-[10px] text-[#77716C] flex items-center justify-between pt-1">
                   <span>Gross Profit: {safeCurrency}{grossProfit.toFixed(2)}</span>
-                  <span className="font-mono text-slate-400">Cost: {safeCurrency}{totalCost.toFixed(0)}</span>
+                  <span className="font-mono text-[#77716C]">Cost: {safeCurrency}{totalCost.toFixed(0)}</span>
                 </div>
               </div>
             ) : (
-              <div className="bg-white border border-slate-200/80 rounded-3xl p-5 space-y-1.5 shadow-xs relative overflow-hidden">
+              <div className="bg-white border border-[#E9E0D3] rounded-[18px] p-5 space-y-1.5 shadow-xs relative overflow-hidden">
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
+                  <span className="text-[11px] font-bold text-[#77716C] uppercase tracking-wider block">
                     Net Profit Margin
                   </span>
                   <span className="text-[9px] font-bold font-mono px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 flex items-center gap-1">
@@ -631,7 +606,7 @@ export default function AnalyticsPage() {
                 </div>
                 <button
                   onClick={() => setIsGateOpen(true)}
-                  className="text-[10px] text-teal-700 font-bold hover:underline flex items-center gap-1 cursor-pointer pt-1"
+                  className="text-[10px] text-[#25A56A] font-bold hover:underline flex items-center gap-1 cursor-pointer pt-1"
                 >
                   Requires Professional Plan →
                 </button>
@@ -639,32 +614,32 @@ export default function AnalyticsPage() {
             )}
 
             {/* Average Order Value (AOV) */}
-            <div className="bg-white border border-slate-200/80 rounded-3xl p-5 space-y-1.5 shadow-xs relative overflow-hidden group hover:border-teal-300/60 transition">
-              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
+            <div className="bg-white border border-[#E9E0D3] rounded-[18px] p-5 space-y-1.5 shadow-xs relative overflow-hidden group hover:border-[#25A56A]/35 transition">
+              <span className="text-[11px] font-bold text-[#77716C] uppercase tracking-wider block">
                 Average Order Value (AOV)
               </span>
-              <div className="text-2xl font-black text-slate-900 font-mono tracking-tight">
+              <div className="text-2xl font-black text-[#24212C] font-mono tracking-tight">
                 {safeCurrency}{aov.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </div>
-              <div className="text-[10px] text-slate-400 pt-1 flex items-center justify-between">
+              <div className="text-[10px] text-[#77716C] pt-1 flex items-center justify-between">
                 <span>Per customer checkout</span>
-                <span className="text-teal-700 font-bold">
+                <span className="text-[#25A56A] font-bold">
                   {totalOrdersCount > 0 ? `${(totalGrossRevenue / Math.max(totalOrdersCount, 1)).toFixed(0)} / ticket` : '—'}
                 </span>
               </div>
             </div>
 
             {/* Units Per Transaction (UPT) */}
-            <div className="bg-white border border-slate-200/80 rounded-3xl p-5 space-y-1.5 shadow-xs relative overflow-hidden group hover:border-teal-300/60 transition">
-              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
+            <div className="bg-white border border-[#E9E0D3] rounded-[18px] p-5 space-y-1.5 shadow-xs relative overflow-hidden group hover:border-[#25A56A]/35 transition">
+              <span className="text-[11px] font-bold text-[#77716C] uppercase tracking-wider block">
                 Units Per Transaction (UPT)
               </span>
-              <div className="text-2xl font-black text-slate-900 font-mono tracking-tight">
+              <div className="text-2xl font-black text-[#24212C] font-mono tracking-tight">
                 {upt.toFixed(1)} items
               </div>
               <div className="text-[10px] pt-1 flex items-center justify-between">
-                <span className="text-teal-600 font-bold">Basket density factor</span>
-                <span className="text-slate-400 font-mono">{totalItemsSold} total units</span>
+                <span className="text-[#25A56A] font-bold">Basket density factor</span>
+                <span className="text-[#77716C] font-mono">{totalItemsSold} total units</span>
               </div>
             </div>
           </div>
@@ -672,11 +647,11 @@ export default function AnalyticsPage() {
           {/* Middle Two Columns: Hourly Traffic & Basket Affinity */}
           <div className="relative">
             {!isAdvancedAnalyticsAllowed && (
-              <div className="absolute inset-0 z-20 bg-slate-900/10 backdrop-blur-[3px] rounded-3xl flex flex-col items-center justify-center p-6 text-center border border-slate-200/50">
-                <div className="w-12 h-12 rounded-2xl bg-slate-900 text-white flex items-center justify-center shadow-lg mb-3">
+              <div className="absolute inset-0 z-20 bg-slate-900/10 backdrop-blur-[3px] rounded-[18px] flex flex-col items-center justify-center p-6 text-center border border-[#E9E0D3]">
+                <div className="w-12 h-12 rounded-[14px] bg-slate-900 text-white flex items-center justify-center shadow-lg mb-3">
                   <Lock className="w-6 h-6 text-teal-400" />
                 </div>
-                <h3 className="text-base font-black text-slate-900">
+                <h3 className="text-base font-black text-[#24212C]">
                   Advanced Retail Analytics Locked
                 </h3>
                 <p className="text-xs text-slate-600 max-w-md mt-1 mb-4 leading-relaxed">
@@ -685,9 +660,9 @@ export default function AnalyticsPage() {
                 </p>
                 <button
                   onClick={() => setIsGateOpen(true)}
-                  className="px-5 py-2.5 bg-teal-700 hover:bg-teal-800 text-white text-xs font-black rounded-xl shadow-md transition flex items-center gap-2 cursor-pointer"
+                  className="px-5 py-2.5 bg-[#25A56A] hover:bg-[#1B8754] text-white text-xs font-black rounded-xl shadow-md transition flex items-center gap-2 cursor-pointer"
                 >
-                  <Sparkles className="w-4 h-4 text-teal-300" />
+                  <Zap className="w-4 h-4 text-teal-300" />
                   <span>Upgrade to Professional Plan</span>
                 </button>
               </div>
@@ -695,54 +670,54 @@ export default function AnalyticsPage() {
 
             <div className={`grid lg:grid-cols-2 gap-5 ${!isAdvancedAnalyticsAllowed ? 'filter blur-[3px] pointer-events-none select-none opacity-40' : ''}`}>
               {/* Hourly Traffic Bar Chart */}
-              <div className="bg-white border border-slate-200/80 rounded-3xl p-6 shadow-xs flex flex-col justify-between">
+              <div className="bg-white border border-[#E9E0D3] rounded-[18px] p-6 shadow-xs flex flex-col justify-between">
                 <div>
-                  <div className="flex items-center justify-between pb-4 border-b border-slate-100">
+                  <div className="flex items-center justify-between pb-4 border-b border-[#E9E0D3]/70">
                     <div>
                       <div className="flex items-center gap-2">
-                        <Clock className="w-4 h-4 text-teal-600" />
-                        <h3 className="font-extrabold text-sm text-slate-900">
+                        <Clock className="w-4 h-4 text-[#25A56A]" />
+                        <h3 className="font-extrabold text-sm text-[#24212C]">
                           Hourly Traffic & Checkout Heatmap
                         </h3>
                       </div>
-                      <p className="text-[11px] text-slate-400 mt-0.5">
+                      <p className="text-[11px] text-[#77716C] mt-0.5">
                         Peak customer counter rush hours across store operating day (08:00 - 22:00)
                       </p>
                     </div>
 
                     {/* Dynamic Peak Rush Hour Badge */}
                     {peakSlot ? (
-                      <span className="text-xs font-mono font-bold text-teal-800 bg-teal-50 border border-teal-200/70 px-2.5 py-1 rounded-xl shadow-2xs">
+                      <span className="text-xs font-mono font-bold text-[#1B8754] bg-[#E9F8F0] border border-[#25A56A]/25 px-2.5 py-1 rounded-xl shadow-2xs">
                         Peak: {peakSlot.slot}
                       </span>
                     ) : (
-                      <span className="text-xs font-mono text-slate-400 bg-slate-100 px-2.5 py-1 rounded-xl">
+                      <span className="text-xs font-mono text-[#77716C] bg-[#F5EFE4] px-2.5 py-1 rounded-xl">
                         No traffic yet
                       </span>
                     )}
                   </div>
 
                   {/* Active Tooltip / Hover Banner */}
-                  <div className="h-6 mt-3 flex items-center justify-between text-[11px] font-mono text-slate-500">
+                  <div className="h-6 mt-3 flex items-center justify-between text-[11px] font-mono text-[#77716C]">
                     {hoveredHour ? (
-                      <div className="flex items-center gap-3 bg-slate-50 px-3 py-1 rounded-lg border border-slate-200/70 w-full animate-fadeIn">
-                        <span className="font-bold text-slate-900">
+                      <div className="flex items-center gap-3 bg-[#FAF3E6]/65 px-3 py-1 rounded-lg border border-[#E9E0D3] w-full animate-fadeIn">
+                        <span className="font-bold text-[#24212C]">
                           {hoveredHour.hour} ({hoveredHour.displayHour})
                         </span>
-                        <span className="text-teal-700 font-bold">
+                        <span className="text-[#25A56A] font-bold">
                           {hoveredHour.count} {hoveredHour.count === 1 ? 'sale' : 'sales'}
                         </span>
                         <span className="text-slate-700">
                           Gross: {safeCurrency}{hoveredHour.revenue.toFixed(2)}
                         </span>
                         {totalOrdersCount > 0 && (
-                          <span className="text-slate-400 ml-auto">
+                          <span className="text-[#77716C] ml-auto">
                             {((hoveredHour.count / totalOrdersCount) * 100).toFixed(0)}% of period
                           </span>
                         )}
                       </div>
                     ) : (
-                      <span className="text-slate-400 italic">
+                      <span className="text-[#77716C] italic">
                         {maxHourlyCount > 0
                           ? 'Hover over any hour column to view checkout volume and revenue'
                           : 'No completed transactions recorded in this time range'}
@@ -766,7 +741,7 @@ export default function AnalyticsPage() {
                           className="flex-1 flex flex-col items-center gap-1.5 group cursor-pointer"
                         >
                           {/* Column Bar Container */}
-                          <div className="w-full bg-slate-100/90 rounded-t-lg h-32 flex items-end overflow-hidden p-0.5">
+                          <div className="w-full bg-[#F5EFE4] rounded-t-lg h-32 flex items-end overflow-hidden p-0.5">
                             {h.count > 0 ? (
                               <div
                                 style={{ height: `${heightPercent}%` }}
@@ -787,8 +762,8 @@ export default function AnalyticsPage() {
                           <span
                             className={`text-[9px] font-mono transition-colors ${
                               h.count > 0
-                                ? 'text-slate-700 font-bold group-hover:text-teal-700'
-                                : 'text-slate-400 group-hover:text-slate-600'
+                                ? 'text-slate-700 font-bold group-hover:text-[#25A56A]'
+                                : 'text-[#77716C] group-hover:text-slate-600'
                             }`}
                           >
                             {h.hour.slice(0, 2)}h
@@ -800,10 +775,10 @@ export default function AnalyticsPage() {
                 </div>
 
                 {/* Hourly Heatmap Summary Footnote */}
-                <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500 font-medium">
+                <div className="pt-3 border-t border-[#E9E0D3]/70 flex items-center justify-between text-[11px] text-[#77716C] font-medium">
                   <span>Store Hours: 08:00 AM - 10:00 PM</span>
                   {peakSlot && (
-                    <span className="text-teal-700 font-bold">
+                    <span className="text-[#25A56A] font-bold">
                       Highest Rush: {peakSlot.count} checkouts ({safeCurrency}{peakSlot.revenue.toFixed(0)})
                     </span>
                   )}
@@ -811,17 +786,17 @@ export default function AnalyticsPage() {
               </div>
 
               {/* Market Basket Affinity (Real Cross-sell analysis) */}
-              <div className="bg-white border border-slate-200/80 rounded-3xl p-6 shadow-xs flex flex-col justify-between">
+              <div className="bg-white border border-[#E9E0D3] rounded-[18px] p-6 shadow-xs flex flex-col justify-between">
                 <div>
-                  <div className="flex items-center justify-between pb-4 border-b border-slate-100">
+                  <div className="flex items-center justify-between pb-4 border-b border-[#E9E0D3]/70">
                     <div>
                       <div className="flex items-center gap-2">
-                        <Sparkles className="w-4 h-4 text-amber-500" />
-                        <h3 className="font-extrabold text-sm text-slate-900">
+                        <Zap className="w-4 h-4 text-amber-500" />
+                        <h3 className="font-extrabold text-sm text-[#24212C]">
                           Market Basket Affinity Analysis
                         </h3>
                       </div>
-                      <p className="text-[11px] text-slate-400 mt-0.5">
+                      <p className="text-[11px] text-[#77716C] mt-0.5">
                         Products most frequently purchased together on same bill (Apriori AI)
                       </p>
                     </div>
@@ -836,18 +811,18 @@ export default function AnalyticsPage() {
                       topPairings.map((pair, idx) => (
                         <div
                           key={idx}
-                          className="p-3 bg-slate-50 hover:bg-slate-100/80 border border-slate-200/80 rounded-2xl flex items-center justify-between text-xs transition group"
+                          className="p-3 bg-[#FAF3E6]/65 hover:bg-[#F5EFE4] border border-[#E9E0D3] rounded-[14px] flex items-center justify-between text-xs transition group"
                         >
                           <div className="flex items-center gap-2.5 min-w-0 pr-2">
-                            <span className="w-5 h-5 rounded-full bg-teal-100 text-teal-800 font-bold text-[10px] flex items-center justify-center shrink-0">
+                            <span className="w-5 h-5 rounded-full bg-[#D1F2E1] text-[#1B8754] font-bold text-[10px] flex items-center justify-center shrink-0">
                               #{idx + 1}
                             </span>
                             <div className="truncate">
-                              <span className="font-bold text-slate-800 group-hover:text-teal-900">
+                              <span className="font-bold text-slate-800 group-hover:text-[#156E44]">
                                 {pair.itemA}
                               </span>
-                              <span className="text-teal-600 font-bold mx-1.5">+</span>
-                              <span className="font-bold text-slate-800 group-hover:text-teal-900">
+                              <span className="text-[#25A56A] font-bold mx-1.5">+</span>
+                              <span className="font-bold text-slate-800 group-hover:text-[#156E44]">
                                 {pair.itemB}
                               </span>
                             </div>
@@ -857,7 +832,7 @@ export default function AnalyticsPage() {
                             <div className="font-mono text-slate-800 text-[11px] font-black">
                               {pair.count} {pair.count === 1 ? 'time' : 'times'}
                             </div>
-                            <div className="text-[9px] font-mono text-teal-700 font-bold">
+                            <div className="text-[9px] font-mono text-[#25A56A] font-bold">
                               {pair.supportPercent.toFixed(0)}% co-occurrence
                             </div>
                           </div>
@@ -865,22 +840,22 @@ export default function AnalyticsPage() {
                       ))
                     ) : (
                       /* Empty State for Affinity */
-                      <div className="py-8 text-center space-y-3 bg-slate-50/60 rounded-2xl border border-dashed border-slate-200 p-4">
-                        <div className="w-10 h-10 rounded-full bg-teal-100 text-teal-700 flex items-center justify-center mx-auto">
+                      <div className="py-8 text-center space-y-3 bg-[#FAF3E6]/65 rounded-[14px] border border-dashed border-[#E9E0D3] p-4">
+                        <div className="w-10 h-10 rounded-full bg-[#D1F2E1] text-[#25A56A] flex items-center justify-center mx-auto">
                           <ShoppingBag className="w-5 h-5" />
                         </div>
                         <div>
                           <h4 className="text-xs font-bold text-slate-800">
                             Awaiting Multi-Item Baskets
                           </h4>
-                          <p className="text-[11px] text-slate-500 max-w-xs mx-auto mt-1 leading-relaxed">
+                          <p className="text-[11px] text-[#77716C] max-w-xs mx-auto mt-1 leading-relaxed">
                             When customers purchase 2 or more products together in a single receipt, the algorithmic affinity engine will identify cross-selling co-purchase pairs here.
                           </p>
                         </div>
                         {isAdmin && (
                           <button
                             onClick={handleSeedDemoData}
-                            className="px-4 py-2 bg-teal-700 hover:bg-teal-800 text-white text-[11px] font-black rounded-xl shadow-xs transition inline-flex items-center gap-1.5 cursor-pointer"
+                            className="px-4 py-2 bg-[#25A56A] hover:bg-[#1B8754] text-white text-[11px] font-black rounded-xl shadow-xs transition inline-flex items-center gap-1.5 cursor-pointer"
                           >
                             <Zap className="w-3.5 h-3.5 text-amber-300" />
                             <span>Generate Multi-Item Sales Data</span>
@@ -893,8 +868,8 @@ export default function AnalyticsPage() {
 
                 {/* Merchandising Actionable Tip */}
                 {topPairings.length > 0 && (
-                  <div className="mt-4 pt-3 border-t border-slate-100 flex items-center gap-2 text-[11px] text-teal-800 bg-teal-50/50 p-2.5 rounded-xl border border-teal-100">
-                    <Sparkles className="w-3.5 h-3.5 text-teal-600 shrink-0" />
+                  <div className="mt-4 pt-3 border-t border-[#E9E0D3]/70 flex items-center gap-2 text-[11px] text-[#1B8754] bg-[#E9F8F0] p-2.5 rounded-xl border border-teal-100">
+                    <Zap className="w-3.5 h-3.5 text-[#25A56A] shrink-0" />
                     <span>
                       <strong>Merchandising Tip:</strong> Bundle <strong>{topPairings[0].itemA}</strong> and{' '}
                       <strong>{topPairings[0].itemB}</strong> at the front checkout shelf to boost basket size by ~15%.
@@ -908,19 +883,19 @@ export default function AnalyticsPage() {
           {/* Bottom Row: Payment Methods & Top Selling Products */}
           <div className="grid lg:grid-cols-3 gap-5">
             {/* Payment Method Split */}
-            <div className="bg-white border border-slate-200/80 rounded-3xl p-6 shadow-xs space-y-4">
-              <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+            <div className="bg-white border border-[#E9E0D3] rounded-[18px] p-6 shadow-xs space-y-4">
+              <div className="flex items-center justify-between pb-3 border-b border-[#E9E0D3]/70">
                 <div className="flex items-center gap-2">
-                  <CreditCard className="w-4 h-4 text-teal-600" />
-                  <h3 className="font-extrabold text-sm text-slate-900">Payment Breakdown</h3>
+                  <CreditCard className="w-4 h-4 text-[#25A56A]" />
+                  <h3 className="font-extrabold text-sm text-[#24212C]">Payment Breakdown</h3>
                 </div>
-                <span className="text-[10px] font-mono text-slate-400 font-bold">
+                <span className="text-[10px] font-mono text-[#77716C] font-bold">
                   {totalOrdersCount} checkouts
                 </span>
               </div>
 
               {/* Multi-segmented Progress Bar */}
-              <div className="h-3 w-full bg-slate-100 rounded-full overflow-hidden flex shadow-inner">
+              <div className="h-3 w-full bg-[#F5EFE4] rounded-full overflow-hidden flex shadow-inner">
                 {totalGrossRevenue > 0 ? (
                   <>
                     <div
@@ -930,7 +905,7 @@ export default function AnalyticsPage() {
                     />
                     <div
                       style={{ width: `${(paymentBreakdown.CASH.amount / totalGrossRevenue) * 100}%` }}
-                      className="bg-teal-500 transition-all duration-300"
+                      className="bg-[#25A56A] transition-all duration-300"
                       title={`Cash: ${safeCurrency}${paymentBreakdown.CASH.amount.toFixed(2)}`}
                     />
                     <div
@@ -951,7 +926,7 @@ export default function AnalyticsPage() {
 
               {/* Payment Legend & Amounts */}
               <div className="grid grid-cols-2 gap-2.5 pt-1 text-xs">
-                <div className="p-2.5 rounded-2xl bg-indigo-50/60 border border-indigo-100/80 flex items-center justify-between">
+                <div className="p-2.5 rounded-[14px] bg-indigo-50/60 border border-indigo-100/80 flex items-center justify-between">
                   <div className="flex items-center gap-1.5">
                     <span className="w-2.5 h-2.5 rounded-full bg-indigo-500 shrink-0" />
                     <span className="font-bold text-slate-800">UPI / QR</span>
@@ -961,17 +936,17 @@ export default function AnalyticsPage() {
                   </span>
                 </div>
 
-                <div className="p-2.5 rounded-2xl bg-teal-50/60 border border-teal-100/80 flex items-center justify-between">
+                <div className="p-2.5 rounded-[14px] bg-[#E9F8F0] border border-teal-100/80 flex items-center justify-between">
                   <div className="flex items-center gap-1.5">
-                    <span className="w-2.5 h-2.5 rounded-full bg-teal-500 shrink-0" />
+                    <span className="w-2.5 h-2.5 rounded-full bg-[#25A56A] shrink-0" />
                     <span className="font-bold text-slate-800">Cash</span>
                   </div>
-                  <span className="font-mono font-bold text-teal-900">
+                  <span className="font-mono font-bold text-[#156E44]">
                     {safeCurrency}{paymentBreakdown.CASH.amount.toFixed(0)}
                   </span>
                 </div>
 
-                <div className="p-2.5 rounded-2xl bg-sky-50/60 border border-sky-100/80 flex items-center justify-between">
+                <div className="p-2.5 rounded-[14px] bg-sky-50/60 border border-sky-100/80 flex items-center justify-between">
                   <div className="flex items-center gap-1.5">
                     <span className="w-2.5 h-2.5 rounded-full bg-sky-500 shrink-0" />
                     <span className="font-bold text-slate-800">Card</span>
@@ -981,7 +956,7 @@ export default function AnalyticsPage() {
                   </span>
                 </div>
 
-                <div className="p-2.5 rounded-2xl bg-amber-50/60 border border-amber-100/80 flex items-center justify-between">
+                <div className="p-2.5 rounded-[14px] bg-amber-50/60 border border-amber-100/80 flex items-center justify-between">
                   <div className="flex items-center gap-1.5">
                     <span className="w-2.5 h-2.5 rounded-full bg-amber-500 shrink-0" />
                     <span className="font-bold text-slate-800">Khata</span>
@@ -994,14 +969,14 @@ export default function AnalyticsPage() {
             </div>
 
             {/* Top Selling Products Leaderboard */}
-            <div className="lg:col-span-2 bg-white border border-slate-200/80 rounded-3xl p-6 shadow-xs flex flex-col justify-between">
+            <div className="lg:col-span-2 bg-white border border-[#E9E0D3] rounded-[18px] p-6 shadow-xs flex flex-col justify-between">
               <div>
-                <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+                <div className="flex items-center justify-between pb-3 border-b border-[#E9E0D3]/70">
                   <div className="flex items-center gap-2">
-                    <Package className="w-4 h-4 text-teal-600" />
-                    <h3 className="font-extrabold text-sm text-slate-900">Top Performing Products</h3>
+                    <Package className="w-4 h-4 text-[#25A56A]" />
+                    <h3 className="font-extrabold text-sm text-[#24212C]">Top Performing Products</h3>
                   </div>
-                  <span className="text-[10px] font-mono text-slate-400 font-bold">
+                  <span className="text-[10px] font-mono text-[#77716C] font-bold">
                     By Gross Sales
                   </span>
                 </div>
@@ -1015,7 +990,7 @@ export default function AnalyticsPage() {
                       return (
                         <div
                           key={idx}
-                          className="p-3 bg-slate-50/80 hover:bg-slate-100/80 border border-slate-200/60 rounded-2xl flex items-center justify-between text-xs transition"
+                          className="p-3 bg-[#FAF3E6]/65 hover:bg-[#F5EFE4] border border-[#E9E0D3] rounded-[14px] flex items-center justify-between text-xs transition"
                         >
                           <div className="flex items-center gap-3 min-w-0 pr-2">
                             <span className="w-5 h-5 rounded-full bg-slate-200 text-slate-700 font-bold text-[10px] flex items-center justify-center shrink-0">
@@ -1025,7 +1000,7 @@ export default function AnalyticsPage() {
                               <span className="font-bold text-slate-800 block truncate">
                                 {p.title}
                               </span>
-                              <span className="text-[10px] text-slate-400 font-mono">
+                              <span className="text-[10px] text-[#77716C] font-mono">
                                 Category: {p.category}
                               </span>
                             </div>
@@ -1033,14 +1008,14 @@ export default function AnalyticsPage() {
 
                           <div className="text-right shrink-0 flex items-center gap-4">
                             <div>
-                              <div className="font-mono font-black text-slate-900">
+                              <div className="font-mono font-black text-[#24212C]">
                                 {safeCurrency}{p.revenue.toFixed(2)}
                               </div>
-                              <div className="text-[10px] font-mono text-slate-400">
+                              <div className="text-[10px] font-mono text-[#77716C]">
                                 {p.units} {p.units === 1 ? 'unit' : 'units'} sold
                               </div>
                             </div>
-                            <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-teal-50 text-teal-800 border border-teal-200/60">
+                            <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-[#E9F8F0] text-[#1B8754] border border-[#25A56A]/25">
                               {sharePercent}%
                             </span>
                           </div>
@@ -1048,7 +1023,7 @@ export default function AnalyticsPage() {
                       );
                     })
                   ) : (
-                    <div className="py-8 text-center text-xs text-slate-400 italic">
+                    <div className="py-8 text-center text-xs text-[#77716C] italic">
                       No product sales recorded in this period.
                     </div>
                   )}
@@ -1056,11 +1031,11 @@ export default function AnalyticsPage() {
               </div>
 
               {/* POS Register Link */}
-              <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
-                <span className="text-slate-400">Want to test ringing up sales?</span>
+              <div className="mt-4 pt-3 border-t border-[#E9E0D3]/70 flex items-center justify-between text-xs">
+                <span className="text-[#77716C]">Want to test ringing up sales?</span>
                 <Link
                   href="/pos/register"
-                  className="text-teal-700 hover:text-teal-900 font-bold flex items-center gap-1 cursor-pointer"
+                  className="text-[#25A56A] hover:text-[#156E44] font-bold flex items-center gap-1 cursor-pointer"
                 >
                   <span>Open POS Register</span>
                   <ChevronRight className="w-3.5 h-3.5" />

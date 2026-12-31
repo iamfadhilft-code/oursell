@@ -210,7 +210,7 @@ export default function PosTablesPage() {
         <div className="flex-1 flex flex-col">
           <PosHeader />
           <div className="flex-1 flex items-center justify-center p-6">
-            <div className="bg-white rounded-3xl p-8 border border-slate-200 max-w-md text-center space-y-2">
+            <div className="bg-white rounded-[18px] p-8 border border-[#E9E0D3] max-w-md text-center space-y-2">
               <AlertCircle className="w-10 h-10 text-red-500 mx-auto" />
               <h2 className="text-lg font-black">Access Denied</h2>
               <p className="text-xs text-slate-600">
@@ -224,7 +224,7 @@ export default function PosTablesPage() {
   }
 
   return (
-    <div className="flex h-screen bg-[#f4f7f8] text-slate-900 overflow-hidden">
+    <div className="flex h-screen bg-[#f4f7f8] text-[#24212C] overflow-hidden">
       <PosSidebar />
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
         <PosHeader />
@@ -232,7 +232,7 @@ export default function PosTablesPage() {
         <main className="flex-1 overflow-y-auto p-3 sm:p-6 pb-24 md:pb-6 space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-4 no-print">
             <div>
-              <div className="flex items-center gap-2 text-orange-600 font-bold text-xs uppercase tracking-wider">
+              <div className="flex items-center gap-2 text-[#25A56A] font-bold text-xs uppercase tracking-wider">
                 <UtensilsCrossed className="w-4 h-4" />
                 <span>Restaurant &amp; Cafe Dine-In Management</span>
               </div>
@@ -247,7 +247,7 @@ export default function PosTablesPage() {
                   <button
                     type="button"
                     onClick={downloadAllQrs}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-teal-600 text-white text-xs font-bold hover:bg-teal-700"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#25A56A] text-white text-xs font-bold hover:bg-[#1B8754]"
                   >
                     <Download className="w-3.5 h-3.5" />
                     <span>Bulk Download QRs</span>
@@ -265,7 +265,7 @@ export default function PosTablesPage() {
               <button
                 type="button"
                 onClick={loadTables}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-[#E9E0D3] text-xs font-bold"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
               </button>
@@ -273,7 +273,7 @@ export default function PosTablesPage() {
           </div>
 
           {error && (
-            <div className="p-3.5 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-xs font-bold no-print">
+            <div className="p-3.5 rounded-[14px] bg-red-50 border border-red-200 text-red-700 text-xs font-bold no-print">
               {error}
             </div>
           )}
@@ -282,10 +282,10 @@ export default function PosTablesPage() {
           {canManageTables && (
             <form
               onSubmit={handleCreate}
-              className="bg-white rounded-3xl border border-slate-200 p-5 flex flex-wrap items-end gap-4 no-print"
+              className="bg-white rounded-[18px] border border-[#E9E0D3] p-5 flex flex-wrap items-end gap-4 no-print"
             >
               <div>
-                <label className="block text-[11px] font-bold text-slate-500 mb-1">
+                <label className="block text-[11px] font-bold text-[#77716C] mb-1">
                   Table Number *
                 </label>
                 <input
@@ -294,11 +294,11 @@ export default function PosTablesPage() {
                   value={newNumber}
                   onChange={(e) => setNewNumber(e.target.value)}
                   placeholder="e.g. 5 or T-01"
-                  className="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-bold w-36 outline-none focus:border-teal-600"
+                  className="px-3.5 py-2 rounded-xl border border-[#E9E0D3] text-xs font-bold w-36 outline-none focus:border-teal-600"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-bold text-slate-500 mb-1">
+                <label className="block text-[11px] font-bold text-[#77716C] mb-1">
                   Display Label
                 </label>
                 <input
@@ -306,11 +306,11 @@ export default function PosTablesPage() {
                   value={newName}
                   onChange={(e) => setNewName(e.target.value)}
                   placeholder="e.g. Window Booth"
-                  className="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold w-48 outline-none focus:border-teal-600"
+                  className="px-3.5 py-2 rounded-xl border border-[#E9E0D3] text-xs font-semibold w-48 outline-none focus:border-teal-600"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-bold text-slate-500 mb-1">
+                <label className="block text-[11px] font-bold text-[#77716C] mb-1">
                   Seat Capacity
                 </label>
                 <input
@@ -319,7 +319,7 @@ export default function PosTablesPage() {
                   max={30}
                   value={newCapacity}
                   onChange={(e) => setNewCapacity(Math.max(1, Number(e.target.value) || 4))}
-                  className="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-bold w-24 outline-none focus:border-teal-600"
+                  className="px-3.5 py-2 rounded-xl border border-[#E9E0D3] text-xs font-bold w-24 outline-none focus:border-teal-600"
                 />
               </div>
               <button
@@ -334,15 +334,15 @@ export default function PosTablesPage() {
           )}
 
           {loading ? (
-            <div className="py-20 text-center text-slate-500">
-              <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2 text-orange-600" />
+            <div className="py-20 text-center text-[#77716C]">
+              <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2 text-[#25A56A]" />
               <span className="text-xs font-semibold">Loading tables &amp; generating QR cards...</span>
             </div>
           ) : tables.length === 0 ? (
-            <div className="bg-white rounded-3xl border border-slate-200 p-12 text-center space-y-2">
+            <div className="bg-white rounded-[18px] border border-[#E9E0D3] p-12 text-center space-y-2">
               <QrCode className="w-10 h-10 text-slate-300 mx-auto" />
               <h2 className="text-lg font-extrabold">No Dining Tables Configured</h2>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-[#77716C]">
                 Add dining tables above to automatically generate dedicated Table QR ordering links.
               </p>
             </div>
@@ -353,17 +353,17 @@ export default function PosTablesPage() {
                 return (
                   <div
                     key={table.id}
-                    className="bg-white rounded-3xl border border-slate-200 p-5 flex flex-col justify-between space-y-4 shadow-xs break-inside-avoid"
+                    className="bg-white rounded-[18px] border border-[#E9E0D3] p-5 flex flex-col justify-between space-y-4 shadow-xs break-inside-avoid"
                   >
                     <div className="flex items-start justify-between">
                       <div>
-                        <span className="text-[11px] font-bold uppercase text-orange-600">
+                        <span className="text-[11px] font-bold uppercase text-[#25A56A]">
                           {brandName || storeSlug}
                         </span>
                         <h3 className="text-xl font-black">
                           Table {table.tableNumber}
                         </h3>
-                        <p className="text-xs text-slate-500 flex items-center gap-2 mt-0.5">
+                        <p className="text-xs text-[#77716C] flex items-center gap-2 mt-0.5">
                           <span>{table.tableName}</span>
                           <span>•</span>
                           <span className="inline-flex items-center gap-1">
@@ -391,7 +391,7 @@ export default function PosTablesPage() {
                     </div>
 
                     {/* Printable Table QR Card */}
-                    <div className="bg-[#FFF4EC] border-2 border-dashed border-[#FF6B1A] rounded-2xl p-4 text-center space-y-2">
+                    <div className="bg-[#FFF8ED] border-2 border-dashed border-[#25A56A]/40 rounded-[14px] p-4 text-center space-y-2">
                       {qrMap[table.id] ? (
                         <img
                           src={qrMap[table.id]}
@@ -406,7 +406,7 @@ export default function PosTablesPage() {
                       <div className="text-xs font-black text-[#1F1F1F]">
                         SCAN TO ORDER • TABLE {table.tableNumber}
                       </div>
-                      <div className="text-[10px] font-mono text-slate-500 truncate px-2">
+                      <div className="text-[10px] font-mono text-[#77716C] truncate px-2">
                         {url}
                       </div>
                     </div>
@@ -438,7 +438,7 @@ export default function PosTablesPage() {
                               setCopiedId(table.id);
                               setTimeout(() => setCopiedId(null), 2000);
                             }}
-                            className="py-2 px-3 rounded-xl border border-slate-200 text-xs font-bold hover:bg-slate-50 inline-flex items-center gap-1"
+                            className="py-2 px-3 rounded-xl border border-[#E9E0D3] text-xs font-bold hover:bg-[#FAF3E6]/70 inline-flex items-center gap-1"
                             title="Copy Table URL"
                           >
                             {copiedId === table.id ? (
@@ -451,7 +451,7 @@ export default function PosTablesPage() {
                           <button
                             type="button"
                             onClick={() => handleAction('REGENERATE_QR', table.id)}
-                            className="p-2 rounded-xl border border-slate-200 hover:bg-slate-50"
+                            className="p-2 rounded-xl border border-[#E9E0D3] hover:bg-[#FAF3E6]/70"
                             title="Regenerate QR Token"
                           >
                             <RefreshCw className="w-3.5 h-3.5" />

@@ -174,7 +174,7 @@ export function ImageFileInput({
               setUrlInput(value);
             }
           }}
-          className="text-[11px] text-teal-600 hover:text-teal-700 font-semibold flex items-center gap-1 transition"
+          className="text-[11px] text-[#25A56A] hover:text-[#25A56A] font-semibold flex items-center gap-1 transition"
         >
           <LinkIcon className="w-3 h-3" />
           <span>{showUrlInput ? 'Choose from files' : 'Paste URL instead'}</span>
@@ -202,12 +202,12 @@ export function ImageFileInput({
                 handleApplyUrl();
               }
             }}
-            className="flex-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs outline-none focus:border-teal-500"
+            className="flex-1 px-3 py-2 bg-[#FAF3E6]/65 border border-[#E9E0D3] rounded-xl text-xs outline-none focus:border-[#25A56A]"
           />
           <button
             type="button"
             onClick={handleApplyUrl}
-            className="px-3 py-2 bg-teal-600 hover:bg-teal-700 text-white font-bold rounded-xl text-xs transition"
+            className="px-3 py-2 bg-[#25A56A] hover:bg-[#1B8754] text-white font-bold rounded-xl text-xs transition"
           >
             Apply
           </button>
@@ -215,7 +215,7 @@ export function ImageFileInput({
             <button
               type="button"
               onClick={handleClear}
-              className="p-2 text-slate-400 hover:text-rose-500 transition"
+              className="p-2 text-[#77716C] hover:text-rose-500 transition"
               title="Clear Image"
             >
               <X className="w-4 h-4" />
@@ -223,24 +223,24 @@ export function ImageFileInput({
           )}
         </div>
       ) : value ? (
-        <div className="relative flex items-center gap-3 p-2.5 bg-slate-50 border border-slate-200 rounded-xl">
-          <div className="w-14 h-14 rounded-lg bg-white border border-slate-200 overflow-hidden shrink-0 flex items-center justify-center">
+        <div className="relative flex items-center gap-3 p-2.5 bg-[#FAF3E6]/65 border border-[#E9E0D3] rounded-xl">
+          <div className="w-14 h-14 rounded-lg bg-white border border-[#E9E0D3] overflow-hidden shrink-0 flex items-center justify-center">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={value} alt="Asset preview" className="w-full h-full object-cover" />
           </div>
           <div className="flex-1 min-w-0 text-xs">
             <p className="font-semibold text-slate-800 truncate flex items-center gap-1.5">
               {isProcessing ? 'Uploading to Supabase Storage...' : 'Image ready'}
-              {isCloudUrl && <Cloud className="w-3.5 h-3.5 text-teal-600 shrink-0" />}
+              {isCloudUrl && <Cloud className="w-3.5 h-3.5 text-[#25A56A] shrink-0" />}
             </p>
-            <p className="text-[11px] text-slate-400">
+            <p className="text-[11px] text-[#77716C]">
               {isCloudUrl ? 'Stored in Supabase Storage' : value.startsWith('data:') ? 'Local compressed preview' : 'External Web URL'}
             </p>
             <div className="flex items-center gap-3 mt-1">
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="text-[11px] font-bold text-teal-600 hover:text-teal-700 hover:underline"
+                className="text-[11px] font-bold text-[#25A56A] hover:text-[#25A56A] hover:underline"
               >
                 Change file
               </button>
@@ -263,11 +263,11 @@ export function ImageFileInput({
           onDragLeave={handleDragLeave}
           className={`cursor-pointer border-2 border-dashed rounded-xl p-4 text-center transition flex flex-col items-center justify-center gap-1.5 ${
             isDragging
-              ? 'border-teal-500 bg-teal-50/50'
-              : 'border-slate-200 bg-slate-50/80 hover:bg-slate-50 hover:border-teal-400'
+              ? 'border-teal-500 bg-[#E9F8F0]'
+              : 'border-[#E9E0D3] bg-[#FAF3E6]/65 hover:bg-[#FAF3E6]/70 hover:border-teal-400'
           }`}
         >
-          <div className="w-9 h-9 rounded-full bg-teal-50 text-teal-600 flex items-center justify-center shadow-xs">
+          <div className="w-9 h-9 rounded-full bg-[#E9F8F0] text-[#25A56A] flex items-center justify-center shadow-xs">
             {isProcessing ? (
               <div className="w-4 h-4 border-2 border-teal-600 border-t-transparent rounded-full animate-spin" />
             ) : (
@@ -278,7 +278,7 @@ export function ImageFileInput({
             <p className="text-xs font-bold text-slate-700">
               {isProcessing ? 'Uploading to Supabase Storage...' : 'Click to select image from files'}
             </p>
-            <p className="text-[11px] text-slate-400">or drag and drop file here (PNG, JPG, WebP)</p>
+            <p className="text-[11px] text-[#77716C]">or drag and drop file here (PNG, JPG, WebP)</p>
           </div>
         </div>
       )}

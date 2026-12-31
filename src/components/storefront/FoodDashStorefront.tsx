@@ -8,30 +8,7 @@ import {
   showAlarmNotification,
   unlockAlarmAudio,
 } from '@/lib/alarmAudio';
-import {
-  Search,
-  ShoppingCart,
-  Menu,
-  X,
-  Plus,
-  Minus,
-  Trash2,
-  UtensilsCrossed,
-  ShoppingBag,
-  Phone,
-  Mail,
-  MapPin,
-  Clock,
-  CheckCircle2,
-  Bell,
-  Volume2,
-  ArrowRight,
-  ChevronRight,
-  Sparkles,
-  Tag,
-  Loader2,
-  AlertCircle,
-} from 'lucide-react';
+import { Search, ShoppingCart, Menu, X, Plus, Minus, Trash2, UtensilsCrossed, ShoppingBag, Phone, Mail, MapPin, Clock, CheckCircle2, Bell, Volume2, ArrowRight, ChevronRight, Zap, Tag, Loader2, AlertCircle } from 'lucide-react';
 import {
   CustomerOrderRecord,
   StoreCustomizationConfig,
@@ -678,7 +655,7 @@ export default function FoodDashStorefront({
             className="flex items-center gap-3 text-left shrink-0"
           >
             <div
-              className="w-11 h-11 rounded-2xl flex items-center justify-center overflow-hidden shadow-xs border-2 border-dashed bg-white"
+              className="w-11 h-11 rounded-[14px] flex items-center justify-center overflow-hidden shadow-xs border-2 border-dashed bg-white"
               style={{ borderColor: theme.primaryColor }}
             >
               {config.logoUrl ? (
@@ -883,7 +860,7 @@ export default function FoodDashStorefront({
       {activeOrder && !previewMode && (
         <section className="max-w-7xl mx-auto px-4 sm:px-8 pt-6">
           <div
-            className="rounded-3xl p-5 sm:p-6 border-2 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+            className="rounded-[18px] p-5 sm:p-6 border-2 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4"
             style={{
               backgroundColor: theme.surfaceColor,
               borderColor: theme.primaryColor,
@@ -969,7 +946,7 @@ export default function FoodDashStorefront({
                   className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white text-xs font-extrabold shadow-xs"
                   style={{ color: theme.primaryColor }}
                 >
-                  <Sparkles className="w-3.5 h-3.5" />
+                  <Zap className="w-3.5 h-3.5" />
                   <span>{store.category} • Online Ordering</span>
                 </span>
                 <h1 className="text-3xl sm:text-5xl font-black tracking-tight leading-[1.15]">
@@ -1061,7 +1038,7 @@ export default function FoodDashStorefront({
                       className="w-44 h-44 rounded-full p-2 border-[2.5px] border-dashed transition-transform duration-300 group-hover:scale-105 bg-white shadow-md"
                       style={{ borderColor: theme.cardAccentColor }}
                     >
-                      <div className="w-full h-full rounded-full overflow-hidden bg-[#FFF4EC] flex items-center justify-center">
+                      <div className="w-full h-full rounded-full overflow-hidden bg-[#FFF8ED] flex items-center justify-center">
                         {item.image ? (
                           <img src={item.image} alt={item.title} className="w-full h-full object-cover" />
                         ) : (
@@ -1103,7 +1080,7 @@ export default function FoodDashStorefront({
                 {config.promotionalBanners.banners.map((banner) => (
                   <div
                     key={banner.id}
-                    className="rounded-3xl p-6 sm:p-8 flex items-center justify-between gap-4 border border-black/5 shadow-sm overflow-hidden"
+                    className="rounded-[18px] p-6 sm:p-8 flex items-center justify-between gap-4 border border-black/5 shadow-sm overflow-hidden"
                     style={{ backgroundColor: theme.heroBackgroundColor }}
                   >
                     <div className="space-y-2.5 flex-1">
@@ -1169,7 +1146,7 @@ export default function FoodDashStorefront({
 
               {regularProducts.length === 0 ? (
                 <div
-                  className="rounded-3xl p-12 text-center border border-dashed"
+                  className="rounded-[18px] p-12 text-center border border-dashed"
                   style={{ borderColor: theme.primaryColor, backgroundColor: theme.surfaceColor }}
                 >
                   <p className="text-sm font-bold opacity-75">
@@ -1187,7 +1164,7 @@ export default function FoodDashStorefront({
                   {regularProducts.map((item) => (
                     <div
                       key={item.id}
-                      className="rounded-3xl p-6 flex flex-col justify-between space-y-5 border border-black/5 hover:shadow-lg transition"
+                      className="rounded-[18px] p-6 flex flex-col justify-between space-y-5 border border-black/5 hover:shadow-lg transition"
                       style={{ backgroundColor: theme.surfaceColor }}
                     >
                       <div className="flex items-center gap-4">
@@ -1238,9 +1215,9 @@ export default function FoodDashStorefront({
       ) : isFood && !selectedTable && !lockedTable ? (
         /* MANDATORY TABLE SELECTION GATE FOR CAFE & RESTAURANT BEFORE MENU */
         <main className="max-w-3xl mx-auto px-4 sm:px-8 py-16">
-          <div className="bg-white rounded-3xl p-8 sm:p-10 shadow-xl border border-orange-100 text-center space-y-6">
+          <div className="bg-white rounded-[18px] p-8 sm:p-10 shadow-xl border border-[#E9E0D3] text-center space-y-6">
             <div
-              className="w-16 h-16 rounded-2xl mx-auto flex items-center justify-center"
+              className="w-16 h-16 rounded-[14px] mx-auto flex items-center justify-center"
               style={{ backgroundColor: theme.surfaceColor, color: theme.primaryColor }}
             >
               <UtensilsCrossed className="w-8 h-8" />
@@ -1284,7 +1261,7 @@ export default function FoodDashStorefront({
         <main className="max-w-7xl mx-auto px-4 sm:px-8 py-10 space-y-10">
           {/* Menu Top Filter & Search Strip */}
           <div
-            className="rounded-3xl p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-4 border border-black/5"
+            className="rounded-[18px] p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-4 border border-black/5"
             style={{ backgroundColor: theme.heroBackgroundColor }}
           >
             <div>
@@ -1365,7 +1342,7 @@ export default function FoodDashStorefront({
           {/* Dynamic Category Sections with Food Dash Dashed-Border Product Cards */}
           {groupedMenuProducts.length === 0 ? (
             <div
-              className="rounded-3xl p-12 text-center border border-dashed"
+              className="rounded-[18px] p-12 text-center border border-dashed"
               style={{ borderColor: theme.primaryColor, backgroundColor: theme.surfaceColor }}
             >
               <p className="text-sm font-bold opacity-75">
@@ -1482,7 +1459,7 @@ export default function FoodDashStorefront({
             <h3 className="text-xl font-black">{config.aboutUs.heading || 'About Us'}</h3>
             <p className="text-xs sm:text-sm opacity-75 leading-relaxed">{config.aboutUs.content}</p>
             {config.aboutUs.imageUrl && (
-              <div className="w-full h-36 rounded-2xl overflow-hidden border border-black/10 mt-2">
+              <div className="w-full h-36 rounded-[14px] overflow-hidden border border-black/10 mt-2">
                 <img src={config.aboutUs.imageUrl} alt="About us" className="w-full h-full object-cover" />
               </div>
             )}
@@ -1536,7 +1513,7 @@ export default function FoodDashStorefront({
       {/* RESTAURANT / CAFE TABLE SELECTION MODAL */}
       {tableModalOpen && isFood && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 space-y-5 shadow-2xl border border-orange-100">
+          <div className="bg-white rounded-[18px] max-w-lg w-full p-6 sm:p-7 space-y-5 shadow-2xl border border-[#E9E0D3]">
             <div className="flex items-center justify-between">
               <div>
                 <span className="text-xs font-extrabold uppercase tracking-wider" style={{ color: theme.primaryColor }}>
@@ -1579,7 +1556,7 @@ export default function FoodDashStorefront({
                 <span>Checking available dining tables...</span>
               </div>
             ) : availableTables.length === 0 ? (
-              <div className="p-6 rounded-2xl bg-[#FFF4EC] text-center space-y-2">
+              <div className="p-6 rounded-[14px] bg-[#FFF8ED] text-center space-y-2">
                 <p className="text-sm font-bold text-[#1F1F1F]">
                   No available dining tables right now.
                 </p>
@@ -1596,7 +1573,7 @@ export default function FoodDashStorefront({
                       key={t.id}
                       type="button"
                       onClick={() => handleSelectTable(t)}
-                      className="p-4 rounded-2xl border-2 text-left transition flex flex-col justify-between gap-2"
+                      className="p-4 rounded-[14px] border-2 text-left transition flex flex-col justify-between gap-2"
                       style={{
                         borderColor: isSelected ? theme.primaryColor : '#E5E7EB',
                         backgroundColor: isSelected ? theme.surfaceColor : '#FFFFFF',
@@ -1661,7 +1638,7 @@ export default function FoodDashStorefront({
                       {cart.map((entry) => (
                         <div
                           key={entry.product.id}
-                          className="flex items-center justify-between gap-3 p-3 rounded-2xl border border-black/5"
+                          className="flex items-center justify-between gap-3 p-3 rounded-[14px] border border-black/5"
                           style={{ backgroundColor: theme.surfaceColor }}
                         >
                           <div className="min-w-0 flex-1">
@@ -1700,7 +1677,7 @@ export default function FoodDashStorefront({
 
                     {/* Dine-In Table Badge OR Retail Phone & Fulfilment */}
                     {isFood ? (
-                      <div className="p-4 rounded-2xl border border-black/10 bg-neutral-50 space-y-2">
+                      <div className="p-4 rounded-[14px] border border-black/10 bg-neutral-50 space-y-2">
                         <div className="flex items-center justify-between">
                           <span className="text-xs font-extrabold uppercase opacity-70">Dining Table</span>
                           {!lockedTable && (
@@ -1725,7 +1702,7 @@ export default function FoodDashStorefront({
                         )}
                       </div>
                     ) : (
-                      <div className="space-y-3 p-4 rounded-2xl border border-black/10 bg-neutral-50">
+                      <div className="space-y-3 p-4 rounded-[14px] border border-black/10 bg-neutral-50">
                         <div>
                           <label className="block text-xs font-extrabold mb-1">
                             Mobile / Phone Number *

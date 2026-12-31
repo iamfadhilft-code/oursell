@@ -46,15 +46,15 @@ export function CallsPanel({
   return (
     <div className="flex-1 grid grid-cols-1 lg:grid-cols-3 gap-4 overflow-hidden">
       {/* Left: Start 1:1 or Group Call */}
-      <div className="bg-white rounded-3xl border border-slate-200 p-5 flex flex-col overflow-hidden">
-        <h3 className="font-bold text-sm text-slate-900 mb-1">Start a Call</h3>
-        <p className="text-xs text-slate-500 mb-4">
+      <div className="bg-white rounded-[18px] border border-[#E9E0D3] p-5 flex flex-col overflow-hidden">
+        <h3 className="font-bold text-sm text-[#24212C] mb-1">Start a Call</h3>
+        <p className="text-xs text-[#77716C] mb-4">
           Select a teammate for a 1:1 call or pick multiple for a group call.
         </p>
 
         {selectedGroupStaff.length > 0 && (
-          <div className="mb-4 p-3 rounded-2xl bg-teal-50 border border-teal-200 flex items-center justify-between gap-2">
-            <span className="text-xs font-bold text-teal-800">
+          <div className="mb-4 p-3 rounded-[14px] bg-[#E9F8F0] border border-[#25A56A]/25 flex items-center justify-between gap-2">
+            <span className="text-xs font-bold text-[#1B8754]">
               {selectedGroupStaff.length} selected
             </span>
             <div className="flex items-center gap-1.5">
@@ -66,7 +66,7 @@ export function CallsPanel({
                     isGroup: selectedGroupStaff.length > 1,
                   })
                 }
-                className="px-3 py-1.5 rounded-xl bg-teal-600 text-white text-xs font-bold flex items-center gap-1 hover:bg-teal-700"
+                className="px-3 py-1.5 rounded-xl bg-[#25A56A] text-white text-xs font-bold flex items-center gap-1 hover:bg-[#1B8754]"
               >
                 <Phone className="w-3.5 h-3.5" />
                 Voice
@@ -95,15 +95,15 @@ export function CallsPanel({
             return (
               <div
                 key={s.id}
-                className={`p-3 rounded-2xl border transition flex items-center justify-between ${
-                  isSelected ? 'border-teal-500 bg-teal-50/40' : 'border-slate-200 hover:bg-slate-50'
+                className={`p-3 rounded-[14px] border transition flex items-center justify-between ${
+                  isSelected ? 'border-teal-500 bg-[#E9F8F0]' : 'border-[#E9E0D3] hover:bg-[#FAF3E6]/70'
                 }`}
               >
                 <button
                   onClick={() => toggleGroupMember(s.id)}
                   className="flex items-center gap-3 text-left flex-1 min-w-0"
                 >
-                  <div className="relative w-9 h-9 rounded-full bg-teal-100 text-teal-800 font-bold text-xs flex items-center justify-center shrink-0">
+                  <div className="relative w-9 h-9 rounded-full bg-[#D1F2E1] text-[#1B8754] font-bold text-xs flex items-center justify-center shrink-0">
                     {s.name.slice(0, 2).toUpperCase()}
                     <span
                       className={`absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full border-2 border-white ${
@@ -112,8 +112,8 @@ export function CallsPanel({
                     />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-xs font-bold text-slate-900 truncate">{s.name}</p>
-                    <p className="text-[11px] text-slate-500">
+                    <p className="text-xs font-bold text-[#24212C] truncate">{s.name}</p>
+                    <p className="text-[11px] text-[#77716C]">
                       {s.role === 'STORE_ADMIN' ? 'Admin' : 'Staff'} • {isOnline ? 'Online' : 'Offline'}
                     </p>
                   </div>
@@ -124,7 +124,7 @@ export function CallsPanel({
                     onClick={() =>
                       onStartCall({ callType: 'voice', participantIds: [s.id], isGroup: false })
                     }
-                    className="p-2 rounded-xl text-teal-700 hover:bg-teal-50"
+                    className="p-2 rounded-xl text-[#25A56A] hover:bg-[#E9F8F0]"
                     title="Voice Call"
                   >
                     <Phone className="w-4 h-4" />
@@ -133,7 +133,7 @@ export function CallsPanel({
                     onClick={() =>
                       onStartCall({ callType: 'video', participantIds: [s.id], isGroup: false })
                     }
-                    className="p-2 rounded-xl text-slate-700 hover:bg-slate-100"
+                    className="p-2 rounded-xl text-slate-700 hover:bg-[#F5EFE4]"
                     title="Video Call"
                   >
                     <Video className="w-4 h-4" />
@@ -146,13 +146,13 @@ export function CallsPanel({
       </div>
 
       {/* Right: Call History */}
-      <div className="lg:col-span-2 bg-white rounded-3xl border border-slate-200 p-5 flex flex-col overflow-hidden">
-        <h3 className="font-bold text-sm text-slate-900 mb-4">Recent Call History</h3>
+      <div className="lg:col-span-2 bg-white rounded-[18px] border border-[#E9E0D3] p-5 flex flex-col overflow-hidden">
+        <h3 className="font-bold text-sm text-[#24212C] mb-4">Recent Call History</h3>
         <div className="flex-1 overflow-y-auto space-y-2">
           {loading ? (
-            <p className="text-xs text-slate-400">Loading call history...</p>
+            <p className="text-xs text-[#77716C]">Loading call history...</p>
           ) : calls.length === 0 ? (
-            <div className="flex flex-col items-center justify-center h-48 text-slate-400 text-sm">
+            <div className="flex flex-col items-center justify-center h-48 text-[#77716C] text-sm">
               <Phone className="w-9 h-9 mb-2 text-slate-300" />
               <p>No calls recorded yet.</p>
             </div>
@@ -170,7 +170,7 @@ export function CallsPanel({
               return (
                 <div
                   key={c.id}
-                  className="p-3.5 rounded-2xl border border-slate-200 flex items-center justify-between"
+                  className="p-3.5 rounded-[14px] border border-[#E9E0D3] flex items-center justify-between"
                 >
                   <div className="flex items-center gap-3">
                     <div
@@ -178,7 +178,7 @@ export function CallsPanel({
                         isMissed
                           ? 'bg-red-50 text-red-600'
                           : isOutgoing
-                          ? 'bg-teal-50 text-teal-700'
+                          ? 'bg-[#E9F8F0] text-[#25A56A]'
                           : 'bg-emerald-50 text-emerald-700'
                       }`}
                     >
@@ -193,8 +193,8 @@ export function CallsPanel({
                       )}
                     </div>
                     <div>
-                      <p className="text-xs font-bold text-slate-900">{title}</p>
-                      <p className="text-[11px] text-slate-500">
+                      <p className="text-xs font-bold text-[#24212C]">{title}</p>
+                      <p className="text-[11px] text-[#77716C]">
                         {c.call_type === 'video' ? 'Video' : 'Voice'} • {c.status}
                         {c.duration_seconds > 0 ? ` • ${c.duration_seconds}s` : ''} •{' '}
                         {new Date(c.created_at).toLocaleString()}

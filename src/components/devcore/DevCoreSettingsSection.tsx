@@ -145,10 +145,10 @@ export function DevCoreSettingsSection() {
         {/* Card 1: Platform Brand Identity & Regional */}
         <div
           className={`p-6 sm:p-8 rounded-[28px] border transition shadow-sm space-y-4 ${
-            isDark ? 'bg-[#111717] border-[#232D2B]' : 'bg-white border-slate-200/80'
+            isDark ? 'bg-[#111717] border-[#232D2B]' : 'bg-white border-[#E9E0D3]'
           }`}
         >
-          <div className="flex items-center gap-2.5 pb-3 border-b border-slate-100 dark:border-slate-800">
+          <div className="flex items-center gap-2.5 pb-3 border-b border-[#E9E0D3]/70 dark:border-slate-800">
             <Settings className="w-4 h-4 text-emerald-600" />
             <h3 className="font-extrabold text-sm text-slate-900 dark:text-white">Brand & Regional Settings</h3>
           </div>
@@ -162,7 +162,7 @@ export function DevCoreSettingsSection() {
               value={platformName}
               onChange={(e) => setPlatformName(e.target.value)}
               className={`w-full px-3 py-2 rounded-xl text-xs outline-none border transition ${
-                isDark ? 'bg-slate-900 border-slate-800 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'
+                isDark ? 'bg-slate-900 border-slate-800 text-white' : 'bg-[#FAF3E6] border-[#E9E0D3] text-slate-900'
               }`}
             />
           </div>
@@ -176,7 +176,7 @@ export function DevCoreSettingsSection() {
               value={supportEmail}
               onChange={(e) => setSupportEmail(e.target.value)}
               className={`w-full px-3 py-2 rounded-xl text-xs outline-none border transition ${
-                isDark ? 'bg-slate-900 border-slate-800 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'
+                isDark ? 'bg-slate-900 border-slate-800 text-white' : 'bg-[#FAF3E6] border-[#E9E0D3] text-slate-900'
               }`}
             />
           </div>
@@ -189,7 +189,7 @@ export function DevCoreSettingsSection() {
               value={currency}
               onChange={(e) => setCurrency(e.target.value)}
               className={`w-full px-3 py-2 rounded-xl text-xs outline-none border transition ${
-                isDark ? 'bg-slate-900 border-slate-800 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'
+                isDark ? 'bg-slate-900 border-slate-800 text-white' : 'bg-[#FAF3E6] border-[#E9E0D3] text-slate-900'
               }`}
             >
               <option value="₹">₹ (INR - Indian Rupee)</option>
@@ -203,10 +203,10 @@ export function DevCoreSettingsSection() {
         {/* Card 2: Security & Authentication Policies */}
         <div
           className={`p-6 sm:p-8 rounded-[28px] border transition shadow-sm space-y-4 ${
-            isDark ? 'bg-[#111717] border-[#232D2B]' : 'bg-white border-slate-200/80'
+            isDark ? 'bg-[#111717] border-[#232D2B]' : 'bg-white border-[#E9E0D3]'
           }`}
         >
-          <div className="flex items-center gap-2.5 pb-3 border-b border-slate-100 dark:border-slate-800">
+          <div className="flex items-center gap-2.5 pb-3 border-b border-[#E9E0D3]/70 dark:border-slate-800">
             <Shield className="w-4 h-4 text-emerald-600" />
             <h3 className="font-extrabold text-sm text-slate-900 dark:text-white">Security & Session Policies</h3>
           </div>
@@ -222,13 +222,13 @@ export function DevCoreSettingsSection() {
               value={sessionTimeout}
               onChange={(e) => setSessionTimeout(e.target.value)}
               className={`w-full px-3 py-2 rounded-xl text-xs outline-none border transition ${
-                isDark ? 'bg-slate-900 border-slate-800 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'
+                isDark ? 'bg-slate-900 border-slate-800 text-white' : 'bg-[#FAF3E6] border-[#E9E0D3] text-slate-900'
               }`}
             />
           </div>
 
           <div className="pt-2 space-y-3">
-            <div className="flex items-center justify-between p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/60 dark:border-slate-800">
+            <div className="flex items-center justify-between p-3 rounded-[14px] bg-slate-50 dark:bg-slate-800/40 border border-[#E9E0D3] dark:border-slate-800">
               <div>
                 <span className="text-xs font-bold text-slate-900 dark:text-white block">
                   Mandatory First-Login Password Change
@@ -245,7 +245,7 @@ export function DevCoreSettingsSection() {
               />
             </div>
 
-            <div className="flex items-center justify-between p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/60 dark:border-slate-800">
+            <div className="flex items-center justify-between p-3 rounded-[14px] bg-slate-50 dark:bg-slate-800/40 border border-[#E9E0D3] dark:border-slate-800">
               <div>
                 <span className="text-xs font-bold text-slate-900 dark:text-white block">
                   Global Maintenance Window
@@ -267,10 +267,10 @@ export function DevCoreSettingsSection() {
         {/* Card 3: Storage Quota Tier Defaults */}
         <div
           className={`p-6 sm:p-8 rounded-[28px] border transition shadow-sm space-y-4 lg:col-span-2 ${
-            isDark ? 'bg-[#111717] border-[#232D2B]' : 'bg-white border-slate-200/80'
+            isDark ? 'bg-[#111717] border-[#232D2B]' : 'bg-white border-[#E9E0D3]'
           }`}
         >
-          <div className="flex items-center gap-2.5 pb-3 border-b border-slate-100 dark:border-slate-800">
+          <div className="flex items-center gap-2.5 pb-3 border-b border-[#E9E0D3]/70 dark:border-slate-800">
             <HardDrive className="w-4 h-4 text-emerald-600" />
             <h3 className="font-extrabold text-sm text-slate-900 dark:text-white">
               Default Storage Allocations by Plan Tier
@@ -287,7 +287,7 @@ export function DevCoreSettingsSection() {
                 value={starterQuota}
                 onChange={(e) => setStarterQuota(e.target.value)}
                 className={`w-full px-3 py-2 rounded-xl text-xs outline-none border transition ${
-                  isDark ? 'bg-slate-900 border-slate-800 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'
+                  isDark ? 'bg-slate-900 border-slate-800 text-white' : 'bg-[#FAF3E6] border-[#E9E0D3] text-slate-900'
                 }`}
               />
             </div>
@@ -301,7 +301,7 @@ export function DevCoreSettingsSection() {
                 value={proQuota}
                 onChange={(e) => setProQuota(e.target.value)}
                 className={`w-full px-3 py-2 rounded-xl text-xs outline-none border transition ${
-                  isDark ? 'bg-slate-900 border-slate-800 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'
+                  isDark ? 'bg-slate-900 border-slate-800 text-white' : 'bg-[#FAF3E6] border-[#E9E0D3] text-slate-900'
                 }`}
               />
             </div>
@@ -315,7 +315,7 @@ export function DevCoreSettingsSection() {
                 value={enterpriseQuota}
                 onChange={(e) => setEnterpriseQuota(e.target.value)}
                 className={`w-full px-3 py-2 rounded-xl text-xs outline-none border transition ${
-                  isDark ? 'bg-slate-900 border-slate-800 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'
+                  isDark ? 'bg-slate-900 border-slate-800 text-white' : 'bg-[#FAF3E6] border-[#E9E0D3] text-slate-900'
                 }`}
               />
             </div>
@@ -349,7 +349,7 @@ export function DevCoreSettingsSection() {
               type="button"
               disabled={isPurging}
               onClick={handlePurgeAllData}
-              className="px-5 py-2.5 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs uppercase tracking-wider transition flex items-center gap-2 cursor-pointer shadow-sm shrink-0 disabled:opacity-50"
+              className="px-5 py-2.5 rounded-[14px] bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs uppercase tracking-wider transition flex items-center gap-2 cursor-pointer shadow-sm shrink-0 disabled:opacity-50"
             >
               <AlertTriangle className="w-3.5 h-3.5" />
               <span>{isPurging ? 'Wiping Database...' : 'Wipe All Stores & History'}</span>

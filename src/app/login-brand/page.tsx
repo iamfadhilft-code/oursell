@@ -9,7 +9,7 @@ export default function LoginBrandRedirect() {
   }, [router]);
 
   return (
-    <div className="min-h-screen bg-[#080B0B] text-[#94A3B8] flex items-center justify-center font-mono text-xs">
+    <div className="min-h-screen bg-[#FAF3E6] text-[#77716C] flex items-center justify-center font-mono text-xs">
       Redirecting to Oursell Store Login...
     </div>
   );

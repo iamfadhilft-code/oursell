@@ -3,9 +3,8 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Search, ArrowRight, Store, ArrowLeft, ArrowUpRight, AlertCircle, Loader2 } from 'lucide-react';
+import { Search, Store, ArrowLeft, ArrowUpRight, AlertCircle, Loader2 } from 'lucide-react';
 import { discoverStoreNode, PublicStoreNode } from '@/lib/auth/authService';
-import { useBrandAuthStore } from '@/store/useBrandAuthStore';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -15,7 +14,6 @@ export default function LoginPage() {
   const [searchError, setSearchError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
-  // Search function
   const searchStore = async (query: string) => {
     const clean = query.trim().toLowerCase();
     if (!clean) {
@@ -27,7 +25,6 @@ export default function LoginPage() {
     setIsLoading(true);
     setSearchError(null);
 
-    // Immediate match for Dev Core Control Centre
     if (clean === 'devcore' || clean === 'dev core') {
       setStoreResult({
         id: 'acc-devcore-root',
@@ -43,7 +40,6 @@ export default function LoginPage() {
     }
 
     try {
-      // Local DB check first
       const { db } = await import('@/db/posDb');
       const allBrands = await db.brands.toArray();
       const matched = allBrands.find((b) => {
@@ -79,7 +75,6 @@ export default function LoginPage() {
         setSearchError(data.error || `Store "${query.trim()}" is not registered.`);
       }
     } catch {
-      // Local fallback
       const localRes = await discoverStoreNode(clean);
       if (localRes.exists && localRes.store) {
         setStoreResult(localRes.store);
@@ -115,103 +110,132 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F5F7FA] text-[#0B1220] flex flex-col justify-between py-8 sm:py-12 px-4 font-sans select-none">
-      <div className="max-w-md w-full mx-auto">
-        {/* Top Back Navigation */}
-        <div className="flex items-center justify-between mb-8">
+    <div className="min-h-screen dot-grid-warm text-[#24212C] flex flex-col justify-between py-8 sm:py-12 px-4 font-sans relative overflow-hidden">
+      {/* Subtle ambient accents */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-28 -end-24 w-80 h-80 rounded-full bg-[#25A56A]/[0.06] blur-3xl"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-28 -start-24 w-80 h-80 rounded-full bg-[#6941E8]/[0.05] blur-3xl"
+      />
+
+      {/* Top Navigation */}
+      <div className="max-w-md w-full mx-auto relative z-10">
+        <div className="flex items-center justify-between mb-6">
           <Link
             href="/"
-            className="inline-flex items-center gap-2 text-xs font-semibold text-slate-500 hover:text-[#0B1220] transition min-h-[40px]"
+            className="inline-flex items-center gap-2 text-[13px] font-semibold text-[#77716C] hover:text-[#24212C] transition min-h-[40px]"
           >
             <ArrowLeft className="w-4 h-4" />
-            <span>Back to Homepage</span>
+            <span>Back to home</span>
           </Link>
-          <span className="text-[11px] font-mono font-bold text-[#1769E8] bg-[#EEF5FF] border border-[#1769E8]/20 px-2.5 py-0.5 rounded-full">
-            OURSELL OS
+          <span className="text-[10px] font-bold uppercase tracking-wider text-[#6941E8] bg-[#F3EEFF] border border-[#6941E8]/20 px-2.5 py-1 rounded-full">
+            OURSELL Workspace
           </span>
         </div>
 
-        {/* Discovery Card */}
-        <div className="bg-white border border-slate-200/90 rounded-3xl p-6 sm:p-8 shadow-saas-lg text-start space-y-6">
-          <div className="flex items-center gap-3.5">
+        {/* Centered White Login Card */}
+        <div className="bg-white border border-[#E9E0D3] rounded-[20px] p-6 sm:p-8 shadow-[0_8px_30px_rgba(20,35,60,0.07)] space-y-6 animate-oursell-fade-up">
+          <div className="text-center space-y-2.5">
             <img
               src="/logo.png"
               alt="OURSELL"
-              className="w-11 h-11 rounded-full object-cover ring-1 ring-slate-200 shrink-0"
+              className="w-12 h-12 rounded-[14px] object-cover ring-1 ring-[#E9E0D3] shadow-[0_4px_12px_rgba(20,35,60,0.06)] mx-auto"
             />
             <div>
-              <h1 className="text-xl font-extrabold text-[#0B1220] tracking-tight">
-                Connect to Your Store
+              <h1 className="text-[24px] font-bold text-[#24212C] tracking-tight">
+                Sign in to your store
               </h1>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Enter your registered store name or handle to launch your POS.
+              <p className="text-[13px] text-[#77716C] mt-1">
+                Enter your registered store name or handle to continue.
               </p>
             </div>
           </div>
 
-          <div className="relative">
-            <div className="w-full bg-[#F8FAFC] border border-slate-200 focus-within:bg-white focus-within:border-[#1769E8] focus-within:ring-2 focus-within:ring-[#1769E8]/15 rounded-2xl px-4 py-3.5 flex items-center gap-3 transition">
-              <Search className="w-4 h-4 text-slate-400 shrink-0" />
-              <input
-                type="text"
-                name="store_search_query"
-                autoComplete="off"
-                autoCapitalize="off"
-                spellCheck="false"
-                data-lpignore="true"
-                autoFocus
-                value={slugInput}
-                onChange={(e) => setSlugInput(e.target.value)}
-                placeholder="Enter your store name or slug..."
-                className="w-full bg-transparent text-[#0B1220] placeholder-slate-400 font-sans text-sm outline-none"
-              />
-              {isLoading && <Loader2 className="w-4 h-4 text-[#1769E8] animate-spin shrink-0" />}
+          <div className="space-y-4">
+            <div>
+              <label
+                htmlFor="store_search_query"
+                className="block text-[12px] font-semibold text-[#24212C] mb-1.5"
+              >
+                Store Name or Slug
+              </label>
+              <div className="w-full bg-[#FAF3E6]/40 border border-[#E9E0D3] focus-within:bg-white focus-within:border-[#25A56A] focus-within:ring-2 focus-within:ring-[#25A56A]/15 rounded-[11px] px-3.5 py-3 flex items-center gap-2.5 transition">
+                <Search className="w-4 h-4 text-[#98A2B3] shrink-0" />
+                <input
+                  id="store_search_query"
+                  type="text"
+                  name="store_search_query"
+                  autoComplete="off"
+                  autoCapitalize="off"
+                  spellCheck="false"
+                  data-lpignore="true"
+                  autoFocus
+                  value={slugInput}
+                  onChange={(e) => setSlugInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && storeResult) {
+                      e.preventDefault();
+                      handleConnect();
+                    }
+                  }}
+                  placeholder="your.store"
+                  className="w-full bg-transparent text-[#24212C] placeholder:text-[#98A2B3] text-[14px] outline-none"
+                />
+                {isLoading && <Loader2 className="w-4 h-4 text-[#25A56A] animate-spin shrink-0" />}
+              </div>
             </div>
-          </div>
 
-          {storeResult && (
-            <div className="space-y-4 pt-1">
-              <div className="bg-[#F8FAFC] border border-slate-200/90 rounded-2xl p-4 flex items-center justify-between">
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-11 h-11 rounded-xl bg-[#EEF5FF] border border-[#1769E8]/15 flex items-center justify-center text-[#1769E8] shrink-0">
-                    <Store className="w-5 h-5" />
-                  </div>
-                  <div className="min-w-0">
-                    <h3 className="text-sm font-extrabold text-[#0B1220] uppercase truncate">{storeResult.name}</h3>
-                    <div className="flex items-center gap-2 mt-0.5 flex-wrap">
-                      <span className="text-xs font-mono text-slate-500">/{storeResult.slug}</span>
-                      <span className="w-1 h-1 rounded-full bg-[#1769E8]" />
-                      <span className="text-[11px] text-[#1769E8] font-semibold">Registered Store</span>
+            {storeResult && (
+              <div className="space-y-3 pt-1 animate-oursell-fade-up">
+                <div className="bg-[#FFF8ED] border border-[#E9E0D3] rounded-[14px] p-4 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-10 h-10 rounded-[11px] bg-[#E9F8F0] border border-[#25A56A]/20 flex items-center justify-center text-[#25A56A] shrink-0">
+                      <Store className="w-5 h-5" />
+                    </div>
+                    <div className="min-w-0">
+                      <h3 className="text-[14px] font-bold text-[#24212C] uppercase truncate">
+                        {storeResult.name}
+                      </h3>
+                      <div className="flex items-center gap-2 mt-0.5 flex-wrap">
+                        <span className="text-[12px] font-mono text-[#77716C]">
+                          /{storeResult.slug}
+                        </span>
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#25A56A]" />
+                        <span className="text-[11px] text-[#167A4B] font-semibold">
+                          Registered Store
+                        </span>
+                      </div>
                     </div>
                   </div>
                 </div>
-              </div>
 
-              <button
-                type="button"
-                onClick={handleConnect}
-                className="w-full min-h-[48px] py-3.5 rounded-2xl bg-[#1769E8] hover:bg-[#1358C7] text-white font-bold text-sm tracking-wide flex items-center justify-center gap-2 shadow-primary-glow transition active:scale-[0.99]"
-              >
-                <span>Connect Terminal</span>
-                <ArrowUpRight className="w-4 h-4 stroke-[2.5]" />
-              </button>
-            </div>
-          )}
-
-          {!storeResult && searchError && !isLoading && (
-            <div className="bg-rose-50 border border-rose-200 rounded-2xl p-4 flex items-start gap-3">
-              <AlertCircle className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" />
-              <div className="text-xs text-rose-700">
-                <p className="font-bold">{searchError}</p>
+                <button
+                  type="button"
+                  onClick={handleConnect}
+                  className="w-full min-h-[46px] py-3 rounded-[12px] bg-[#25A56A] hover:bg-[#1B8754] text-white font-bold text-[14px] flex items-center justify-center gap-2 shadow-[0_6px_18px_-4px_rgba(37,165,106,0.35)] transition active:scale-[0.99] cursor-pointer"
+                >
+                  <span>Continue to Sign In</span>
+                  <ArrowUpRight className="w-4 h-4 stroke-[2.4]" />
+                </button>
               </div>
-            </div>
-          )}
+            )}
+
+            {!storeResult && searchError && !isLoading && (
+              <div className="bg-rose-50 border border-rose-200 rounded-[12px] p-3.5 flex items-start gap-2.5">
+                <AlertCircle className="w-4 h-4 text-[#E5484D] shrink-0 mt-0.5" />
+                <p className="text-[12px] font-medium text-[#C9363B]">{searchError}</p>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
-      <div className="text-center text-[10px] font-mono text-[#4A5755]">
-        OURSELL OS © 2026 • MULTI-STORE TENANT DISCOVERY
-      </div>
+      <footer className="text-center text-[12px] text-[#77716C] pt-6 relative z-10">
+        Powered by <span className="font-bold text-[#24212C]">OURSELL</span>
+      </footer>
     </div>
   );
 }

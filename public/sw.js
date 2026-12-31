@@ -1,10 +1,21 @@
-// Oursell Service Worker: PWA Offline Shell, Update Detection & Order Alarm Push Notifications
-const CACHE_NAME = 'oursell-shell-v1';
-const SHELL_URLS = ['/', '/downloads', '/manifest.json'];
+// Oursell Service Worker v2: Fast Offline Shell, Instant Installability & Order Alarm Push
+const CACHE_NAME = 'oursell-shell-v3';
+const SHELL_URLS = [
+  '/',
+  '/stores',
+  '/manifest.json',
+  '/logo.png',
+  '/icons/icon-192.png',
+  '/icons/icon-512.png',
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(SHELL_URLS)).catch(() => undefined)
+    caches
+      .open(CACHE_NAME)
+      .then((cache) => cache.addAll(SHELL_URLS))
+      .then(() => self.skipWaiting())
+      .catch(() => undefined)
   );
 });
 
@@ -44,8 +55,10 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(req)
         .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then((c) => c.put(req, copy)).catch(() => undefined);
+          if (res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((c) => c.put(req, copy)).catch(() => undefined);
+          }
           return res;
         })
         .catch(() => caches.match(req).then((cached) => cached || caches.match('/')))
@@ -53,14 +66,21 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Stale-while-revalidate for static assets
-  if (url.pathname.startsWith('/icons/') || url.pathname === '/manifest.json') {
+  // Cache-first with background refresh for static icons/images/manifest
+  if (
+    url.pathname.startsWith('/icons/') ||
+    url.pathname === '/manifest.json' ||
+    url.pathname === '/logo.png' ||
+    url.pathname === '/favicon-32x32.png'
+  ) {
     event.respondWith(
       caches.match(req).then((cached) => {
         const networkFetch = fetch(req)
           .then((res) => {
-            const copy = res.clone();
-            caches.open(CACHE_NAME).then((c) => c.put(req, copy)).catch(() => undefined);
+            if (res.ok) {
+              const copy = res.clone();
+              caches.open(CACHE_NAME).then((c) => c.put(req, copy)).catch(() => undefined);
+            }
             return res;
           })
           .catch(() => cached);
@@ -70,7 +90,7 @@ self.addEventListener('fetch', (event) => {
   }
 });
 
-// Preserved: Enterprise Order Alarm Push Notifications
+// Enterprise Order Alarm Push Notifications
 self.addEventListener('push', (event) => {
   let payload = {
     title: 'Oursell Order Alert',

@@ -1,11 +1,27 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSupabaseServerClient } from '@/lib/supabase/server';
 
+const STORES_CACHE_TTL_MS = 30_000;
+const storesCache = new Map<string, { ts: number; stores: any[] }>();
+
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
-    const q = searchParams.get('q') || '';
-    const category = searchParams.get('category') || 'ALL';
+    const q = (searchParams.get('q') || '').trim();
+    const category = (searchParams.get('category') || 'ALL').trim();
+    const cacheKey = `${category.toLowerCase()}::${q.toLowerCase()}`;
+
+    const cached = storesCache.get(cacheKey);
+    if (cached && Date.now() - cached.ts < STORES_CACHE_TTL_MS) {
+      return NextResponse.json(
+        { success: true, stores: cached.stores, cached: true },
+        {
+          headers: {
+            'Cache-Control': 'public, s-maxage=30, stale-while-revalidate=60',
+          },
+        }
+      );
+    }
 
     const supabase = getSupabaseServerClient();
     if (!supabase) {
@@ -36,11 +52,20 @@ export async function GET(request: NextRequest) {
       category: row.business_category || 'Supermarket',
       storeType: row.store_type === 'FOOD' ? 'FOOD' : 'RETAIL',
       shortDescription: row.short_description || '',
-      currency: row.currency || 'â‚¹',
+      currency: row.currency || '₹',
       publicQrToken: row.public_qr_token || '',
     }));
 
-    return NextResponse.json({ success: true, stores });
+    storesCache.set(cacheKey, { ts: Date.now(), stores });
+
+    return NextResponse.json(
+      { success: true, stores },
+      {
+        headers: {
+          'Cache-Control': 'public, s-maxage=30, stale-while-revalidate=60',
+        },
+      }
+    );
   } catch (err: any) {
     return NextResponse.json(
       { success: false, stores: [], error: err?.message || 'Failed to load public stores' },

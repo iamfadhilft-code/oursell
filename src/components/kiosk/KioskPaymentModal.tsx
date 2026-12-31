@@ -1,20 +1,7 @@
 'use client';
 import React, { useState, useEffect } from 'react';
 import QRCode from 'qrcode';
-import {
-  CreditCard,
-  QrCode,
-  Banknote,
-  X,
-  CheckCircle2,
-  AlertCircle,
-  HelpCircle,
-  Clock,
-  Sparkles,
-  Wifi,
-  ShieldCheck,
-  ChevronRight,
-} from 'lucide-react';
+import { CreditCard, QrCode, Banknote, X, CheckCircle2, AlertCircle, HelpCircle, Clock, Zap, Wifi, ShieldCheck, ChevronRight } from 'lucide-react';
 
 interface KioskPaymentModalProps {
   isOpen: boolean;
@@ -106,22 +93,22 @@ export function KioskPaymentModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
-      <div className="bg-slate-900 border border-slate-700/80 rounded-3xl max-w-2xl w-full overflow-hidden shadow-2xl flex flex-col">
+    <div className="fixed inset-0 z-50 bg-[#24212C]/45 backdrop-blur-md flex items-center justify-center p-4">
+      <div className="bg-white border border-[#E9E0D3] rounded-[18px] max-w-2xl w-full overflow-hidden shadow-[0_24px_60px_rgba(20,35,60,0.16)] flex flex-col">
         {/* Header */}
-        <div className="p-6 border-b border-slate-800 flex items-center justify-between bg-slate-950/70">
+        <div className="p-6 border-b border-[#E9E0D3] flex items-center justify-between bg-[#FAF3E6]">
           <div>
             <div className="flex items-center gap-2">
               <span className="text-[11px] font-mono font-black tracking-widest text-emerald-400 uppercase px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20">
                 SECURE SELF-CHECKOUT
               </span>
-              <span className="text-xs text-slate-400">Terminal #01</span>
+              <span className="text-xs text-[#77716C]">Terminal #01</span>
             </div>
-            <h2 className="text-xl font-black text-white mt-1">Select Payment Method</h2>
+            <h2 className="text-xl font-black text-[#24212C] mt-1">Select Payment Method</h2>
           </div>
 
           <div className="text-right">
-            <span className="text-xs text-slate-400 block font-medium">Amount Due</span>
+            <span className="text-xs text-[#77716C] block font-medium">Amount Due</span>
             <span className="text-2xl font-black text-emerald-400 font-mono">
               {currency}{grandTotal.toFixed(2)}
             </span>
@@ -134,17 +121,17 @@ export function KioskPaymentModal({
           <div className="flex md:flex-col gap-3">
             <button
               onClick={() => setSelectedMethod('CARD')}
-              className={`flex-1 p-4 rounded-2xl border text-left transition flex md:flex-col items-center md:items-start gap-3 ${
+              className={`flex-1 p-4 rounded-[14px] border text-left transition flex md:flex-col items-center md:items-start gap-3 ${
                 selectedMethod === 'CARD'
                   ? 'bg-gradient-to-r md:bg-gradient-to-b from-teal-500/20 to-emerald-500/10 border-teal-400 text-white shadow-lg shadow-teal-500/10'
-                  : 'bg-slate-800/60 border-slate-700 text-slate-400 hover:text-white hover:bg-slate-800'
+                  : 'bg-[#FAF3E6] border-[#E9E0D3] text-[#77716C] hover:text-white hover:bg-[#FAF3E6]'
               }`}
             >
               <div
                 className={`w-10 h-10 rounded-xl flex items-center justify-center ${
                   selectedMethod === 'CARD'
-                    ? 'bg-teal-500 text-slate-950 shadow-md shadow-teal-500/30'
-                    : 'bg-slate-700 text-slate-300'
+                    ? 'bg-[#25A56A] text-slate-950 shadow-md shadow-teal-500/30'
+                    : 'bg-slate-700 text-[#5B5550]'
                 }`}
               >
                 <CreditCard className="w-5 h-5" />
@@ -157,17 +144,17 @@ export function KioskPaymentModal({
 
             <button
               onClick={() => setSelectedMethod('UPI')}
-              className={`flex-1 p-4 rounded-2xl border text-left transition flex md:flex-col items-center md:items-start gap-3 ${
+              className={`flex-1 p-4 rounded-[14px] border text-left transition flex md:flex-col items-center md:items-start gap-3 ${
                 selectedMethod === 'UPI'
                   ? 'bg-gradient-to-r md:bg-gradient-to-b from-teal-500/20 to-emerald-500/10 border-teal-400 text-white shadow-lg shadow-teal-500/10'
-                  : 'bg-slate-800/60 border-slate-700 text-slate-400 hover:text-white hover:bg-slate-800'
+                  : 'bg-[#FAF3E6] border-[#E9E0D3] text-[#77716C] hover:text-white hover:bg-[#FAF3E6]'
               }`}
             >
               <div
                 className={`w-10 h-10 rounded-xl flex items-center justify-center ${
                   selectedMethod === 'UPI'
-                    ? 'bg-teal-500 text-slate-950 shadow-md shadow-teal-500/30'
-                    : 'bg-slate-700 text-slate-300'
+                    ? 'bg-[#25A56A] text-slate-950 shadow-md shadow-teal-500/30'
+                    : 'bg-slate-700 text-[#5B5550]'
                 }`}
               >
                 <QrCode className="w-5 h-5" />
@@ -180,17 +167,17 @@ export function KioskPaymentModal({
 
             <button
               onClick={() => setSelectedMethod('CASH')}
-              className={`flex-1 p-4 rounded-2xl border text-left transition flex md:flex-col items-center md:items-start gap-3 ${
+              className={`flex-1 p-4 rounded-[14px] border text-left transition flex md:flex-col items-center md:items-start gap-3 ${
                 selectedMethod === 'CASH'
                   ? 'bg-gradient-to-r md:bg-gradient-to-b from-teal-500/20 to-emerald-500/10 border-teal-400 text-white shadow-lg shadow-teal-500/10'
-                  : 'bg-slate-800/60 border-slate-700 text-slate-400 hover:text-white hover:bg-slate-800'
+                  : 'bg-[#FAF3E6] border-[#E9E0D3] text-[#77716C] hover:text-white hover:bg-[#FAF3E6]'
               }`}
             >
               <div
                 className={`w-10 h-10 rounded-xl flex items-center justify-center ${
                   selectedMethod === 'CASH'
-                    ? 'bg-teal-500 text-slate-950 shadow-md shadow-teal-500/30'
-                    : 'bg-slate-700 text-slate-300'
+                    ? 'bg-[#25A56A] text-slate-950 shadow-md shadow-teal-500/30'
+                    : 'bg-slate-700 text-[#5B5550]'
                 }`}
               >
                 <Banknote className="w-5 h-5" />
@@ -203,21 +190,21 @@ export function KioskPaymentModal({
           </div>
 
           {/* Interactive Payment Stage */}
-          <div className="md:col-span-2 bg-slate-950/70 border border-slate-800 rounded-3xl p-6 flex flex-col justify-between items-center text-center min-h-[340px]">
+          <div className="md:col-span-2 bg-[#FAF3E6] border border-[#E9E0D3] rounded-[18px] p-6 flex flex-col justify-between items-center text-center min-h-[340px]">
             {selectedMethod === 'CARD' && (
               <div className="w-full flex flex-col items-center justify-center space-y-5 my-auto">
                 {/* Contactless Animation Graphic */}
-                <div className="relative w-28 h-28 rounded-3xl bg-slate-800 border-2 border-slate-700 flex items-center justify-center shadow-xl">
+                <div className="relative w-28 h-28 rounded-[18px] bg-[#FAF3E6] border-2 border-[#E9E0D3] flex items-center justify-center shadow-xl">
                   {/* Radiating Waves */}
-                  <div className="absolute inset-0 rounded-3xl border-2 border-teal-400/40 animate-ping opacity-75" />
-                  <div className="w-14 h-14 rounded-2xl bg-teal-500/20 border border-teal-400 text-teal-400 flex items-center justify-center">
+                  <div className="absolute inset-0 rounded-[18px] border-2 border-teal-400/40 animate-ping opacity-75" />
+                  <div className="w-14 h-14 rounded-[14px] bg-[#25A56A]/20 border border-teal-400 text-teal-400 flex items-center justify-center">
                     <Wifi className="w-7 h-7 rotate-90" />
                   </div>
                 </div>
 
                 <div>
-                  <h3 className="text-base font-black text-white">Tap, Insert, or Swipe</h3>
-                  <p className="text-xs text-slate-400 mt-1 max-w-xs">
+                  <h3 className="text-base font-black text-[#24212C]">Tap, Insert, or Swipe</h3>
+                  <p className="text-xs text-[#77716C] mt-1 max-w-xs">
                     Hold your contactless card, smartphone, or smartwatch near the terminal.
                   </p>
                 </div>
@@ -225,7 +212,7 @@ export function KioskPaymentModal({
                 <button
                   disabled={isProcessing}
                   onClick={handleSimulateCardPay}
-                  className="w-full max-w-xs py-3.5 bg-teal-500 hover:bg-teal-400 disabled:opacity-50 text-slate-950 font-black text-sm rounded-2xl transition shadow-xl shadow-teal-500/20 flex items-center justify-center gap-2 active:scale-95"
+                  className="w-full max-w-xs py-3.5 bg-[#25A56A] hover:bg-[#1B8754] disabled:opacity-50 text-slate-950 font-black text-sm rounded-[14px] transition shadow-xl shadow-teal-500/20 flex items-center justify-center gap-2 active:scale-95"
                 >
                   {isProcessing ? (
                     <>
@@ -244,7 +231,7 @@ export function KioskPaymentModal({
 
             {selectedMethod === 'UPI' && (
               <div className="w-full flex flex-col items-center justify-center space-y-4 my-auto">
-                <div className="p-3 bg-white rounded-2xl shadow-xl border-4 border-teal-400/80">
+                <div className="p-3 bg-white rounded-[14px] shadow-xl border-4 border-teal-400/80">
                   {qrCodeUrl ? (
                     <img
                       src={qrCodeUrl}
@@ -252,7 +239,7 @@ export function KioskPaymentModal({
                       className="w-40 h-40 object-contain rounded-lg"
                     />
                   ) : (
-                    <div className="w-40 h-40 bg-slate-100 flex items-center justify-center text-slate-400 text-xs">
+                    <div className="w-40 h-40 bg-[#F5EFE4] flex items-center justify-center text-[#77716C] text-xs">
                       Loading QR...
                     </div>
                   )}
@@ -263,7 +250,7 @@ export function KioskPaymentModal({
                     <Clock className="w-3.5 h-3.5" />
                     <span>Expires in {formatTime(countdown)}</span>
                   </div>
-                  <p className="text-xs text-slate-400">
+                  <p className="text-xs text-[#77716C]">
                     Scan with any UPI App (Google Pay, PhonePe, Paytm, BHIM)
                   </p>
                 </div>
@@ -271,7 +258,7 @@ export function KioskPaymentModal({
                 <button
                   disabled={isProcessing}
                   onClick={handleSimulateUpiPay}
-                  className="w-full max-w-xs py-3.5 bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-slate-950 font-black text-sm rounded-2xl transition shadow-xl shadow-emerald-500/20 flex items-center justify-center gap-2 active:scale-95"
+                  className="w-full max-w-xs py-3.5 bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-slate-950 font-black text-sm rounded-[14px] transition shadow-xl shadow-emerald-500/20 flex items-center justify-center gap-2 active:scale-95"
                 >
                   {isProcessing ? (
                     <>
@@ -291,16 +278,16 @@ export function KioskPaymentModal({
             {selectedMethod === 'CASH' && (
               <div className="w-full flex flex-col items-center justify-center space-y-5 my-auto">
                 {/* Cash Acceptor Graphic */}
-                <div className="w-56 h-28 bg-slate-900 border-2 border-slate-700 rounded-2xl flex flex-col items-center justify-center p-3 relative shadow-xl">
-                  <div className="w-44 h-3 bg-slate-950 rounded-full border border-teal-500/50 shadow-[0_0_12px_rgba(20,184,166,0.3)] animate-pulse mb-3" />
+                <div className="w-56 h-28 bg-white border-2 border-[#E9E0D3] rounded-[14px] flex flex-col items-center justify-center p-3 relative shadow-xl">
+                  <div className="w-44 h-3 bg-[#FAF3E6] rounded-full border border-teal-500/50 shadow-[0_0_12px_rgba(20,184,166,0.3)] animate-pulse mb-3" />
                   <span className="text-[10px] font-mono text-teal-400 font-bold uppercase tracking-wider">
                     INSERT BILLS FACE UP
                   </span>
                 </div>
 
                 <div>
-                  <h3 className="text-base font-black text-white">Automated Cash Slot</h3>
-                  <p className="text-xs text-slate-400 mt-1 max-w-xs">
+                  <h3 className="text-base font-black text-[#24212C]">Automated Cash Slot</h3>
+                  <p className="text-xs text-[#77716C] mt-1 max-w-xs">
                     Please insert exact amount or larger bills. Change is dispensed below.
                   </p>
                 </div>
@@ -308,7 +295,7 @@ export function KioskPaymentModal({
                 <button
                   disabled={isProcessing}
                   onClick={handleSimulateCashPay}
-                  className="w-full max-w-xs py-3.5 bg-teal-500 hover:bg-teal-400 disabled:opacity-50 text-slate-950 font-black text-sm rounded-2xl transition shadow-xl shadow-teal-500/20 flex items-center justify-center gap-2 active:scale-95"
+                  className="w-full max-w-xs py-3.5 bg-[#25A56A] hover:bg-[#1B8754] disabled:opacity-50 text-slate-950 font-black text-sm rounded-[14px] transition shadow-xl shadow-teal-500/20 flex items-center justify-center gap-2 active:scale-95"
                 >
                   {isProcessing ? (
                     <>
@@ -328,10 +315,10 @@ export function KioskPaymentModal({
         </div>
 
         {/* Modal Footer */}
-        <div className="p-4 bg-slate-950 border-t border-slate-800 flex items-center justify-between text-xs">
+        <div className="p-4 bg-[#FAF3E6] border-t border-[#E9E0D3] flex items-center justify-between text-xs">
           <button
             onClick={onCallAttendant}
-            className="flex items-center gap-1.5 text-slate-400 hover:text-amber-400 transition font-bold"
+            className="flex items-center gap-1.5 text-[#77716C] hover:text-amber-400 transition font-bold"
           >
             <HelpCircle className="w-4 h-4 text-amber-400" />
             <span>Need Assistance? Call Attendant</span>
@@ -339,7 +326,7 @@ export function KioskPaymentModal({
 
           <button
             onClick={onClose}
-            className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white font-bold transition"
+            className="px-4 py-2 rounded-xl bg-[#FAF3E6] hover:bg-[#EFE6D8] text-[#5B5550] hover:text-[#24212C] font-bold transition"
           >
             Cancel & Return to Tray
           </button>

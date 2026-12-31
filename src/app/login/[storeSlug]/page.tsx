@@ -1,4 +1,5 @@
 'use client';
+
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
@@ -13,12 +14,9 @@ import {
   Eye,
   EyeOff,
   Store,
-  Clock,
-  Terminal,
   ArrowRight,
-  Check,
-  CheckCircle2,
-  KeyRound,
+  Loader2,
+  ShieldCheck,
 } from 'lucide-react';
 
 export default function StoreLoginPage() {
@@ -29,33 +27,13 @@ export default function StoreLoginPage() {
   const { login, isLoading, loginError } = useBrandAuthStore();
 
   const [store, setStore] = useState<Brand | null>(null);
-  const [currentTime, setCurrentTime] = useState<string>('');
-  const [loginIntent, setLoginIntent] = useState<'ADMIN' | 'STAFF'>('ADMIN');
+  const [loginIntent, setLoginIntent] = useState<'ADMIN' | 'STAFF'>('STAFF');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [localError, setLocalError] = useState<string | null>(null);
 
-  // Live Digital Clock
-  useEffect(() => {
-    const updateTime = () => {
-      const now = new Date();
-      setCurrentTime(
-        now.toLocaleTimeString('en-US', {
-          hour12: false,
-          hour: '2-digit',
-          minute: '2-digit',
-          second: '2-digit',
-        })
-      );
-    };
-    updateTime();
-    const timer = setInterval(updateTime, 1000);
-    return () => clearInterval(timer);
-  }, []);
-
-  // Load store details
   useEffect(() => {
     if (storeSlug === 'devcore') {
       router.replace('/devcore');
@@ -83,7 +61,6 @@ export default function StoreLoginPage() {
     }
   };
 
-  // Toggle Intent: Admin or Staff
   const handleToggleIntent = (intent: 'ADMIN' | 'STAFF') => {
     setLoginIntent(intent);
     setLocalError(null);
@@ -97,7 +74,7 @@ export default function StoreLoginPage() {
     const trimmedPass = password.trim();
 
     if (!trimmedUser || !trimmedPass) {
-      setLocalError('Please enter both your Employee ID / Username and Password / PIN.');
+      setLocalError('Please enter both your username and password or PIN.');
       return;
     }
 
@@ -110,7 +87,7 @@ export default function StoreLoginPage() {
     if (res.success && res.redirectUrl) {
       router.push(res.redirectUrl);
     } else {
-      setLocalError(res.error || 'Authentication failed. Please verify credentials.');
+      setLocalError(res.error || 'Authentication failed. Please verify your credentials.');
     }
   };
 
@@ -118,238 +95,198 @@ export default function StoreLoginPage() {
     store?.brandName || (storeSlug === 'oursell' ? 'OURSELL DEMO STORE' : storeSlug.toUpperCase());
 
   return (
-    <div className="min-h-screen bg-[#080B0B] text-[#F8FAFC] flex flex-col justify-between p-4 sm:p-8 font-sans select-none">
-      {/* Top Header Navigation */}
-      <div className="max-w-4xl w-full mx-auto flex items-center justify-between mb-4">
-        <Link
-          href="/"
-          className="flex items-center gap-2 text-xs font-semibold text-[#94A3B8] hover:text-[#F8FAFC] transition"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          <span>Exit to Public Portal</span>
-        </Link>
-        <span className="text-[11px] font-mono text-[#10B981] bg-[#10B981]/10 border border-[#10B981]/20 px-3 py-1 rounded-full font-bold">
-          TERMINAL NODE: {storeSlug.toUpperCase()}
-        </span>
-      </div>
+    <div className="min-h-screen dot-grid-warm text-[#24212C] flex flex-col justify-between py-8 sm:py-12 px-4 font-sans relative overflow-hidden">
+      {/* Subtle ambient accents */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-28 -end-24 w-80 h-80 rounded-full bg-[#25A56A]/[0.06] blur-3xl"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-28 -start-24 w-80 h-80 rounded-full bg-[#6941E8]/[0.05] blur-3xl"
+      />
 
-      {/* Split Screen Login Container matching Reference Screenshot */}
-      <div className="max-w-4xl w-full mx-auto bg-[#111717] border border-[#252F2D] rounded-3xl shadow-2xl overflow-hidden grid grid-cols-1 md:grid-cols-12 min-h-[520px]">
-        {/* LEFT PANEL: Emerald Green (#10B981) */}
-        <div className="md:col-span-5 bg-gradient-to-br from-[#10B981] to-[#059669] p-8 flex flex-col justify-between text-slate-950 relative overflow-hidden">
-          {/* Subtle geometric background overlay */}
-          <div className="absolute -right-16 -top-16 w-56 h-56 rounded-full bg-white/10 blur-2xl pointer-events-none" />
-          <div className="absolute -left-16 -bottom-16 w-56 h-56 rounded-full bg-black/10 blur-2xl pointer-events-none" />
+      <div className="max-w-[420px] w-full mx-auto relative z-10">
+        {/* Top bar */}
+        <div className="flex items-center justify-between mb-6">
+          <Link
+            href="/login"
+            className="inline-flex items-center gap-2 text-[13px] font-semibold text-[#77716C] hover:text-[#24212C] transition min-h-[40px]"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>Switch store</span>
+          </Link>
+          <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-[#25A56A] bg-[#E9F8F0] border border-[#25A56A]/20 px-2.5 py-1 rounded-full">
+            <Store className="w-3 h-3" />
+            {storeSlug}
+          </span>
+        </div>
 
-          {/* Top Brand Identity */}
-          <div className="relative z-10 space-y-4">
-            <div className="w-14 h-14 rounded-2xl bg-black/20 text-white flex items-center justify-center backdrop-blur-xs shadow-inner">
-              <Store className="w-8 h-8 text-white stroke-[2.2]" />
-            </div>
+        {/* Centered White Login Card (Reference 4 style) */}
+        <div className="bg-white border border-[#E9E0D3] rounded-[20px] p-6 sm:p-8 shadow-[0_8px_30px_rgba(20,35,60,0.07)] space-y-6 animate-oursell-fade-up">
+          {/* Logo & Heading */}
+          <div className="text-center space-y-2.5">
+            <img
+              src="/logo.png"
+              alt="OURSELL"
+              className="w-12 h-12 rounded-[14px] object-cover ring-1 ring-[#E9E0D3] shadow-[0_4px_12px_rgba(20,35,60,0.06)] mx-auto"
+            />
             <div>
-              <h2 className="text-2xl font-black tracking-tight text-white uppercase drop-shadow-sm">
-                {storeDisplayName}
-              </h2>
-              <span className="text-[11px] font-mono tracking-widest text-emerald-100 uppercase font-black block mt-1">
-                POINT OF SALE SYSTEM
-              </span>
-              <span className="text-[10px] font-mono text-emerald-200/90 block mt-0.5">
-                v3.2.1 • Enterprise Build
-              </span>
+              <h1 className="text-[24px] font-bold text-[#24212C] tracking-tight">
+                {loginIntent === 'ADMIN' ? 'Store Admin Sign In' : 'Sign in to your account'}
+              </h1>
+              <p className="text-[13px] text-[#77716C] mt-1">
+                {storeDisplayName} &bull; Use credentials provided by your administrator.
+              </p>
             </div>
           </div>
 
-          {/* Bottom Shift Stats Cards */}
-          <div className="relative z-10 space-y-3 mt-8">
-            {/* Live Clock Card */}
-            <div className="bg-white/15 backdrop-blur-md border border-white/20 rounded-2xl p-4 flex items-center gap-3.5 shadow-sm">
-              <div className="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center text-white">
-                <Clock className="w-5 h-5 text-white" />
-              </div>
-              <div>
-                <span className="text-[10px] uppercase font-bold tracking-wider text-emerald-100 block">
-                  CURRENT TIME
-                </span>
-                <span className="text-lg font-black font-mono text-white tracking-widest">
-                  {currentTime || '11:52:13'}
-                </span>
-              </div>
-            </div>
-
-            {/* Terminal Identification Card */}
-            <div className="bg-white/15 backdrop-blur-md border border-white/20 rounded-2xl p-4 flex items-center gap-3.5 shadow-sm">
-              <div className="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center text-white">
-                <Terminal className="w-5 h-5 text-white" />
-              </div>
-              <div>
-                <span className="text-[10px] uppercase font-bold tracking-wider text-emerald-100 block">
-                  TERMINAL
-                </span>
-                <span className="text-sm font-black text-white tracking-wide">
-                  Register #01 (Station A)
-                </span>
-              </div>
-            </div>
+          {/* Role Toggle (Preserves exact ADMIN / STAFF intent separation) */}
+          <div className="grid grid-cols-2 bg-[#FAF3E6] border border-[#E9E0D3] rounded-[12px] p-1">
+            <button
+              type="button"
+              onClick={() => handleToggleIntent('STAFF')}
+              className={`py-2 rounded-[9px] text-[12px] font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${
+                loginIntent === 'STAFF'
+                  ? 'bg-white text-[#25A56A] shadow-[0_2px_8px_rgba(20,35,60,0.06)]'
+                  : 'text-[#77716C] hover:text-[#24212C]'
+              }`}
+            >
+              <User className="w-3.5 h-3.5" />
+              <span>Staff</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleToggleIntent('ADMIN')}
+              className={`py-2 rounded-[9px] text-[12px] font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${
+                loginIntent === 'ADMIN'
+                  ? 'bg-white text-[#6941E8] shadow-[0_2px_8px_rgba(20,35,60,0.06)]'
+                  : 'text-[#77716C] hover:text-[#24212C]'
+              }`}
+            >
+              <ShieldCheck className="w-3.5 h-3.5" />
+              <span>Admin</span>
+            </button>
           </div>
-        </div>
 
-        {/* RIGHT PANEL: Dark Charcoal (#111717) Login Form */}
-        <div className="md:col-span-7 p-8 md:p-10 flex flex-col justify-between bg-[#111717] text-[#F8FAFC]">
-          <div>
-            {/* Header with Title and Intent Toggle */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-              <div>
-                <h1 className="text-2xl font-black tracking-tight text-[#F8FAFC]">
-                  WELCOME BACK
-                </h1>
-                <p className="text-xs text-[#94A3B8] font-medium tracking-wide uppercase mt-0.5">
-                  SIGN IN TO START YOUR SHIFT
-                </p>
-              </div>
-
-              {/* ADMIN / STAFF Selector Pill matching Screenshot */}
-              <div className="inline-flex items-center bg-[#1E2625] border border-[#2B3835] rounded-xl p-1 text-xs self-start sm:self-auto">
-                <button
-                  type="button"
-                  onClick={() => handleToggleIntent('ADMIN')}
-                  className={`px-3 py-1 rounded-lg text-xs font-black uppercase tracking-wider transition ${
-                    loginIntent === 'ADMIN'
-                      ? 'bg-[#10B981] text-slate-950 shadow-sm'
-                      : 'text-[#94A3B8] hover:text-[#F8FAFC]'
-                  }`}
-                >
-                  ADMIN
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleToggleIntent('STAFF')}
-                  className={`px-3 py-1 rounded-lg text-xs font-black uppercase tracking-wider transition ${
-                    loginIntent === 'STAFF'
-                      ? 'bg-[#10B981] text-slate-950 shadow-sm'
-                      : 'text-[#94A3B8] hover:text-[#F8FAFC]'
-                  }`}
-                >
-                  STAFF
-                </button>
-              </div>
+          {/* Error Feedback */}
+          {(localError || loginError) && (
+            <div className="p-3.5 bg-rose-50 border border-rose-200 rounded-[12px] text-[#C9363B] text-[12px] font-medium flex items-start gap-2.5">
+              <AlertCircle className="w-4 h-4 text-[#E5484D] shrink-0 mt-0.5" />
+              <div className="leading-snug">{localError || loginError}</div>
             </div>
+          )}
 
-            {/* Error Banner */}
-            {(localError || loginError) && (
-              <div className="mb-5 p-3.5 bg-red-950/60 border border-red-500/40 rounded-xl text-red-200 text-xs flex items-start gap-2.5 animate-fadeIn">
-                <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
-                <div className="leading-snug">{localError || loginError}</div>
-              </div>
-            )}
+          {/* Form */}
+          <form onSubmit={handleSubmit} autoComplete="off" className="space-y-4">
+            <input type="text" name="anti_autofill_login_user" tabIndex={-1} style={{ display: 'none' }} autoComplete="off" />
+            <input type="password" name="anti_autofill_login_pwd" tabIndex={-1} style={{ display: 'none' }} autoComplete="off" />
 
-            {/* Login Form */}
-            <form onSubmit={handleSubmit} autoComplete="off" className="space-y-4 text-xs">
-              {/* Anti-autofill decoy inputs to block browser credential autofill */}
-              <input type="text" name="anti_autofill_login_user" tabIndex={-1} style={{ display: 'none' }} autoComplete="off" />
-              <input type="password" name="anti_autofill_login_pwd" tabIndex={-1} style={{ display: 'none' }} autoComplete="off" />
-
-              {/* Field 1: Employee ID or Email */}
-              <div>
-                <label className="block text-[11px] font-bold uppercase tracking-wider text-[#94A3B8] mb-1.5">
-                  EMPLOYEE ID OR EMAIL
-                </label>
-                <div className="relative">
-                  <User className="w-4 h-4 absolute left-3.5 top-3.5 text-[#94A3B8]" />
-                  <input
-                    type="text"
-                    name="store_staff_user_id"
-                    autoComplete="off"
-                    autoCapitalize="off"
-                    spellCheck="false"
-                    data-lpignore="true"
-                    data-1p-ignore="true"
-                    required
-                    value={username}
-                    onChange={(e) => setUsername(e.target.value)}
-                    placeholder="Enter Employee ID or Email"
-                    className="w-full pl-10 pr-4 py-3 bg-[#1A2322] border border-[#2B3835] rounded-xl text-[#F8FAFC] placeholder-[#94A3B8]/40 focus:outline-none focus:border-[#10B981] focus:ring-1 focus:ring-[#10B981] font-mono text-xs transition"
-                  />
-                </div>
-              </div>
-
-              {/* Field 2: Password / Access PIN */}
-              <div>
-                <label className="block text-[11px] font-bold uppercase tracking-wider text-[#94A3B8] mb-1.5">
-                  ACCESS PIN OR PASSWORD
-                </label>
-                <div className="relative">
-                  <Lock className="w-4 h-4 absolute left-3.5 top-3.5 text-[#94A3B8]" />
-                  <input
-                    type={showPassword ? 'text' : 'password'}
-                    name="store_staff_pin_code"
-                    autoComplete="new-password"
-                    data-lpignore="true"
-                    data-1p-ignore="true"
-                    required
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Enter PIN or Password"
-                    className="w-full pl-10 pr-10 py-3 bg-[#1A2322] border border-[#2B3835] rounded-xl text-[#F8FAFC] placeholder-[#94A3B8]/40 focus:outline-none focus:border-[#10B981] focus:ring-1 focus:ring-[#10B981] font-mono text-xs tracking-wider transition"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3.5 top-3.5 text-[#94A3B8] hover:text-[#F8FAFC] transition"
-                  >
-                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
-                </div>
-              </div>
-
-              {/* Remember Me & Forgot PIN */}
-              <div className="flex items-center justify-between text-xs pt-1">
-                <label className="flex items-center gap-2 cursor-pointer text-[#94A3B8] hover:text-[#F8FAFC] transition">
-                  <input
-                    type="checkbox"
-                    checked={rememberMe}
-                    onChange={(e) => setRememberMe(e.target.checked)}
-                    className="w-4 h-4 rounded bg-[#1A2322] border-[#2B3835] text-[#10B981] focus:ring-0 focus:ring-offset-0 cursor-pointer accent-[#10B981]"
-                  />
-                  <span className="font-semibold text-[11px] uppercase tracking-wide">
-                    REMEMBER ME
-                  </span>
-                </label>
-                <button
-                  type="button"
-                  onClick={() => alert('Please contact your Store Administrator or IT Helpdesk to reset your PIN.')}
-                  className="text-[11px] font-bold uppercase tracking-wider text-[#10B981] hover:underline"
-                >
-                  FORGOT PIN?
-                </button>
-              </div>
-
-              {/* Big CTA Sign In Button */}
-              <button
-                type="submit"
-                disabled={isLoading}
-                className="w-full mt-2 py-3.5 bg-[#10B981] hover:bg-[#0ea371] active:scale-[0.99] text-slate-950 font-black text-xs uppercase tracking-wider rounded-xl transition shadow-lg shadow-[#10B981]/25 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+            <div>
+              <label
+                htmlFor="store_staff_user_id"
+                className="block text-[12px] font-semibold text-[#24212C] mb-1.5"
               >
-                {isLoading ? (
-                  <span>AUTHENTICATING TERMINAL...</span>
-                ) : (
-                  <>
-                    <span>SIGN IN</span>
-                    <ArrowRight className="w-4 h-4 stroke-[3]" />
-                  </>
-                )}
-              </button>
-            </form>
-          </div>
+                Username
+              </label>
+              <div className="relative">
+                <User className="w-4 h-4 absolute start-3.5 top-1/2 -translate-y-1/2 text-[#98A2B3]" />
+                <input
+                  id="store_staff_user_id"
+                  type="text"
+                  name="store_staff_user_id"
+                  autoComplete="off"
+                  autoCapitalize="off"
+                  spellCheck="false"
+                  data-lpignore="true"
+                  data-1p-ignore="true"
+                  required
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  placeholder="your.username"
+                  className="w-full ps-10 pe-4 py-3 min-h-[46px] bg-[#FAF3E6]/40 focus:bg-white border border-[#E9E0D3] rounded-[11px] text-[#24212C] placeholder:text-[#98A2B3] focus:outline-none focus:border-[#25A56A] focus:ring-2 focus:ring-[#25A56A]/15 text-[14px] transition"
+                />
+              </div>
+            </div>
 
-          {/* Footer Copyright */}
-          <div className="pt-6 text-center text-[10px] font-mono text-[#94A3B8]/50">
-            OURSELL RETAIL OS © {new Date().getFullYear()} • SECURE MULTI-TENANT ARCHITECTURE
-          </div>
+            <div>
+              <label
+                htmlFor="store_staff_pin_code"
+                className="block text-[12px] font-semibold text-[#24212C] mb-1.5"
+              >
+                Password or PIN
+              </label>
+              <div className="relative">
+                <Lock className="w-4 h-4 absolute start-3.5 top-1/2 -translate-y-1/2 text-[#98A2B3]" />
+                <input
+                  id="store_staff_pin_code"
+                  type={showPassword ? 'text' : 'password'}
+                  name="store_staff_pin_code"
+                  autoComplete="new-password"
+                  data-lpignore="true"
+                  data-1p-ignore="true"
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Enter password or PIN"
+                  className="w-full ps-10 pe-11 py-3 min-h-[46px] bg-[#FAF3E6]/40 focus:bg-white border border-[#E9E0D3] rounded-[11px] text-[#24212C] placeholder:text-[#98A2B3] focus:outline-none focus:border-[#25A56A] focus:ring-2 focus:ring-[#25A56A]/15 text-[14px] transition"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  className="absolute end-3 top-1/2 -translate-y-1/2 p-1 text-[#98A2B3] hover:text-[#24212C] transition cursor-pointer"
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between text-[12px] pt-0.5">
+              <label className="flex items-center gap-2 cursor-pointer text-[#77716C] hover:text-[#24212C] transition">
+                <input
+                  type="checkbox"
+                  checked={rememberMe}
+                  onChange={(e) => setRememberMe(e.target.checked)}
+                  className="w-4 h-4 rounded border-[#E9E0D3] text-[#25A56A] focus:ring-[#25A56A]/30 cursor-pointer accent-[#25A56A]"
+                />
+                <span className="font-medium">Remember me</span>
+              </label>
+              <button
+                type="button"
+                onClick={() =>
+                  alert('Please contact your Store Administrator to reset your password or PIN.')
+                }
+                className="font-semibold text-[#6941E8] hover:underline cursor-pointer"
+              >
+                Forgot PIN?
+              </button>
+            </div>
+
+            <button
+              type="submit"
+              disabled={isLoading}
+              className="w-full mt-2 py-3 min-h-[46px] bg-[#25A56A] hover:bg-[#1B8754] active:scale-[0.99] text-white font-bold text-[14px] rounded-[12px] transition shadow-[0_6px_18px_-4px_rgba(37,165,106,0.35)] flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+            >
+              {isLoading ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span>Signing in...</span>
+                </>
+              ) : (
+                <>
+                  <span>Sign In</span>
+                  <ArrowRight className="w-4 h-4" />
+                </>
+              )}
+            </button>
+          </form>
         </div>
       </div>
 
-      {/* Bottom Spacer */}
-      <div className="h-2" />
+      <footer className="text-center text-[12px] text-[#77716C] pt-6 relative z-10">
+        Powered by <span className="font-bold text-[#24212C]">OURSELL</span>
+      </footer>
     </div>
   );
 }
