@@ -90,7 +90,7 @@ export function SharedFilesPanel({
 
   const uploadFile = async (file: File) => {
     if (!r2Configured) {
-      setErrorMsg('Supabase Storage is not configured on the server.');
+      setErrorMsg('Cloud storage is not configured on the server.');
       return;
     }
     setErrorMsg(null);
@@ -193,7 +193,7 @@ export function SharedFilesPanel({
             Shared Business & Team Files
           </h2>
           <p className="text-xs text-[#77716C] mt-0.5">
-            Secured in Supabase Storage with private signed URLs &amp; shop-level isolation.
+            Secured in cloud storage with private signed URLs &amp; shop-level isolation.
           </p>
         </div>
 
@@ -203,7 +203,7 @@ export function SharedFilesPanel({
               ? 'bg-slate-300 cursor-not-allowed'
               : 'bg-[#25A56A] hover:bg-[#1B8754] cursor-pointer'
           }`}
-          title={!r2Configured ? 'Supabase Storage is unavailable' : 'Upload Document'}
+          title={!r2Configured ? 'Cloud storage is unavailable' : 'Upload Document'}
         >
           {uploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
           <span>{uploading ? `Uploading ${uploadProgress}%` : 'Upload Document'}</span>
@@ -243,7 +243,7 @@ export function SharedFilesPanel({
         <div className="mx-5 mt-4 p-3.5 rounded-[14px] bg-amber-50 border border-amber-200 flex items-start gap-3 text-xs text-amber-800">
           <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-600" />
           <div>
-            <p className="font-bold">Supabase Storage is currently unavailable</p>
+            <p className="font-bold">Cloud storage is currently unavailable</p>
             <p className="mt-0.5">
               Please verify your Supabase project connection
               {missingEnvVars.length > 0 ? ` (missing: ${missingEnvVars.join(', ')})` : ''} to enable uploads &amp; downloads.

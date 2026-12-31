@@ -430,7 +430,7 @@ export function DevCoreSoftwareSection() {
               <span>Software Management</span>
             </h1>
             <p className="text-xs text-slate-400 mt-1">
-              Manage OURSELL installers in Supabase Storage, release metadata in Supabase, and multi-platform distribution.
+              Manage OURSELL installers, release metadata, and multi-platform distribution.
             </p>
           </div>
           <button
@@ -698,7 +698,7 @@ export function DevCoreSoftwareSection() {
           <div>
             <h2 className="text-base font-black">Upload Software &amp; Create Release Draft</h2>
             <p className="text-xs text-slate-400 mt-1">
-              Files upload directly to Supabase Storage via signed URLs. Releases always save as Draft first for validation before publishing.
+              Files upload directly to cloud storage via signed URLs. Releases always save as Draft first for validation before publishing.
             </p>
           </div>
 
@@ -706,7 +706,7 @@ export function DevCoreSoftwareSection() {
             <div className="rounded-[14px] border border-amber-500/40 bg-amber-500/10 p-4 flex items-start gap-3 text-xs text-amber-300">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
               <div>
-                <p className="font-bold">Supabase Storage is unavailable</p>
+                <p className="font-bold">Cloud storage is unavailable</p>
                 <p className="mt-0.5">
                   Verify your Supabase environment variables to enable binary installer uploads (.exe, .msi, .dmg, .pkg, .apk).
                 </p>
@@ -991,7 +991,7 @@ export function DevCoreSoftwareSection() {
           <h2 className="text-base font-black">Distribution &amp; Storage Settings</h2>
           <div className={`rounded-[14px] border p-4 space-y-2 text-xs ${subCardCls}`}>
             <div className="flex items-center justify-between">
-              <span className="font-bold">Supabase Storage Status</span>
+              <span className="font-bold">Cloud Storage Status</span>
               <span
                 className={`px-2.5 py-0.5 rounded-full font-bold ${
                   r2Status.configured ? 'bg-emerald-500/20 text-emerald-400' : 'bg-amber-500/20 text-amber-400'
@@ -1001,7 +1001,7 @@ export function DevCoreSoftwareSection() {
               </span>
             </div>
             <p>Bucket: <code className="font-mono">{r2Status.bucket}</code></p>
-            <p>Download Mode: <code className="font-mono">{r2Status.publicUrl || 'Signed Supabase Storage URLs'}</code></p>
+            <p>Download Mode: <code className="font-mono">{r2Status.publicUrl || 'Signed Cloud URLs'}</code></p>
             <p>Auto-Updater Endpoint: <code className="font-mono">/api/downloads/updates</code></p>
           </div>
         </div>

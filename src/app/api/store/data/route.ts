@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireStoreSession } from '@/lib/auth/serverSession';
-import { createSupabaseServerClient, getSupabaseAdminClient } from '@/lib/supabase/server';
+import {
+  createSupabasePublicServerClient,
+  createSupabaseServerClient,
+  getSupabaseAdminClient,
+} from '@/lib/supabase/server';
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -30,6 +34,29 @@ export async function GET(request: NextRequest) {
     return guard.response || NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
   }
 
+  const { searchParams } = new URL(request.url);
+  const entity = (searchParams.get('entity') || 'summary').toLowerCase();
+  const limit = Math.min(1000, Math.max(1, Number(searchParams.get('limit') || 300)));
+
+  // 1. Prefer session-token-verified SECURITY DEFINER RPC (works even without SUPABASE_SERVICE_ROLE_KEY)
+  if (guard.session.sessionToken) {
+    const rpcClient = createSupabasePublicServerClient();
+    if (rpcClient) {
+      const customerId = toUuidOrNull(searchParams.get('customerId'));
+      const { data: rpcRes, error: rpcErr } = await (rpcClient as any).rpc('rpc_store_data_get', {
+        p_session_token: guard.session.sessionToken,
+        p_entity: entity,
+        p_limit: limit,
+        p_customer_id: customerId,
+      });
+      if (!rpcErr && rpcRes) {
+        if (rpcRes.success) return NextResponse.json(rpcRes);
+        const status = rpcRes.code === 'UNAUTHORIZED' ? 401 : 400;
+        return NextResponse.json(rpcRes, { status });
+      }
+    }
+  }
+
   const supabase = await getDbClient();
   if (!supabase) {
     return NextResponse.json({ success: false, error: 'Database unavailable' }, { status: 503 });
@@ -37,9 +64,6 @@ export async function GET(request: NextRequest) {
 
   const businessId = guard.session.businessId;
   const outletRestriction = guard.session.role === 'STORE_STAFF' ? guard.session.outletId || null : null;
-  const { searchParams } = new URL(request.url);
-  const entity = (searchParams.get('entity') || 'summary').toLowerCase();
-  const limit = Math.min(1000, Math.max(1, Number(searchParams.get('limit') || 300)));
 
   try {
     switch (entity) {
@@ -281,17 +305,35 @@ export async function POST(request: NextRequest) {
     return guard.response || NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
   }
 
-  const supabase = await getDbClient();
-  if (!supabase) {
-    return NextResponse.json({ success: false, error: 'Database unavailable' }, { status: 503 });
-  }
-
-  const businessId = guard.session.businessId;
-  const sessionOutletId = guard.session.outletId || null;
-
   try {
     const body = await request.json();
     const { entity, action, payload = {} } = body;
+
+    // 1. Prefer session-token-verified SECURITY DEFINER RPC (works even without SUPABASE_SERVICE_ROLE_KEY)
+    if (guard.session.sessionToken && entity !== 'migration') {
+      const rpcClient = createSupabasePublicServerClient();
+      if (rpcClient) {
+        const { data: rpcRes, error: rpcErr } = await (rpcClient as any).rpc('rpc_store_data_mutate', {
+          p_session_token: guard.session.sessionToken,
+          p_entity: String(entity || ''),
+          p_action: String(action || ''),
+          p_payload: payload || {},
+        });
+        if (!rpcErr && rpcRes) {
+          if (rpcRes.success) return NextResponse.json(rpcRes);
+          const status = rpcRes.code === 'UNAUTHORIZED' ? 401 : 400;
+          return NextResponse.json(rpcRes, { status });
+        }
+      }
+    }
+
+    const supabase = await getDbClient();
+    if (!supabase) {
+      return NextResponse.json({ success: false, error: 'Database unavailable' }, { status: 503 });
+    }
+
+    const businessId = guard.session.businessId;
+    const sessionOutletId = guard.session.outletId || null;
 
     if (entity === 'products') {
       if (action === 'upsert') {
