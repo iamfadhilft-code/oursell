@@ -2,20 +2,17 @@ import { useEffect, useState } from 'react';
 import { seedInitialData } from '@/db/posDb';
 
 export function useInitializeDb() {
-  const [isReady, setIsReady] = useState(() => {
-    if (typeof window !== 'undefined') {
-      try {
-        return sessionStorage.getItem('oursell_seed_done_v4') === '1';
-      } catch {
-        return false;
-      }
-    }
-    return false;
-  });
+  const [isReady, setIsReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let mounted = true;
+    try {
+      if (sessionStorage.getItem('oursell_seed_done_v4') === '1') {
+        setIsReady(true);
+        return;
+      }
+    } catch {}
     seedInitialData()
       .then(() => {
         if (mounted) setIsReady(true);
