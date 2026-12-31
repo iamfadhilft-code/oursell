@@ -163,17 +163,17 @@ export function LivePrintPreview({
   const canExport = totalLabels > 0 && !busy;
 
   return (
-    <div className="bg-white border border-slate-200 rounded-2xl shadow-sm flex flex-col h-full overflow-hidden">
+    <div className="bg-white border border-[#E9E0D3] rounded-2xl shadow-sm flex flex-col h-full overflow-hidden">
       {/* Top Preview Toolbar */}
-      <div className="px-4 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-white">
+      <div className="px-4 py-3 border-b border-[#E9E0D3] flex flex-wrap items-center justify-between gap-2 bg-white">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <h2 className="text-sm font-bold text-slate-900">Live Print Preview</h2>
-            <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-[#EFF5FF] text-[#1769E8]">
+            <h2 className="text-sm font-bold text-[#24212C]">Live Print Preview</h2>
+            <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-[#E9F8F0] text-[#25A56A]">
               {metrics.labelWidthMm}×{metrics.labelHeightMm} mm
             </span>
           </div>
-          <p className="text-[10px] text-slate-500 truncate">{metrics.dimensionsSummary}</p>
+          <p className="text-[10px] text-[#77716C] truncate">{metrics.dimensionsSummary}</p>
         </div>
 
         <div className="flex items-center gap-1">
@@ -181,18 +181,18 @@ export function LivePrintPreview({
             type="button"
             onClick={() => setZoom((z) => Number(Math.max(0.25, z - 0.15).toFixed(2)))}
             title="Zoom Out"
-            className="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 cursor-pointer"
+            className="p-1.5 rounded-lg border border-[#E9E0D3] hover:bg-[#FFF8ED] text-[#5A544E] cursor-pointer"
           >
             <ZoomOut className="w-3.5 h-3.5" />
           </button>
-          <span className="text-[11px] font-mono font-bold text-slate-700 w-11 text-center">
+          <span className="text-[11px] font-mono font-bold text-[#5A544E] w-11 text-center">
             {Math.round(zoom * 100)}%
           </span>
           <button
             type="button"
             onClick={() => setZoom((z) => Number(Math.min(2.2, z + 0.15).toFixed(2)))}
             title="Zoom In"
-            className="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 cursor-pointer"
+            className="p-1.5 rounded-lg border border-[#E9E0D3] hover:bg-[#FFF8ED] text-[#5A544E] cursor-pointer"
           >
             <ZoomIn className="w-3.5 h-3.5" />
           </button>
@@ -200,7 +200,7 @@ export function LivePrintPreview({
             type="button"
             onClick={fitToPage}
             title="Fit to Page"
-            className="px-2 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 text-[10px] font-bold flex items-center gap-1 cursor-pointer"
+            className="px-2 py-1.5 rounded-lg border border-[#E9E0D3] hover:bg-[#FFF8ED] text-[#5A544E] text-[10px] font-bold flex items-center gap-1 cursor-pointer"
           >
             <Maximize2 className="w-3 h-3" /> Fit
           </button>
@@ -229,17 +229,17 @@ export function LivePrintPreview({
 
       {/* A4 Page Pagination Strip */}
       {config.formatType === 'A4_SHEET' && totalLabels > 0 && (
-        <div className="px-4 py-1.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between text-[11px]">
-          <span className="text-slate-600 font-medium">
-            Showing page <strong className="text-slate-900">{currentPage + 1}</strong> of{' '}
-            <strong className="text-slate-900">{totalPages}</strong> ({totalLabels} labels total)
+        <div className="px-4 py-1.5 bg-[#FFF8ED] border-b border-[#E9E0D3] flex items-center justify-between text-[11px]">
+          <span className="text-[#77716C] font-medium">
+            Showing page <strong className="text-[#24212C]">{currentPage + 1}</strong> of{' '}
+            <strong className="text-[#24212C]">{totalPages}</strong> ({totalLabels} labels total)
           </span>
           <div className="flex items-center gap-1">
             <button
               type="button"
               disabled={currentPage <= 0}
               onClick={() => setCurrentPage((p) => Math.max(0, p - 1))}
-              className="p-1 rounded border border-slate-200 bg-white hover:bg-slate-100 disabled:opacity-40 cursor-pointer"
+              className="p-1 rounded border border-[#E9E0D3] bg-white hover:bg-[#F5EFE4] disabled:opacity-40 cursor-pointer"
             >
               <ChevronLeft className="w-3.5 h-3.5" />
             </button>
@@ -247,7 +247,7 @@ export function LivePrintPreview({
               type="button"
               disabled={currentPage >= totalPages - 1}
               onClick={() => setCurrentPage((p) => Math.min(totalPages - 1, p + 1))}
-              className="p-1 rounded border border-slate-200 bg-white hover:bg-slate-100 disabled:opacity-40 cursor-pointer"
+              className="p-1 rounded border border-[#E9E0D3] bg-white hover:bg-[#F5EFE4] disabled:opacity-40 cursor-pointer"
             >
               <ChevronRight className="w-3.5 h-3.5" />
             </button>
@@ -263,25 +263,25 @@ export function LivePrintPreview({
             setScrollTop(e.currentTarget.scrollTop);
           }
         }}
-        className="relative flex-1 min-h-[360px] max-h-[540px] xl:max-h-[600px] overflow-auto bg-[#EBF0F7] p-5 flex justify-center items-start"
+        className="relative flex-1 min-h-[360px] max-h-[540px] xl:max-h-[600px] overflow-auto bg-[#FAF3E6] p-5 flex justify-center items-start"
       >
         {/* Export Progress Overlay */}
         {exportProgress && (
-          <div className="sticky top-4 z-30 w-full max-w-sm mx-auto bg-white/95 backdrop-blur border border-[#1769E8]/30 rounded-2xl shadow-xl p-4 space-y-2.5">
-            <div className="flex items-center justify-between text-xs font-bold text-slate-900">
+          <div className="sticky top-4 z-30 w-full max-w-sm mx-auto bg-white/95 backdrop-blur border border-[#25A56A]/30 rounded-2xl shadow-xl p-4 space-y-2.5">
+            <div className="flex items-center justify-between text-xs font-bold text-[#24212C]">
               <span className="flex items-center gap-2">
-                <Loader2 className="w-4 h-4 text-[#1769E8] animate-spin" />
+                <Loader2 className="w-4 h-4 text-[#25A56A] animate-spin" />
                 {exportProgress.phase}
               </span>
-              <span className="font-mono text-[#1769E8]">{exportProgress.percent}%</span>
+              <span className="font-mono text-[#25A56A]">{exportProgress.percent}%</span>
             </div>
-            <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+            <div className="w-full h-2 bg-[#F5EFE4] rounded-full overflow-hidden">
               <div
-                className="h-full bg-[#1769E8] transition-all duration-150"
+                className="h-full bg-[#25A56A] transition-all duration-150"
                 style={{ width: `${exportProgress.percent}%` }}
               />
             </div>
-            <div className="flex items-center justify-between text-[11px] text-slate-500">
+            <div className="flex items-center justify-between text-[11px] text-[#77716C]">
               <span className="font-mono">
                 {exportProgress.processed} / {exportProgress.total} labels
               </span>
@@ -298,11 +298,11 @@ export function LivePrintPreview({
 
         {!exportProgress && totalLabels === 0 && (
           <div className="m-auto text-center max-w-xs py-16 space-y-2">
-            <div className="w-12 h-12 rounded-2xl bg-white border border-slate-200 flex items-center justify-center mx-auto text-[#1769E8] shadow-xs">
+            <div className="w-12 h-12 rounded-2xl bg-white border border-[#E9E0D3] flex items-center justify-center mx-auto text-[#25A56A] shadow-xs">
               <Printer className="w-6 h-6" />
             </div>
-            <h3 className="text-sm font-bold text-slate-800">Select products to preview</h3>
-            <p className="text-xs text-slate-500">
+            <h3 className="text-sm font-bold text-[#24212C]">Select products to preview</h3>
+            <p className="text-xs text-[#77716C]">
               Your exact physical print layout updates here immediately when you choose products or adjust dimensions.
             </p>
           </div>
@@ -331,7 +331,7 @@ export function LivePrintPreview({
                 columnGap: `${config.gapHorizontalMm}mm`,
                 rowGap: `${config.gapVerticalMm}mm`,
               }}
-              className="bg-white shadow-xl border border-slate-300 overflow-hidden"
+              className="bg-white shadow-xl border border-[#D6CCBD] overflow-hidden"
             >
               {a4VisibleLabels.map(({ key, info }) => (
                 <BarcodeSvgLabel
@@ -398,9 +398,9 @@ export function LivePrintPreview({
       </div>
 
       {/* Batch Name + Actions Footer */}
-      <div className="p-4 border-t border-slate-200 bg-white space-y-3">
+      <div className="p-4 border-t border-[#E9E0D3] bg-white space-y-3">
         {totalLabels > 0 && config.formatType === 'THERMAL_ROLL' && totalLabels > 24 && (
-          <div className="text-[10px] text-slate-500 text-center">
+          <div className="text-[10px] text-[#77716C] text-center">
             Virtualized preview active: rendering labels {thermalWindow.startIndex + 1}–{thermalWindow.endIndex} of {totalLabels} for smooth scrolling. All {totalLabels} labels are included in exports.
           </div>
         )}
@@ -411,13 +411,13 @@ export function LivePrintPreview({
             value={batchName}
             onChange={(e) => onBatchNameChange(e.target.value)}
             placeholder="Batch name (optional, auto-named if blank)"
-            className="flex-1 px-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-[#1769E8]"
+            className="flex-1 px-3 py-2 rounded-xl border border-[#E9E0D3] text-xs focus:outline-none focus:border-[#25A56A]"
           />
           <button
             type="button"
             disabled={!canExport}
             onClick={onTestPrint}
-            className="px-3.5 py-2 rounded-xl border-2 border-[#1769E8] text-[#1769E8] hover:bg-[#EFF5FF] disabled:opacity-40 font-extrabold text-xs flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
+            className="px-3.5 py-2 rounded-xl border-2 border-[#25A56A] text-[#25A56A] hover:bg-[#E9F8F0] disabled:opacity-40 font-extrabold text-xs flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
           >
             <FlaskConical className="w-3.5 h-3.5" />
             PRINT TEST LABEL
@@ -435,7 +435,7 @@ export function LivePrintPreview({
             type="button"
             disabled={!canExport}
             onClick={() => onExport('PDF')}
-            className="px-3 py-2.5 rounded-xl bg-[#1769E8] hover:bg-[#1255BF] disabled:opacity-40 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs cursor-pointer"
+            className="px-3 py-2.5 rounded-xl bg-[#25A56A] hover:bg-[#1B8754] disabled:opacity-40 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs cursor-pointer"
           >
             <FileText className="w-3.5 h-3.5" />
             Download PDF
@@ -446,23 +446,23 @@ export function LivePrintPreview({
               type="button"
               disabled={!canExport}
               onClick={() => setIsPngMenuOpen((v) => !v)}
-              className="w-full px-3 py-2.5 rounded-xl border border-slate-200 hover:border-[#1769E8]/50 hover:bg-slate-50 disabled:opacity-40 text-slate-800 text-xs font-bold flex items-center justify-center gap-1 cursor-pointer"
+              className="w-full px-3 py-2.5 rounded-xl border border-[#E9E0D3] hover:border-[#25A56A]/50 hover:bg-[#FFF8ED] disabled:opacity-40 text-[#24212C] text-xs font-bold flex items-center justify-center gap-1 cursor-pointer"
             >
-              <FileImage className="w-3.5 h-3.5 text-[#1769E8]" />
+              <FileImage className="w-3.5 h-3.5 text-[#25A56A]" />
               <span>PNG</span>
-              <ChevronDown className="w-3 h-3 text-slate-400" />
+              <ChevronDown className="w-3 h-3 text-[#A19A90]" />
             </button>
             {isPngMenuOpen && (
-              <div className="absolute bottom-full left-0 right-0 mb-1.5 bg-white border border-slate-200 rounded-xl shadow-xl py-1 z-30 text-xs min-w-[170px]">
+              <div className="absolute bottom-full left-0 right-0 mb-1.5 bg-white border border-[#E9E0D3] rounded-xl shadow-xl py-1 z-30 text-xs min-w-[170px]">
                 <button
                   type="button"
                   onClick={() => {
                     setIsPngMenuOpen(false);
                     onExport('PNG');
                   }}
-                  className="w-full px-3 py-2 text-left hover:bg-[#EFF5FF] text-slate-700 font-semibold flex items-center gap-2 cursor-pointer"
+                  className="w-full px-3 py-2 text-left hover:bg-[#E9F8F0] text-[#5A544E] font-semibold flex items-center gap-2 cursor-pointer"
                 >
-                  <Download className="w-3.5 h-3.5 text-[#1769E8]" /> Single Label PNG
+                  <Download className="w-3.5 h-3.5 text-[#25A56A]" /> Single Label PNG
                 </button>
                 <button
                   type="button"
@@ -470,9 +470,9 @@ export function LivePrintPreview({
                     setIsPngMenuOpen(false);
                     onExport('PNG_SHEET', currentPage);
                   }}
-                  className="w-full px-3 py-2 text-left hover:bg-[#EFF5FF] text-slate-700 font-semibold flex items-center gap-2 cursor-pointer"
+                  className="w-full px-3 py-2 text-left hover:bg-[#E9F8F0] text-[#5A544E] font-semibold flex items-center gap-2 cursor-pointer"
                 >
-                  <FileImage className="w-3.5 h-3.5 text-[#1769E8]" />
+                  <FileImage className="w-3.5 h-3.5 text-[#25A56A]" />
                   {config.formatType === 'A4_SHEET' ? `Sheet Page ${currentPage + 1} PNG` : 'Roll Strip PNG'}
                 </button>
               </div>
@@ -483,9 +483,9 @@ export function LivePrintPreview({
             type="button"
             disabled={!canExport}
             onClick={() => onExport('ZIP')}
-            className="px-3 py-2.5 rounded-xl border border-slate-200 hover:border-[#1769E8]/50 hover:bg-slate-50 disabled:opacity-40 text-slate-800 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+            className="px-3 py-2.5 rounded-xl border border-[#E9E0D3] hover:border-[#25A56A]/50 hover:bg-[#FFF8ED] disabled:opacity-40 text-[#24212C] text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
           >
-            <FileArchive className="w-3.5 h-3.5 text-[#1769E8]" />
+            <FileArchive className="w-3.5 h-3.5 text-[#25A56A]" />
             Download ZIP
           </button>
 
@@ -493,7 +493,7 @@ export function LivePrintPreview({
             type="button"
             disabled={!canExport}
             onClick={() => onExport('PRINT')}
-            className="px-3 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-40 text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+            className="px-3 py-2.5 rounded-xl bg-[#24212C] hover:bg-[#17151D] disabled:opacity-40 text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
           >
             <Printer className="w-3.5 h-3.5" />
             Direct Print

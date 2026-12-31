@@ -187,7 +187,7 @@ export function TemplatesPanel({
   return (
     <div className="space-y-5">
       {/* Toolbar */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="bg-white border border-[#E9E0D3] rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2 flex-wrap">
           {(['ALL', 'A4_SHEET', 'THERMAL_ROLL'] as const).map((f) => (
             <button
@@ -196,8 +196,8 @@ export function TemplatesPanel({
               onClick={() => setFilter(f)}
               className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer ${
                 filter === f
-                  ? 'bg-[#1769E8] text-white border-[#1769E8]'
-                  : 'bg-slate-50 text-slate-600 border-slate-200 hover:border-[#1769E8]/40'
+                  ? 'bg-[#25A56A] text-white border-[#25A56A]'
+                  : 'bg-[#FFF8ED] text-[#77716C] border-[#E9E0D3] hover:border-[#25A56A]/40'
               }`}
             >
               {f === 'ALL' ? `All (${templates.length})` : f === 'A4_SHEET' ? 'A4 Sheet' : 'Thermal Roll'}
@@ -212,14 +212,14 @@ export function TemplatesPanel({
                 type="button"
                 disabled={busyId === 'restore'}
                 onClick={handleRestoreDefaults}
-                className="px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                className="px-3 py-2 rounded-xl border border-[#E9E0D3] hover:bg-[#FFF8ED] text-[#5A544E] text-xs font-bold flex items-center gap-1.5 cursor-pointer"
               >
                 <RotateCcw className="w-3.5 h-3.5" /> Restore Defaults
               </button>
               <button
                 type="button"
                 onClick={() => openCreateModal(true)}
-                className="px-3.5 py-2 rounded-xl bg-[#1769E8] hover:bg-[#1255BF] text-white text-xs font-bold flex items-center gap-1.5 shadow-xs cursor-pointer"
+                className="px-3.5 py-2 rounded-xl bg-[#25A56A] hover:bg-[#1B8754] text-white text-xs font-bold flex items-center gap-1.5 shadow-xs cursor-pointer"
               >
                 <Plus className="w-4 h-4" /> New Template
               </button>
@@ -230,7 +230,7 @@ export function TemplatesPanel({
 
       {/* Template Cards */}
       {visible.length === 0 ? (
-        <div className="bg-white border border-slate-200 rounded-2xl p-10 text-center text-xs text-slate-500">
+        <div className="bg-white border border-[#E9E0D3] rounded-2xl p-10 text-center text-xs text-[#77716C]">
           No barcode templates found for this filter.
         </div>
       ) : (
@@ -243,7 +243,7 @@ export function TemplatesPanel({
               <div
                 key={tpl.id}
                 className={`bg-white rounded-2xl border p-4 flex flex-col gap-3 transition shadow-xs hover:shadow-md ${
-                  tpl.isDefault ? 'border-[#1769E8]/50 ring-1 ring-[#1769E8]/10' : 'border-slate-200'
+                  tpl.isDefault ? 'border-[#25A56A]/50 ring-1 ring-[#25A56A]/10' : 'border-[#E9E0D3]'
                 }`}
               >
                 <div className="flex items-start justify-between gap-2">
@@ -251,8 +251,8 @@ export function TemplatesPanel({
                     <div
                       className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
                         tpl.formatType === 'A4_SHEET'
-                          ? 'bg-[#EFF5FF] text-[#1769E8]'
-                          : 'bg-slate-100 text-slate-700'
+                          ? 'bg-[#E9F8F0] text-[#25A56A]'
+                          : 'bg-[#F5EFE4] text-[#5A544E]'
                       }`}
                     >
                       {tpl.formatType === 'A4_SHEET' ? (
@@ -262,44 +262,44 @@ export function TemplatesPanel({
                       )}
                     </div>
                     <div className="min-w-0">
-                      <h3 className="font-bold text-sm text-slate-900 truncate">{tpl.name}</h3>
-                      <span className="text-[10px] text-slate-500 block">
+                      <h3 className="font-bold text-sm text-[#24212C] truncate">{tpl.name}</h3>
+                      <span className="text-[10px] text-[#77716C] block">
                         {tpl.formatType === 'A4_SHEET' ? 'A4 Sheet' : 'Thermal Roll'} • {tpl.isSystem ? 'Starter' : 'Custom'}
                       </span>
                     </div>
                   </div>
                   {tpl.isDefault && (
-                    <span className="inline-flex items-center gap-1 text-[9px] font-bold uppercase px-2 py-0.5 rounded-full bg-[#1769E8] text-white shrink-0">
+                    <span className="inline-flex items-center gap-1 text-[9px] font-bold uppercase px-2 py-0.5 rounded-full bg-[#25A56A] text-white shrink-0">
                       <Star className="w-2.5 h-2.5 fill-current" /> Default
                     </span>
                   )}
                 </div>
 
                 {tpl.description && (
-                  <p className="text-[11px] text-slate-600 line-clamp-2 leading-relaxed">{tpl.description}</p>
+                  <p className="text-[11px] text-[#77716C] line-clamp-2 leading-relaxed">{tpl.description}</p>
                 )}
 
-                <div className="rounded-xl bg-slate-50 border border-slate-100 p-2.5 text-[10px] space-y-1 font-mono text-slate-600">
+                <div className="rounded-xl bg-[#FFF8ED] border border-[#E9E0D3]/60 p-2.5 text-[10px] space-y-1 font-mono text-[#77716C]">
                   <div className="flex justify-between">
                     <span>Dimensions:</span>
-                    <strong className="text-slate-900">{m.labelWidthMm}×{m.labelHeightMm} mm</strong>
+                    <strong className="text-[#24212C]">{m.labelWidthMm}×{m.labelHeightMm} mm</strong>
                   </div>
                   {tpl.formatType === 'A4_SHEET' ? (
                     <div className="flex justify-between">
                       <span>Grid:</span>
-                      <strong className="text-slate-900">{cfg.columns}×{cfg.rows} ({m.labelsPerPage}/page)</strong>
+                      <strong className="text-[#24212C]">{cfg.columns}×{cfg.rows} ({m.labelsPerPage}/page)</strong>
                     </div>
                   ) : (
                     <div className="flex justify-between">
                       <span>Roll Width / Gap:</span>
-                      <strong className="text-slate-900">{cfg.rollWidthMm} mm / {cfg.rollGapMm} mm</strong>
+                      <strong className="text-[#24212C]">{cfg.rollWidthMm} mm / {cfg.rollGapMm} mm</strong>
                     </div>
                   )}
                   <div className="flex flex-wrap gap-1 pt-1">
-                    {cfg.showProductName && <span className="px-1.5 py-0.5 rounded bg-white border border-slate-200">Name</span>}
-                    {cfg.showPrice && <span className="px-1.5 py-0.5 rounded bg-white border border-slate-200">Price</span>}
-                    {cfg.showBarcodeNumber && <span className="px-1.5 py-0.5 rounded bg-white border border-slate-200">Digits</span>}
-                    {cfg.showSku && <span className="px-1.5 py-0.5 rounded bg-white border border-slate-200">SKU</span>}
+                    {cfg.showProductName && <span className="px-1.5 py-0.5 rounded bg-white border border-[#E9E0D3]">Name</span>}
+                    {cfg.showPrice && <span className="px-1.5 py-0.5 rounded bg-white border border-[#E9E0D3]">Price</span>}
+                    {cfg.showBarcodeNumber && <span className="px-1.5 py-0.5 rounded bg-white border border-[#E9E0D3]">Digits</span>}
+                    {cfg.showSku && <span className="px-1.5 py-0.5 rounded bg-white border border-[#E9E0D3]">SKU</span>}
                   </div>
                 </div>
 
@@ -307,7 +307,7 @@ export function TemplatesPanel({
                   <button
                     type="button"
                     onClick={() => onApply(tpl)}
-                    className="flex-1 px-3 py-2 rounded-xl bg-[#1769E8] hover:bg-[#1255BF] text-white text-xs font-bold flex items-center justify-center gap-1 cursor-pointer"
+                    className="flex-1 px-3 py-2 rounded-xl bg-[#25A56A] hover:bg-[#1B8754] text-white text-xs font-bold flex items-center justify-center gap-1 cursor-pointer"
                   >
                     <CheckCircle2 className="w-3.5 h-3.5" /> Use Template
                   </button>
@@ -319,7 +319,7 @@ export function TemplatesPanel({
                         disabled={busy}
                         onClick={() => openEditModal(tpl)}
                         title="Edit template"
-                        className="p-2 rounded-xl border border-slate-200 hover:border-[#1769E8]/50 hover:text-[#1769E8] text-slate-600 cursor-pointer"
+                        className="p-2 rounded-xl border border-[#E9E0D3] hover:border-[#25A56A]/50 hover:text-[#25A56A] text-[#77716C] cursor-pointer"
                       >
                         <Edit3 className="w-3.5 h-3.5" />
                       </button>
@@ -328,7 +328,7 @@ export function TemplatesPanel({
                         disabled={busy}
                         onClick={() => handleDuplicate(tpl)}
                         title="Duplicate template"
-                        className="p-2 rounded-xl border border-slate-200 hover:border-[#1769E8]/50 hover:text-[#1769E8] text-slate-600 cursor-pointer"
+                        className="p-2 rounded-xl border border-[#E9E0D3] hover:border-[#25A56A]/50 hover:text-[#25A56A] text-[#77716C] cursor-pointer"
                       >
                         <Copy className="w-3.5 h-3.5" />
                       </button>
@@ -338,7 +338,7 @@ export function TemplatesPanel({
                           disabled={busy}
                           onClick={() => handleSetDefault(tpl)}
                           title="Set as default for this format"
-                          className="p-2 rounded-xl border border-slate-200 hover:border-amber-400 hover:text-amber-600 text-slate-600 cursor-pointer"
+                          className="p-2 rounded-xl border border-[#E9E0D3] hover:border-amber-400 hover:text-amber-600 text-[#77716C] cursor-pointer"
                         >
                           <Star className="w-3.5 h-3.5" />
                         </button>
@@ -348,7 +348,7 @@ export function TemplatesPanel({
                         disabled={busy}
                         onClick={() => handleDelete(tpl)}
                         title="Delete template"
-                        className="p-2 rounded-xl border border-slate-200 hover:border-red-300 hover:text-red-600 text-slate-500 cursor-pointer"
+                        className="p-2 rounded-xl border border-[#E9E0D3] hover:border-red-300 hover:text-red-600 text-[#77716C] cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -363,44 +363,44 @@ export function TemplatesPanel({
 
       {/* CREATE / EDIT MODAL */}
       {(isCreating || editing) && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg max-h-[90vh] overflow-y-auto">
-            <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
-              <h3 className="font-bold text-sm text-slate-900">
+        <div className="fixed inset-0 z-50 bg-[#24212C]/45 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl shadow-2xl border border-[#E9E0D3] w-full max-w-lg max-h-[90vh] overflow-y-auto">
+            <div className="px-5 py-4 border-b border-[#E9E0D3] flex items-center justify-between">
+              <h3 className="font-bold text-sm text-[#24212C]">
                 {editing ? `Edit Template — ${editing.name}` : 'Create Barcode Template'}
               </h3>
-              <button type="button" onClick={closeModal} className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 cursor-pointer">
+              <button type="button" onClick={closeModal} className="p-1.5 rounded-lg text-[#77716C] hover:bg-[#F5EFE4] cursor-pointer">
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             <form onSubmit={handleSave} className="p-5 space-y-4 text-xs">
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">Template Name *</label>
+                <label className="block font-semibold text-[#5A544E] mb-1">Template Name *</label>
                 <input
                   type="text"
                   required
                   value={formName}
                   onChange={(e) => setFormName(e.target.value)}
                   placeholder="e.g. Supermarket 50x30 Shelf Sticker"
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 focus:outline-none focus:border-[#1769E8]"
+                  className="w-full px-3 py-2 rounded-xl border border-[#D6CCBD] focus:outline-none focus:border-[#25A56A]"
                 />
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">Description</label>
+                <label className="block font-semibold text-[#5A544E] mb-1">Description</label>
                 <input
                   type="text"
                   value={formDesc}
                   onChange={(e) => setFormDesc(e.target.value)}
                   placeholder="Short note on when to use this template"
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 focus:outline-none focus:border-[#1769E8]"
+                  className="w-full px-3 py-2 rounded-xl border border-[#D6CCBD] focus:outline-none focus:border-[#25A56A]"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Format Type</label>
+                  <label className="block font-semibold text-[#5A544E] mb-1">Format Type</label>
                   <select
                     value={formFormat}
                     onChange={(e) => {
@@ -412,7 +412,7 @@ export function TemplatesPanel({
                           : { ...DEFAULT_THERMAL_CONFIG, ...formConfig, formatType: 'THERMAL_ROLL' }
                       );
                     }}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold focus:outline-none focus:border-[#1769E8]"
+                    className="w-full px-3 py-2 rounded-xl border border-[#D6CCBD] bg-white font-bold focus:outline-none focus:border-[#25A56A]"
                   >
                     <option value="THERMAL_ROLL">Continuous Thermal Roll</option>
                     <option value="A4_SHEET">A4 Barcode Sheet</option>
@@ -422,50 +422,50 @@ export function TemplatesPanel({
                 {formFormat === 'THERMAL_ROLL' ? (
                   <div className="grid grid-cols-2 gap-2">
                     <label className="block">
-                      <span className="font-semibold text-slate-700 block mb-1">Width (mm)</span>
+                      <span className="font-semibold text-[#5A544E] block mb-1">Width (mm)</span>
                       <input
                         type="number"
                         min={20}
                         max={210}
                         value={formConfig.rollWidthMm}
                         onChange={(e) => setFormConfig({ ...formConfig, rollWidthMm: Number(e.target.value) || 50, rollPreset: 'CUSTOM' })}
-                        className="w-full px-2.5 py-2 rounded-xl border border-slate-300 font-mono font-bold"
+                        className="w-full px-2.5 py-2 rounded-xl border border-[#D6CCBD] font-mono font-bold"
                       />
                     </label>
                     <label className="block">
-                      <span className="font-semibold text-slate-700 block mb-1">Height (mm)</span>
+                      <span className="font-semibold text-[#5A544E] block mb-1">Height (mm)</span>
                       <input
                         type="number"
                         min={12}
                         max={200}
                         value={formConfig.labelHeightMm}
                         onChange={(e) => setFormConfig({ ...formConfig, labelHeightMm: Number(e.target.value) || 30 })}
-                        className="w-full px-2.5 py-2 rounded-xl border border-slate-300 font-mono font-bold"
+                        className="w-full px-2.5 py-2 rounded-xl border border-[#D6CCBD] font-mono font-bold"
                       />
                     </label>
                   </div>
                 ) : (
                   <div className="grid grid-cols-2 gap-2">
                     <label className="block">
-                      <span className="font-semibold text-slate-700 block mb-1">Columns</span>
+                      <span className="font-semibold text-[#5A544E] block mb-1">Columns</span>
                       <input
                         type="number"
                         min={1}
                         max={12}
                         value={formConfig.columns}
                         onChange={(e) => setFormConfig({ ...formConfig, columns: Number(e.target.value) || 3 })}
-                        className="w-full px-2.5 py-2 rounded-xl border border-slate-300 font-mono font-bold"
+                        className="w-full px-2.5 py-2 rounded-xl border border-[#D6CCBD] font-mono font-bold"
                       />
                     </label>
                     <label className="block">
-                      <span className="font-semibold text-slate-700 block mb-1">Rows</span>
+                      <span className="font-semibold text-[#5A544E] block mb-1">Rows</span>
                       <input
                         type="number"
                         min={1}
                         max={30}
                         value={formConfig.rows}
                         onChange={(e) => setFormConfig({ ...formConfig, rows: Number(e.target.value) || 8 })}
-                        className="w-full px-2.5 py-2 rounded-xl border border-slate-300 font-mono font-bold"
+                        className="w-full px-2.5 py-2 rounded-xl border border-[#D6CCBD] font-mono font-bold"
                       />
                     </label>
                   </div>
@@ -479,24 +479,24 @@ export function TemplatesPanel({
                   ['showBarcodeNumber', 'Digits'],
                   ['showSku', 'SKU'],
                 ] as Array<[keyof LabelLayoutConfig, string]>).map(([k, lbl]) => (
-                  <label key={k} className="flex items-center gap-1.5 px-2.5 py-2 rounded-lg border border-slate-200 cursor-pointer font-semibold">
+                  <label key={k} className="flex items-center gap-1.5 px-2.5 py-2 rounded-lg border border-[#E9E0D3] cursor-pointer font-semibold">
                     <input
                       type="checkbox"
                       checked={Boolean(formConfig[k])}
                       onChange={(e) => setFormConfig({ ...formConfig, [k]: e.target.checked })}
-                      className="accent-[#1769E8]"
+                      className="accent-[#25A56A]"
                     />
                     {lbl}
                   </label>
                 ))}
               </div>
 
-              <label className="flex items-center gap-2 font-semibold text-slate-700 cursor-pointer">
+              <label className="flex items-center gap-2 font-semibold text-[#5A544E] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={formDefault}
                   onChange={(e) => setFormDefault(e.target.checked)}
-                  className="accent-[#1769E8]"
+                  className="accent-[#25A56A]"
                 />
                 Set as default template for {formFormat === 'A4_SHEET' ? 'A4 Sheets' : 'Thermal Rolls'}
               </label>
@@ -505,11 +505,11 @@ export function TemplatesPanel({
                 <div className="p-2.5 rounded-xl bg-red-50 border border-red-200 text-red-700">{formError}</div>
               )}
 
-              <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
-                <button type="button" onClick={closeModal} className="px-4 py-2 rounded-xl border border-slate-200 font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">
+              <div className="flex justify-end gap-2 pt-2 border-t border-[#E9E0D3]/60">
+                <button type="button" onClick={closeModal} className="px-4 py-2 rounded-xl border border-[#E9E0D3] font-semibold text-[#5A544E] hover:bg-[#FFF8ED] cursor-pointer">
                   Cancel
                 </button>
-                <button type="submit" disabled={saving} className="px-4 py-2 rounded-xl bg-[#1769E8] hover:bg-[#1255BF] disabled:opacity-50 text-white font-bold cursor-pointer">
+                <button type="submit" disabled={saving} className="px-4 py-2 rounded-xl bg-[#25A56A] hover:bg-[#1B8754] disabled:opacity-50 text-white font-bold cursor-pointer">
                   {saving ? 'Saving...' : editing ? 'Save Changes' : 'Create Template'}
                 </button>
               </div>

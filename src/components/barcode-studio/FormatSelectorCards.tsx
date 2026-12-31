@@ -38,8 +38,8 @@ export function FormatSelectorCards({ config, onChange }: FormatSelectorCardsPro
     <section className="space-y-3">
       <div className="flex items-center justify-between gap-2">
         <div>
-          <h2 className="text-sm font-bold text-slate-900">1. Choose Printing Format</h2>
-          <p className="text-xs text-slate-500">Select your sticker sheet or continuous thermal roll layout.</p>
+          <h2 className="text-sm font-bold text-[#24212C]">1. Choose Printing Format</h2>
+          <p className="text-xs text-[#77716C]">Select your sticker sheet or continuous thermal roll layout.</p>
         </div>
       </div>
 
@@ -50,27 +50,27 @@ export function FormatSelectorCards({ config, onChange }: FormatSelectorCardsPro
           onClick={() => selectFormat('A4_SHEET')}
           className={`text-left p-4 rounded-2xl border-2 transition-all cursor-pointer flex flex-col gap-2.5 ${
             isA4
-              ? 'border-[#1769E8] bg-[#EFF5FF] shadow-sm ring-1 ring-[#1769E8]/20'
-              : 'border-slate-200 bg-white hover:border-[#1769E8]/40 hover:bg-slate-50/70'
+              ? 'border-[#25A56A] bg-[#E9F8F0] shadow-sm ring-1 ring-[#25A56A]/20'
+              : 'border-[#E9E0D3] bg-white hover:border-[#25A56A]/40 hover:bg-[#FFF8ED]'
           }`}
         >
           <div className="flex items-start justify-between gap-2">
             <div
               className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
-                isA4 ? 'bg-[#1769E8] text-white' : 'bg-slate-100 text-slate-700'
+                isA4 ? 'bg-[#25A56A] text-white' : 'bg-[#F5EFE4] text-[#5A544E]'
               }`}
             >
               <FileSpreadsheet className="w-5 h-5" />
             </div>
             {isA4 && (
-              <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#1769E8] text-white">
+              <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#25A56A] text-white">
                 <CheckCircle2 className="w-3 h-3" /> Selected
               </span>
             )}
           </div>
           <div>
-            <div className="font-bold text-sm text-slate-900">A4 Barcode Sheet</div>
-            <p className="text-[11px] text-slate-600 mt-0.5 leading-relaxed">
+            <div className="font-bold text-sm text-[#24212C]">A4 Barcode Sheet</div>
+            <p className="text-[11px] text-[#77716C] mt-0.5 leading-relaxed">
               Portrait, Landscape, or custom sheets with auto-arranged rows, columns, margins, spacing &amp; pagination.
             </p>
           </div>
@@ -92,8 +92,8 @@ export function FormatSelectorCards({ config, onChange }: FormatSelectorCardsPro
                   }}
                   className={`px-2 py-0.5 rounded-md text-[10px] font-semibold capitalize border transition ${
                     active
-                      ? 'bg-[#1769E8] text-white border-[#1769E8]'
-                      : 'bg-white text-slate-600 border-slate-200 hover:border-[#1769E8]/50'
+                      ? 'bg-[#25A56A] text-white border-[#25A56A]'
+                      : 'bg-white text-[#77716C] border-[#E9E0D3] hover:border-[#25A56A]/50'
                   }`}
                 >
                   A4 {orient}
@@ -107,8 +107,8 @@ export function FormatSelectorCards({ config, onChange }: FormatSelectorCardsPro
               }}
               className={`px-2 py-0.5 rounded-md text-[10px] font-semibold border transition ${
                 isA4 && config.paperPreset === 'CUSTOM'
-                  ? 'bg-[#1769E8] text-white border-[#1769E8]'
-                  : 'bg-white text-slate-600 border-slate-200 hover:border-[#1769E8]/50'
+                  ? 'bg-[#25A56A] text-white border-[#25A56A]'
+                  : 'bg-white text-[#77716C] border-[#E9E0D3] hover:border-[#25A56A]/50'
               }`}
             >
               Custom
@@ -122,27 +122,27 @@ export function FormatSelectorCards({ config, onChange }: FormatSelectorCardsPro
           onClick={() => selectFormat('THERMAL_ROLL')}
           className={`text-left p-4 rounded-2xl border-2 transition-all cursor-pointer flex flex-col gap-2.5 ${
             isThermal
-              ? 'border-[#1769E8] bg-[#EFF5FF] shadow-sm ring-1 ring-[#1769E8]/20'
-              : 'border-slate-200 bg-white hover:border-[#1769E8]/40 hover:bg-slate-50/70'
+              ? 'border-[#25A56A] bg-[#E9F8F0] shadow-sm ring-1 ring-[#25A56A]/20'
+              : 'border-[#E9E0D3] bg-white hover:border-[#25A56A]/40 hover:bg-[#FFF8ED]'
           }`}
         >
           <div className="flex items-start justify-between gap-2">
             <div
               className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
-                isThermal ? 'bg-[#1769E8] text-white' : 'bg-slate-100 text-slate-700'
+                isThermal ? 'bg-[#25A56A] text-white' : 'bg-[#F5EFE4] text-[#5A544E]'
               }`}
             >
               <Receipt className="w-5 h-5" />
             </div>
             {isThermal && (
-              <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#1769E8] text-white">
+              <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#25A56A] text-white">
                 <CheckCircle2 className="w-3 h-3" /> Selected
               </span>
             )}
           </div>
           <div>
-            <div className="font-bold text-sm text-slate-900">Continuous Thermal Roll</div>
-            <p className="text-[11px] text-slate-600 mt-0.5 leading-relaxed">
+            <div className="font-bold text-sm text-[#24212C]">Continuous Thermal Roll</div>
+            <p className="text-[11px] text-[#77716C] mt-0.5 leading-relaxed">
               40mm, 50mm, 58mm, 80mm or custom width rolls printed sequentially with configurable height &amp; gaps.
             </p>
           </div>
@@ -162,8 +162,8 @@ export function FormatSelectorCards({ config, onChange }: FormatSelectorCardsPro
                   }}
                   className={`px-2 py-0.5 rounded-md text-[10px] font-semibold border transition ${
                     active
-                      ? 'bg-[#1769E8] text-white border-[#1769E8]'
-                      : 'bg-white text-slate-600 border-slate-200 hover:border-[#1769E8]/50'
+                      ? 'bg-[#25A56A] text-white border-[#25A56A]'
+                      : 'bg-white text-[#77716C] border-[#E9E0D3] hover:border-[#25A56A]/50'
                   }`}
                 >
                   {r.label}

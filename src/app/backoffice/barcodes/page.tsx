@@ -6,7 +6,7 @@ import { BarcodeStudioShell } from '@/components/barcode-studio/BarcodeStudioShe
 
 export default function BarcodeStudioPage() {
   return (
-    <div className="flex h-screen w-full bg-[#F4F7FC] text-slate-900 font-sans overflow-hidden">
+    <div className="flex h-screen w-full bg-[#FAF3E6] text-[#24212C] font-sans overflow-hidden">
       <PosSidebar />
 
       <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">

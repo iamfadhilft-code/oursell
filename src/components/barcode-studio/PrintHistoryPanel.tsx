@@ -97,18 +97,18 @@ export function PrintHistoryPanel({
   return (
     <div className="space-y-5">
       {/* Batches Table */}
-      <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
-        <div className="px-4 py-3.5 border-b border-slate-200 flex items-center justify-between gap-2">
+      <div className="bg-white border border-[#E9E0D3] rounded-2xl overflow-hidden shadow-xs">
+        <div className="px-4 py-3.5 border-b border-[#E9E0D3] flex items-center justify-between gap-2">
           <div>
-            <h2 className="text-sm font-bold text-slate-900">Generated Barcode Batches</h2>
-            <p className="text-[11px] text-slate-500">
+            <h2 className="text-sm font-bold text-[#24212C]">Generated Barcode Batches</h2>
+            <p className="text-[11px] text-[#77716C]">
               Regenerate any previous batch using stored layout settings and live product data.
             </p>
           </div>
           <button
             type="button"
             onClick={() => onRefresh()}
-            className="px-3 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-bold text-slate-700 flex items-center gap-1.5 cursor-pointer"
+            className="px-3 py-1.5 rounded-xl border border-[#E9E0D3] hover:bg-[#FFF8ED] text-xs font-bold text-[#5A544E] flex items-center gap-1.5 cursor-pointer"
           >
             <RefreshCw className="w-3.5 h-3.5" /> Refresh
           </button>
@@ -116,7 +116,7 @@ export function PrintHistoryPanel({
 
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-slate-50 border-b border-slate-200 text-[10px] uppercase tracking-wider text-slate-500 font-bold">
+            <thead className="bg-[#FFF8ED] border-b border-[#E9E0D3] text-[10px] uppercase tracking-wider text-[#77716C] font-bold">
               <tr>
                 <th className="py-3 px-4">Batch Name</th>
                 <th className="py-3 px-3">Date</th>
@@ -127,53 +127,53 @@ export function PrintHistoryPanel({
                 <th className="py-3 px-4 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-[#E9E0D3]/60">
               {batches.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="p-10 text-center text-slate-500 text-xs">
-                    <Clock className="w-6 h-6 text-slate-300 mx-auto mb-1.5" />
+                  <td colSpan={7} className="p-10 text-center text-[#77716C] text-xs">
+                    <Clock className="w-6 h-6 text-[#D6CCBD] mx-auto mb-1.5" />
                     No print or export batches recorded yet. Generate a batch from the first tab to build audit history.
                   </td>
                 </tr>
               ) : (
                 batches.map((b) => (
-                  <tr key={b.id} className="hover:bg-slate-50/80 transition">
+                  <tr key={b.id} className="hover:bg-[#FAF3E6]/60 transition">
                     <td className="py-3 px-4">
-                      <div className="font-bold text-slate-900">{b.batchName}</div>
-                      <div className="text-[10px] text-slate-500">
+                      <div className="font-bold text-[#24212C]">{b.batchName}</div>
+                      <div className="text-[10px] text-[#77716C]">
                         {b.totalProducts} product{b.totalProducts !== 1 ? 's' : ''}
                         {b.templateName ? ` • Template: ${b.templateName}` : ''}
                       </div>
                     </td>
-                    <td className="py-3 px-3 font-mono text-[11px] text-slate-600 whitespace-nowrap">
+                    <td className="py-3 px-3 font-mono text-[11px] text-[#77716C] whitespace-nowrap">
                       {new Date(b.createdAt).toLocaleString()}
                     </td>
-                    <td className="py-3 px-3 text-right font-mono font-extrabold text-[#1769E8]">
+                    <td className="py-3 px-3 text-right font-mono font-extrabold text-[#25A56A]">
                       {b.totalLabels}
                     </td>
                     <td className="py-3 px-3">
-                      <div className="inline-flex items-center gap-1 font-semibold text-slate-800">
+                      <div className="inline-flex items-center gap-1 font-semibold text-[#24212C]">
                         {b.formatType === 'A4_SHEET' ? (
-                          <FileSpreadsheet className="w-3.5 h-3.5 text-[#1769E8]" />
+                          <FileSpreadsheet className="w-3.5 h-3.5 text-[#25A56A]" />
                         ) : (
-                          <Receipt className="w-3.5 h-3.5 text-slate-600" />
+                          <Receipt className="w-3.5 h-3.5 text-[#77716C]" />
                         )}
                         {b.formatType === 'A4_SHEET' ? 'A4 Sheet' : 'Thermal Roll'}
                       </div>
-                      <div className="text-[10px] text-slate-500 font-mono">{b.paperDimensions}</div>
+                      <div className="text-[10px] text-[#77716C] font-mono">{b.paperDimensions}</div>
                     </td>
                     <td className="py-3 px-3">
-                      <span className="inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#EFF5FF] text-[#1769E8] border border-[#1769E8]/15">
+                      <span className="inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#E9F8F0] text-[#25A56A] border border-[#25A56A]/15">
                         {b.exportType}
                       </span>
                     </td>
-                    <td className="py-3 px-3 text-slate-700 font-medium">{b.generatedByName}</td>
+                    <td className="py-3 px-3 text-[#5A544E] font-medium">{b.generatedByName}</td>
                     <td className="py-3 px-4 text-right whitespace-nowrap space-x-1.5">
                       <button
                         type="button"
                         disabled={checkingId === b.id}
                         onClick={() => handleRegenerateClick(b)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#EFF5FF] hover:bg-[#DCE9FF] text-[#1769E8] font-bold text-[11px] cursor-pointer"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#E9F8F0] hover:bg-[#D2F0E0] text-[#25A56A] font-bold text-[11px] cursor-pointer"
                       >
                         {checkingId === b.id ? (
                           <Loader2 className="w-3 h-3 animate-spin" />
@@ -188,7 +188,7 @@ export function PrintHistoryPanel({
                           disabled={deletingId === b.id}
                           onClick={() => handleDelete(b)}
                           title="Delete batch"
-                          className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 cursor-pointer"
+                          className="p-1.5 rounded-lg text-[#A19A90] hover:text-red-600 hover:bg-red-50 cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -204,13 +204,13 @@ export function PrintHistoryPanel({
 
       {/* Individual Print Audit Logs (preserves legacy barcode_print_logs visibility) */}
       {recentLogs.length > 0 && (
-        <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
-          <div className="px-4 py-3 border-b border-slate-200">
-            <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider">Recent Item Print Audit Logs</h3>
+        <div className="bg-white border border-[#E9E0D3] rounded-2xl overflow-hidden shadow-xs">
+          <div className="px-4 py-3 border-b border-[#E9E0D3]">
+            <h3 className="text-xs font-bold text-[#24212C] uppercase tracking-wider">Recent Item Print Audit Logs</h3>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 border-b border-slate-200 text-[10px] uppercase tracking-wider text-slate-500">
+              <thead className="bg-[#FFF8ED] border-b border-[#E9E0D3] text-[10px] uppercase tracking-wider text-[#77716C]">
                 <tr>
                   <th className="py-2.5 px-4">Product</th>
                   <th className="py-2.5 px-3">Barcode</th>
@@ -221,16 +221,16 @@ export function PrintHistoryPanel({
                   <th className="py-2.5 px-4 text-right">Timestamp</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-[#E9E0D3]/60">
                 {recentLogs.map((l) => (
-                  <tr key={l.id} className="hover:bg-slate-50">
-                    <td className="py-2.5 px-4 font-semibold text-slate-800">{l.productName}</td>
-                    <td className="py-2.5 px-3 font-mono text-[#1769E8] font-bold">{l.barcodeValue}</td>
+                  <tr key={l.id} className="hover:bg-[#FFF8ED]">
+                    <td className="py-2.5 px-4 font-semibold text-[#24212C]">{l.productName}</td>
+                    <td className="py-2.5 px-3 font-mono text-[#25A56A] font-bold">{l.barcodeValue}</td>
                     <td className="py-2.5 px-3 text-right font-mono">{l.labelCount}</td>
-                    <td className="py-2.5 px-3 font-mono text-slate-500">{l.dimensionsLabel}</td>
-                    <td className="py-2.5 px-3 text-[10px] font-bold text-slate-600">{l.exportType}</td>
-                    <td className="py-2.5 px-3 text-slate-600">{l.printedBy}</td>
-                    <td className="py-2.5 px-4 text-right font-mono text-[10px] text-slate-500 whitespace-nowrap">
+                    <td className="py-2.5 px-3 font-mono text-[#77716C]">{l.dimensionsLabel}</td>
+                    <td className="py-2.5 px-3 text-[10px] font-bold text-[#77716C]">{l.exportType}</td>
+                    <td className="py-2.5 px-3 text-[#77716C]">{l.printedBy}</td>
+                    <td className="py-2.5 px-4 text-right font-mono text-[10px] text-[#77716C] whitespace-nowrap">
                       {new Date(l.printedAt).toLocaleString()}
                     </td>
                   </tr>
@@ -243,8 +243,8 @@ export function PrintHistoryPanel({
 
       {/* Product Changed Warning Modal */}
       {diffDialog && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden">
+        <div className="fixed inset-0 z-50 bg-[#24212C]/45 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl shadow-2xl border border-[#E9E0D3] w-full max-w-lg overflow-hidden">
             <div className="px-5 py-4 border-b border-amber-200 bg-amber-50 flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-amber-900">
                 <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0" />
@@ -266,9 +266,9 @@ export function PrintHistoryPanel({
 
             <div className="p-5 space-y-3 max-h-[55vh] overflow-y-auto text-xs">
               {diffDialog.changes.map((ch, idx) => (
-                <div key={idx} className="p-3 rounded-xl border border-slate-200 bg-slate-50 space-y-1">
+                <div key={idx} className="p-3 rounded-xl border border-[#E9E0D3] bg-[#FFF8ED] space-y-1">
                   <div className="flex items-center justify-between">
-                    <span className="font-bold text-slate-900">{ch.productName}</span>
+                    <span className="font-bold text-[#24212C]">{ch.productName}</span>
                     <span
                       className={`text-[9px] font-bold uppercase px-1.5 py-0.5 rounded ${
                         ch.changeType === 'DELETED'
@@ -280,29 +280,29 @@ export function PrintHistoryPanel({
                     </span>
                   </div>
                   {ch.fields.includes('price') && (
-                    <div className="text-[11px] font-mono text-slate-600">
-                      Price: {formatPriceLabel(ch.previousPrice || 0, currency)} → <strong className="text-slate-900">{formatPriceLabel(ch.currentPrice || 0, currency)}</strong>
+                    <div className="text-[11px] font-mono text-[#77716C]">
+                      Price: {formatPriceLabel(ch.previousPrice || 0, currency)} → <strong className="text-[#24212C]">{formatPriceLabel(ch.currentPrice || 0, currency)}</strong>
                     </div>
                   )}
                   {ch.fields.includes('barcode') && (
-                    <div className="text-[11px] font-mono text-slate-600">
-                      Barcode: {ch.previousBarcode || 'None'} → <strong className="text-slate-900">{ch.currentBarcode || 'None'}</strong>
+                    <div className="text-[11px] font-mono text-[#77716C]">
+                      Barcode: {ch.previousBarcode || 'None'} → <strong className="text-[#24212C]">{ch.currentBarcode || 'None'}</strong>
                     </div>
                   )}
                   {ch.fields.includes('name') && (
-                    <div className="text-[11px] text-slate-600">
-                      Name: &ldquo;{ch.previousName}&rdquo; → <strong className="text-slate-900">&ldquo;{ch.productName}&rdquo;</strong>
+                    <div className="text-[11px] text-[#77716C]">
+                      Name: &ldquo;{ch.previousName}&rdquo; → <strong className="text-[#24212C]">&ldquo;{ch.productName}&rdquo;</strong>
                     </div>
                   )}
                 </div>
               ))}
             </div>
 
-            <div className="px-5 py-3.5 border-t border-slate-200 flex items-center justify-end gap-2">
+            <div className="px-5 py-3.5 border-t border-[#E9E0D3] flex items-center justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setDiffDialog(null)}
-                className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                className="px-4 py-2 rounded-xl border border-[#E9E0D3] text-xs font-semibold text-[#5A544E] hover:bg-[#FFF8ED] cursor-pointer"
               >
                 Cancel
               </button>
@@ -318,7 +318,7 @@ export function PrintHistoryPanel({
                   setDiffDialog(null);
                   onRegenerate(payload);
                 }}
-                className="px-4 py-2 rounded-xl bg-[#1769E8] hover:bg-[#1255BF] text-white text-xs font-bold cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-[#25A56A] hover:bg-[#1B8754] text-white text-xs font-bold cursor-pointer"
               >
                 Load with Current Product Data
               </button>

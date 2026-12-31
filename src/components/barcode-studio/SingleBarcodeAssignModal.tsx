@@ -80,37 +80,37 @@ export function SingleBarcodeAssignModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white border border-slate-200 rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden">
-        <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+    <div className="fixed inset-0 z-50 bg-[#24212C]/45 backdrop-blur-xs flex items-center justify-center p-4">
+      <div className="bg-white border border-[#E9E0D3] rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden">
+        <div className="px-5 py-4 border-b border-[#E9E0D3] flex items-center justify-between">
           <div>
-            <h3 className="font-bold text-sm text-slate-900">Assign or Validate Product Barcode</h3>
-            <p className="text-[11px] text-slate-500 truncate max-w-xs">{product.title} • SKU: {product.sku}</p>
+            <h3 className="font-bold text-sm text-[#24212C]">Assign or Validate Product Barcode</h3>
+            <p className="text-[11px] text-[#77716C] truncate max-w-xs">{product.title} • SKU: {product.sku}</p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 cursor-pointer"
+            className="p-1.5 rounded-lg text-[#77716C] hover:text-[#24212C] hover:bg-[#F5EFE4] cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         <form onSubmit={handleSave} className="p-5 space-y-4 text-xs">
-          <div className="p-3 rounded-xl bg-blue-50/70 border border-blue-200 text-blue-900 text-[11px]">
+          <div className="p-3 rounded-xl bg-[#E9F8F0] border border-[#25A56A]/25 text-[#17593A] text-[11px]">
             Explicit update only: this never changes product stock quantities or selling price ({currency}{product.sellingPrice}).
           </div>
 
           <div className="grid sm:grid-cols-2 gap-3">
             <div>
-              <label className="block font-semibold text-slate-700 mb-1">Barcode Standard</label>
+              <label className="block font-semibold text-[#5A544E] mb-1">Barcode Standard</label>
               <select
                 value={format}
                 onChange={(e) => {
                   setFormat(e.target.value as StudioBarcodeFormat);
                   setError(null);
                 }}
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-semibold focus:outline-none focus:border-[#1769E8]"
+                className="w-full px-3 py-2 rounded-xl border border-[#D6CCBD] bg-white font-semibold focus:outline-none focus:border-[#25A56A]"
               >
                 <option value="EAN13">EAN-13 (13 digits)</option>
                 <option value="EAN8">EAN-8 (8 digits)</option>
@@ -120,11 +120,11 @@ export function SingleBarcodeAssignModal({
               </select>
             </div>
             <div>
-              <label className="block font-semibold text-slate-700 mb-1">Generate Unique Code</label>
+              <label className="block font-semibold text-[#5A544E] mb-1">Generate Unique Code</label>
               <button
                 type="button"
                 onClick={handleAutoGenerate}
-                className="w-full px-3 py-2 rounded-xl border border-[#1769E8]/30 bg-[#EFF5FF] hover:bg-[#DCE9FF] text-[#1769E8] font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+                className="w-full px-3 py-2 rounded-xl border border-[#25A56A]/30 bg-[#E9F8F0] hover:bg-[#D2F0E0] text-[#25A56A] font-bold flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <Wand2 className="w-3.5 h-3.5" />
                 Auto-Generate Valid
@@ -133,7 +133,7 @@ export function SingleBarcodeAssignModal({
           </div>
 
           <div>
-            <label className="block font-semibold text-slate-700 mb-1">Barcode Value</label>
+            <label className="block font-semibold text-[#5A544E] mb-1">Barcode Value</label>
             <input
               type="text"
               value={value}
@@ -142,7 +142,7 @@ export function SingleBarcodeAssignModal({
                 setError(null);
               }}
               placeholder="Enter valid barcode value..."
-              className="w-full px-3 py-2.5 rounded-xl border border-slate-300 font-mono font-bold text-sm focus:outline-none focus:border-[#1769E8]"
+              className="w-full px-3 py-2.5 rounded-xl border border-[#D6CCBD] font-mono font-bold text-sm focus:outline-none focus:border-[#25A56A]"
             />
             {!validation.valid && value.trim() && (
               <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">
@@ -176,7 +176,7 @@ export function SingleBarcodeAssignModal({
             </div>
           )}
 
-          <div className="flex justify-center p-4 bg-slate-50 rounded-xl border border-slate-200">
+          <div className="flex justify-center p-4 bg-[#FFF8ED] rounded-xl border border-[#E9E0D3]">
             <BarcodeSvgLabel
               productName={product.title}
               sku={product.sku}
@@ -194,18 +194,18 @@ export function SingleBarcodeAssignModal({
             />
           </div>
 
-          <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+          <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#E9E0D3]/60">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 font-semibold hover:bg-slate-50 cursor-pointer"
+              className="px-4 py-2 rounded-xl border border-[#E9E0D3] text-[#5A544E] font-semibold hover:bg-[#FFF8ED] cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSaving || !validation.valid || Boolean(duplicateOwner)}
-              className="px-4 py-2 rounded-xl bg-[#1769E8] hover:bg-[#1255BF] disabled:opacity-50 text-white font-bold flex items-center gap-1.5 cursor-pointer"
+              className="px-4 py-2 rounded-xl bg-[#25A56A] hover:bg-[#1B8754] disabled:opacity-50 text-white font-bold flex items-center gap-1.5 cursor-pointer"
             >
               <Check className="w-4 h-4" />
               {isSaving ? 'Saving...' : 'Save Barcode'}

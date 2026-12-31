@@ -428,8 +428,8 @@ export function BarcodeStudioShell({ storeSlugOverride }: BarcodeStudioShellProp
 
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center py-24 text-slate-500 gap-3">
-        <Loader2 className="w-7 h-7 animate-spin text-[#1769E8]" />
+      <div className="flex flex-col items-center justify-center py-24 text-[#77716C] gap-3">
+        <Loader2 className="w-7 h-7 animate-spin text-[#25A56A]" />
         <span className="text-xs font-semibold">Loading OURSELL Barcode Studio...</span>
       </div>
     );
@@ -437,17 +437,17 @@ export function BarcodeStudioShell({ storeSlugOverride }: BarcodeStudioShellProp
 
   if (authRequired) {
     return (
-      <div className="max-w-md mx-auto my-16 bg-white border border-slate-200 rounded-2xl p-8 text-center shadow-sm space-y-4">
-        <div className="w-12 h-12 rounded-2xl bg-[#EFF5FF] text-[#1769E8] flex items-center justify-center mx-auto">
+      <div className="max-w-md mx-auto my-16 bg-white border border-[#E9E0D3] rounded-2xl p-8 text-center shadow-sm space-y-4">
+        <div className="w-12 h-12 rounded-2xl bg-[#E9F8F0] text-[#25A56A] flex items-center justify-center mx-auto">
           <Lock className="w-6 h-6" />
         </div>
-        <h2 className="text-lg font-bold text-slate-900">Sign in to Barcode Studio</h2>
-        <p className="text-xs text-slate-500 leading-relaxed">
+        <h2 className="text-lg font-bold text-[#24212C]">Sign in to Barcode Studio</h2>
+        <p className="text-xs text-[#77716C] leading-relaxed">
           Please sign in with your authorized OURSELL store account to access your store&apos;s inventory, templates, and print history.
         </p>
         <Link
           href="/login"
-          className="inline-flex items-center justify-center w-full py-2.5 rounded-xl bg-[#1769E8] hover:bg-[#1255BF] text-white text-xs font-bold"
+          className="inline-flex items-center justify-center w-full py-2.5 rounded-xl bg-[#25A56A] hover:bg-[#1B8754] text-white text-xs font-bold"
         >
           Go to Store Login
         </Link>
@@ -456,17 +456,17 @@ export function BarcodeStudioShell({ storeSlugOverride }: BarcodeStudioShellProp
   }
 
   return (
-    <div className="space-y-6 text-slate-900">
+    <div className="space-y-6 text-[#24212C]">
       {/* 1. STUDIO HERO HEADER & NAVIGATION */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs space-y-5">
+      <div className="bg-white border border-[#E9E0D3] rounded-2xl p-5 shadow-xs space-y-5">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="flex items-start gap-3.5">
-            <div className="w-11 h-11 rounded-2xl bg-[#1769E8] text-white flex items-center justify-center shadow-md shadow-[#1769E8]/20 shrink-0">
+            <div className="w-11 h-11 rounded-2xl bg-[#25A56A] text-white flex items-center justify-center shadow-md shadow-[#25A56A]/20 shrink-0">
               <Barcode className="w-6 h-6" />
             </div>
             <div>
               <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="text-xl font-extrabold tracking-tight text-slate-900">
+                <h1 className="text-xl font-extrabold tracking-tight text-[#24212C]">
                   OURSELL Barcode Studio
                 </h1>
                 {dataSource === 'supabase' ? (
@@ -479,7 +479,7 @@ export function BarcodeStudioShell({ storeSlugOverride }: BarcodeStudioShellProp
                   </span>
                 )}
               </div>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs text-[#77716C] mt-0.5">
                 Bulk Barcode Generator, Label Designer &amp; High-Precision Printing for A4 Sheets and Continuous Thermal Rolls
                 {storeName ? ` • ${storeName}` : ''}
               </p>
@@ -490,7 +490,7 @@ export function BarcodeStudioShell({ storeSlugOverride }: BarcodeStudioShellProp
             <button
               type="button"
               onClick={() => handleQuickShortcut('QUICK')}
-              className="px-4 py-2 rounded-xl bg-[#1769E8] hover:bg-[#1255BF] text-white text-xs font-bold flex items-center gap-1.5 shadow-sm shadow-[#1769E8]/20 cursor-pointer"
+              className="px-4 py-2 rounded-xl bg-[#25A56A] hover:bg-[#1B8754] text-white text-xs font-bold flex items-center gap-1.5 shadow-sm shadow-[#25A56A]/20 cursor-pointer"
             >
               <Zap className="w-3.5 h-3.5" /> Quick Generate
             </button>
@@ -498,7 +498,7 @@ export function BarcodeStudioShell({ storeSlugOverride }: BarcodeStudioShellProp
               type="button"
               onClick={() => loadAll()}
               title="Refresh live data"
-              className="p-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 cursor-pointer"
+              className="p-2 rounded-xl border border-[#E9E0D3] hover:bg-[#FFF8ED] text-[#77716C] cursor-pointer"
             >
               <RefreshCw className="w-4 h-4" />
             </button>
@@ -506,8 +506,8 @@ export function BarcodeStudioShell({ storeSlugOverride }: BarcodeStudioShellProp
         </div>
 
         {/* 3 Main Navigation Sections */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100">
-          <div className="flex items-center gap-1.5 bg-[#F4F7FC] p-1 rounded-xl border border-slate-200/80">
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#E9E0D3]/60">
+          <div className="flex items-center gap-1.5 bg-[#FFF8ED] p-1 rounded-xl border border-[#E9E0D3]/80">
             {([
               ['generate', 'Generate Barcodes', Printer],
               ['templates', `Barcode Templates (${templates.length})`, LayoutTemplate],
@@ -521,8 +521,8 @@ export function BarcodeStudioShell({ storeSlugOverride }: BarcodeStudioShellProp
                   onClick={() => setActiveSection(key)}
                   className={`px-3.5 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 transition cursor-pointer ${
                     active
-                      ? 'bg-[#1769E8] text-white shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900 hover:bg-white'
+                      ? 'bg-[#25A56A] text-white shadow-xs'
+                      : 'text-[#77716C] hover:text-[#24212C] hover:bg-white'
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5" />
@@ -536,16 +536,16 @@ export function BarcodeStudioShell({ storeSlugOverride }: BarcodeStudioShellProp
             <button
               type="button"
               onClick={() => handleQuickShortcut('A4_SHEET')}
-              className="px-3 py-1.5 rounded-lg border border-slate-200 hover:border-[#1769E8]/50 hover:text-[#1769E8] text-slate-700 font-semibold flex items-center gap-1.5 cursor-pointer"
+              className="px-3 py-1.5 rounded-lg border border-[#E9E0D3] hover:border-[#25A56A]/50 hover:text-[#25A56A] text-[#5A544E] font-semibold flex items-center gap-1.5 cursor-pointer"
             >
-              <FileSpreadsheet className="w-3.5 h-3.5 text-[#1769E8]" /> A4 Sheet Generator
+              <FileSpreadsheet className="w-3.5 h-3.5 text-[#25A56A]" /> A4 Sheet Generator
             </button>
             <button
               type="button"
               onClick={() => handleQuickShortcut('THERMAL_ROLL')}
-              className="px-3 py-1.5 rounded-lg border border-slate-200 hover:border-[#1769E8]/50 hover:text-[#1769E8] text-slate-700 font-semibold flex items-center gap-1.5 cursor-pointer"
+              className="px-3 py-1.5 rounded-lg border border-[#E9E0D3] hover:border-[#25A56A]/50 hover:text-[#25A56A] text-[#5A544E] font-semibold flex items-center gap-1.5 cursor-pointer"
             >
-              <Receipt className="w-3.5 h-3.5 text-[#1769E8]" /> Thermal Roll Generator
+              <Receipt className="w-3.5 h-3.5 text-[#25A56A]" /> Thermal Roll Generator
             </button>
           </div>
         </div>
@@ -576,27 +576,27 @@ export function BarcodeStudioShell({ storeSlugOverride }: BarcodeStudioShellProp
 
       {/* 2. DASHBOARD METRIC CARDS + RECENT ACTIVITY */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs">
+        <div className="bg-white border border-[#E9E0D3] rounded-2xl p-4 shadow-xs">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#77716C]">
               Total Generated Labels
             </span>
-            <Printer className="w-4 h-4 text-[#1769E8]" />
+            <Printer className="w-4 h-4 text-[#25A56A]" />
           </div>
-          <div className="text-2xl font-extrabold font-mono text-slate-900 mt-1">
+          <div className="text-2xl font-extrabold font-mono text-[#24212C] mt-1">
             {stats.totalLabelsGenerated.toLocaleString()}
           </div>
-          <span className="text-[10px] text-slate-500">{stats.totalBatches} completed batch(es)</span>
+          <span className="text-[10px] text-[#77716C]">{stats.totalBatches} completed batch(es)</span>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs">
+        <div className="bg-white border border-[#E9E0D3] rounded-2xl p-4 shadow-xs">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#77716C]">
               Active Products
             </span>
-            <Barcode className="w-4 h-4 text-[#1769E8]" />
+            <Barcode className="w-4 h-4 text-[#25A56A]" />
           </div>
-          <div className="text-2xl font-extrabold font-mono text-slate-900 mt-1">
+          <div className="text-2xl font-extrabold font-mono text-[#24212C] mt-1">
             {stats.totalProducts}
           </div>
           <span className="text-[10px] text-emerald-700 font-semibold">
@@ -604,9 +604,9 @@ export function BarcodeStudioShell({ storeSlugOverride }: BarcodeStudioShellProp
           </span>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs">
+        <div className="bg-white border border-[#E9E0D3] rounded-2xl p-4 shadow-xs">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#77716C]">
               Missing Barcodes
             </span>
             <AlertTriangle className="w-4 h-4 text-amber-500" />
@@ -614,50 +614,50 @@ export function BarcodeStudioShell({ storeSlugOverride }: BarcodeStudioShellProp
           <div className="text-2xl font-extrabold font-mono text-amber-600 mt-1">
             {stats.productsMissingBarcode}
           </div>
-          <span className="text-[10px] text-slate-500">Assign anytime without touching stock</span>
+          <span className="text-[10px] text-[#77716C]">Assign anytime without touching stock</span>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs">
+        <div className="bg-white border border-[#E9E0D3] rounded-2xl p-4 shadow-xs">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#77716C]">
               Saved Templates
             </span>
-            <Sparkles className="w-4 h-4 text-[#1769E8]" />
+            <Sparkles className="w-4 h-4 text-[#25A56A]" />
           </div>
-          <div className="text-2xl font-extrabold font-mono text-slate-900 mt-1">
+          <div className="text-2xl font-extrabold font-mono text-[#24212C] mt-1">
             {templates.length}
           </div>
-          <span className="text-[10px] text-slate-500">A4 &amp; Thermal presets synced</span>
+          <span className="text-[10px] text-[#77716C]">A4 &amp; Thermal presets synced</span>
         </div>
       </div>
 
       {/* Recently Generated Batches & Recent Print Jobs Strip (shown on Generate view when history exists) */}
       {activeSection === 'generate' && (batches.length > 0 || recentLogs.length > 0) && (
         <div className="grid lg:grid-cols-2 gap-4">
-          <div className="bg-white border border-slate-200 rounded-2xl p-4 space-y-2.5 shadow-xs">
+          <div className="bg-white border border-[#E9E0D3] rounded-2xl p-4 space-y-2.5 shadow-xs">
             <div className="flex items-center justify-between">
-              <h3 className="text-xs font-bold text-slate-900">Recently Generated Barcode Batches</h3>
+              <h3 className="text-xs font-bold text-[#24212C]">Recently Generated Barcode Batches</h3>
               <button
                 type="button"
                 onClick={() => setActiveSection('history')}
-                className="text-[11px] font-bold text-[#1769E8] hover:underline cursor-pointer"
+                className="text-[11px] font-bold text-[#25A56A] hover:underline cursor-pointer"
               >
                 View All →
               </button>
             </div>
             {batches.length === 0 ? (
-              <p className="text-[11px] text-slate-500">No batches yet.</p>
+              <p className="text-[11px] text-[#77716C]">No batches yet.</p>
             ) : (
-              <div className="divide-y divide-slate-100">
+              <div className="divide-y divide-[#E9E0D3]/60">
                 {batches.slice(0, 3).map((b) => (
                   <div key={b.id} className="py-2 flex items-center justify-between gap-2 text-xs">
                     <div className="min-w-0">
-                      <div className="font-semibold text-slate-900 truncate">{b.batchName}</div>
-                      <div className="text-[10px] text-slate-500">
+                      <div className="font-semibold text-[#24212C] truncate">{b.batchName}</div>
+                      <div className="text-[10px] text-[#77716C]">
                         {b.paperDimensions} • {b.exportType}
                       </div>
                     </div>
-                    <span className="font-mono font-bold text-[#1769E8] shrink-0">
+                    <span className="font-mono font-bold text-[#25A56A] shrink-0">
                       {b.totalLabels} lbl
                     </span>
                   </div>
@@ -666,24 +666,24 @@ export function BarcodeStudioShell({ storeSlugOverride }: BarcodeStudioShellProp
             )}
           </div>
 
-          <div className="bg-white border border-slate-200 rounded-2xl p-4 space-y-2.5 shadow-xs">
+          <div className="bg-white border border-[#E9E0D3] rounded-2xl p-4 space-y-2.5 shadow-xs">
             <div className="flex items-center justify-between">
-              <h3 className="text-xs font-bold text-slate-900">Recent Print Jobs</h3>
-              <Clock className="w-3.5 h-3.5 text-slate-400" />
+              <h3 className="text-xs font-bold text-[#24212C]">Recent Print Jobs</h3>
+              <Clock className="w-3.5 h-3.5 text-[#A19A90]" />
             </div>
             {recentLogs.length === 0 ? (
-              <p className="text-[11px] text-slate-500">No print jobs logged yet.</p>
+              <p className="text-[11px] text-[#77716C]">No print jobs logged yet.</p>
             ) : (
-              <div className="divide-y divide-slate-100">
+              <div className="divide-y divide-[#E9E0D3]/60">
                 {recentLogs.slice(0, 3).map((l) => (
                   <div key={l.id} className="py-2 flex items-center justify-between gap-2 text-xs">
                     <div className="min-w-0">
-                      <div className="font-semibold text-slate-900 truncate">{l.productName}</div>
-                      <div className="text-[10px] text-slate-500 font-mono">
+                      <div className="font-semibold text-[#24212C] truncate">{l.productName}</div>
+                      <div className="text-[10px] text-[#77716C] font-mono">
                         {l.barcodeValue} • {l.printedBy}
                       </div>
                     </div>
-                    <span className="text-[10px] font-mono text-slate-600 shrink-0">
+                    <span className="text-[10px] font-mono text-[#77716C] shrink-0">
                       {l.labelCount}× • {l.exportType}
                     </span>
                   </div>
@@ -813,67 +813,67 @@ export function BarcodeStudioShell({ storeSlugOverride }: BarcodeStudioShellProp
 
       {/* Save Current Settings as Template Modal */}
       {saveTplModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden">
-            <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+        <div className="fixed inset-0 z-50 bg-[#24212C]/45 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl shadow-2xl border border-[#E9E0D3] w-full max-w-md overflow-hidden">
+            <div className="px-5 py-4 border-b border-[#E9E0D3] flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <BookmarkPlus className="w-4 h-4 text-[#1769E8]" />
-                <h3 className="font-bold text-sm text-slate-900">Save Current Settings as Template</h3>
+                <BookmarkPlus className="w-4 h-4 text-[#25A56A]" />
+                <h3 className="font-bold text-sm text-[#24212C]">Save Current Settings as Template</h3>
               </div>
               <button
                 type="button"
                 onClick={() => setSaveTplModalOpen(false)}
-                className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 cursor-pointer"
+                className="p-1.5 rounded-lg text-[#77716C] hover:bg-[#F5EFE4] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
             <form onSubmit={handleSaveCurrentAsTemplate} className="p-5 space-y-3.5 text-xs">
-              <div className="p-2.5 rounded-xl bg-[#F4F7FC] border border-slate-200 text-[11px] font-mono text-slate-700">
+              <div className="p-2.5 rounded-xl bg-[#FFF8ED] border border-[#E9E0D3] text-[11px] font-mono text-[#5A544E]">
                 {metrics.dimensionsSummary}
               </div>
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">Template Name *</label>
+                <label className="block font-semibold text-[#5A544E] mb-1">Template Name *</label>
                 <input
                   type="text"
                   required
                   value={newTplName}
                   onChange={(e) => setNewTplName(e.target.value)}
                   placeholder="e.g. Store 58mm Fast Sticker"
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 focus:outline-none focus:border-[#1769E8]"
+                  className="w-full px-3 py-2 rounded-xl border border-[#D6CCBD] focus:outline-none focus:border-[#25A56A]"
                 />
               </div>
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">Description (optional)</label>
+                <label className="block font-semibold text-[#5A544E] mb-1">Description (optional)</label>
                 <input
                   type="text"
                   value={newTplDesc}
                   onChange={(e) => setNewTplDesc(e.target.value)}
                   placeholder="Notes about printer model or label roll"
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 focus:outline-none focus:border-[#1769E8]"
+                  className="w-full px-3 py-2 rounded-xl border border-[#D6CCBD] focus:outline-none focus:border-[#25A56A]"
                 />
               </div>
-              <label className="flex items-center gap-2 font-semibold text-slate-700 cursor-pointer">
+              <label className="flex items-center gap-2 font-semibold text-[#5A544E] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={newTplDefault}
                   onChange={(e) => setNewTplDefault(e.target.checked)}
-                  className="accent-[#1769E8]"
+                  className="accent-[#25A56A]"
                 />
                 Set as default for {config.formatType === 'A4_SHEET' ? 'A4 Sheets' : 'Thermal Rolls'}
               </label>
-              <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
+              <div className="flex justify-end gap-2 pt-2 border-t border-[#E9E0D3]/60">
                 <button
                   type="button"
                   onClick={() => setSaveTplModalOpen(false)}
-                  className="px-4 py-2 rounded-xl border border-slate-200 font-semibold text-slate-700 cursor-pointer"
+                  className="px-4 py-2 rounded-xl border border-[#E9E0D3] font-semibold text-[#5A544E] cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={savingTpl}
-                  className="px-4 py-2 rounded-xl bg-[#1769E8] hover:bg-[#1255BF] disabled:opacity-50 text-white font-bold cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-[#25A56A] hover:bg-[#1B8754] disabled:opacity-50 text-white font-bold cursor-pointer"
                 >
                   {savingTpl ? 'Saving...' : 'Save Template'}
                 </button>
