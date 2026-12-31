@@ -285,7 +285,7 @@ export default function PosStoreCustomizationPage() {
         setError(data?.error || 'Upload failed');
       } else {
         onDone(data.url);
-        showToast('Image uploaded to Supabase Storage.');
+        showToast('Image uploaded successfully.');
       }
     } catch (err: any) {
       setError(err?.message || 'Image upload failed');
@@ -630,7 +630,7 @@ export default function PosStoreCustomizationPage() {
                           <Upload className="w-3.5 h-3.5" />
                           <span>
                             {uploadingField === asset.folder
-                              ? 'Uploading to Supabase Storage...'
+                              ? 'Uploading...'
                               : asset.url
                               ? 'Replace Image (PNG/JPG/WebP ≤ 2MB)'
                               : 'Upload Image (PNG/JPG/WebP ≤ 2MB)'}

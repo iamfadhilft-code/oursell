@@ -243,7 +243,7 @@ export function DevCoreSoftwareSection() {
             if (xhr.status >= 200 && xhr.status < 300) resolve();
             else reject(new Error(`Storage upload failed with HTTP ${xhr.status}`));
           };
-          xhr.onerror = () => reject(new Error('Network error uploading to Supabase Storage.'));
+          xhr.onerror = () => reject(new Error('Network error uploading file.'));
           xhr.send(upFile);
         });
 
@@ -832,7 +832,7 @@ export function DevCoreSoftwareSection() {
               {uploading && uploadProgress > 0 && (
                 <div className="space-y-1">
                   <div className="flex justify-between text-xs font-bold">
-                    <span>Uploading to Supabase Storage...</span>
+                    <span>Uploading...</span>
                     <span>{uploadProgress}%</span>
                   </div>
                   <div className="h-2 rounded-full bg-slate-800 overflow-hidden">

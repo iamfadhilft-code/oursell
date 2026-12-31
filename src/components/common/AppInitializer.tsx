@@ -94,14 +94,12 @@ export function AppInitializer({ children }: { children: React.ReactNode }) {
 
   if (!isReady) {
     return (
-      <div className="min-h-screen bg-[#FAF3E6] text-[#24212C] flex flex-col items-center justify-center p-4">
+      <div className="min-h-screen bg-[#FAF3E6] flex items-center justify-center p-4">
         <img
           src="/logo.png"
           alt="OURSELL"
-          className="w-12 h-12 rounded-full object-cover shadow-xl animate-pulse mb-4"
+          className="w-14 h-14 rounded-full object-cover shadow-lg animate-pulse"
         />
-        <h2 className="text-base font-bold text-[#24212C]">Initializing OURSELL POS...</h2>
-        <p className="text-xs text-[#77716C] mt-1">Starting offline database & tenant runtime</p>
       </div>
     );
   }

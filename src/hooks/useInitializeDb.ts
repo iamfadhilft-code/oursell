@@ -2,7 +2,16 @@ import { useEffect, useState } from 'react';
 import { seedInitialData } from '@/db/posDb';
 
 export function useInitializeDb() {
-  const [isReady, setIsReady] = useState(false);
+  const [isReady, setIsReady] = useState(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        return sessionStorage.getItem('oursell_seed_done_v4') === '1';
+      } catch {
+        return false;
+      }
+    }
+    return false;
+  });
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -12,9 +21,9 @@ export function useInitializeDb() {
         if (mounted) setIsReady(true);
       })
       .catch((err) => {
-        console.error('Failed to initialize database:', err);
+        console.error('Failed to initialize app:', err);
         if (mounted) {
-          setError(err instanceof Error ? err.message : 'Database initialization error');
+          setError(err instanceof Error ? err.message : 'Initialization error');
           setIsReady(true); // Allow continuing anyway
         }
       });

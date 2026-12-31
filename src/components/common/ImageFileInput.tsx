@@ -230,11 +230,11 @@ export function ImageFileInput({
           </div>
           <div className="flex-1 min-w-0 text-xs">
             <p className="font-semibold text-slate-800 truncate flex items-center gap-1.5">
-              {isProcessing ? 'Uploading to Supabase Storage...' : 'Image ready'}
+              {isProcessing ? 'Uploading...' : 'Image ready'}
               {isCloudUrl && <Cloud className="w-3.5 h-3.5 text-[#25A56A] shrink-0" />}
             </p>
             <p className="text-[11px] text-[#77716C]">
-              {isCloudUrl ? 'Stored in Supabase Storage' : value.startsWith('data:') ? 'Local compressed preview' : 'External Web URL'}
+              {isCloudUrl ? 'Stored securely in cloud' : value.startsWith('data:') ? 'Local compressed preview' : 'External Web URL'}
             </p>
             <div className="flex items-center gap-3 mt-1">
               <button
@@ -276,7 +276,7 @@ export function ImageFileInput({
           </div>
           <div>
             <p className="text-xs font-bold text-slate-700">
-              {isProcessing ? 'Uploading to Supabase Storage...' : 'Click to select image from files'}
+              {isProcessing ? 'Uploading...' : 'Click to select image from files'}
             </p>
             <p className="text-[11px] text-[#77716C]">or drag and drop file here (PNG, JPG, WebP)</p>
           </div>

@@ -105,6 +105,9 @@ export default function PosTablesPage() {
         const list: StoreTableInfo[] = data.tables || [];
         setTables(list);
         setError(null);
+        try {
+          sessionStorage.setItem(`oursell_pos_tables_cache_${storeSlug}`, JSON.stringify(list));
+        } catch {}
 
         // Render QR images locally from table tokens
         if (typeof window !== 'undefined') {
@@ -132,8 +135,18 @@ export default function PosTablesPage() {
   }, [storeSlug]);
 
   useEffect(() => {
+    try {
+      const raw = sessionStorage.getItem(`oursell_pos_tables_cache_${storeSlug}`);
+      if (raw) {
+        const cached = JSON.parse(raw);
+        if (Array.isArray(cached)) {
+          setTables(cached);
+          setLoading(false);
+        }
+      }
+    } catch {}
     loadTables();
-  }, [loadTables]);
+  }, [loadTables, storeSlug]);
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -336,7 +349,7 @@ export default function PosTablesPage() {
           {loading ? (
             <div className="py-20 text-center text-[#77716C]">
               <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2 text-[#25A56A]" />
-              <span className="text-xs font-semibold">Loading tables &amp; generating QR cards...</span>
+              <img src="/logo.png" alt="OURSELL" className="w-8 h-8 rounded-full object-cover animate-pulse mx-auto" />
             </div>
           ) : tables.length === 0 ? (
             <div className="bg-white rounded-[18px] border border-[#E9E0D3] p-12 text-center space-y-2">

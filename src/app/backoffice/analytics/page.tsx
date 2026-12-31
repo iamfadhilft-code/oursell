@@ -46,7 +46,7 @@ export default function AnalyticsPage() {
   // Core Data State
   const [orders, setOrders] = useState<Order[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [lastRefreshed, setLastRefreshed] = useState<string>('Just now');
 
@@ -91,10 +91,11 @@ export default function AnalyticsPage() {
     const handleFocus = () => loadData(true);
     window.addEventListener('focus', handleFocus);
 
-    // Live polling every 5 seconds to ensure changes reflect immediately
+    // Live polling every 12 seconds when tab is visible
     const pollInterval = setInterval(() => {
+      if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return;
       loadData(true);
-    }, 5000);
+    }, 12000);
 
     return () => {
       window.removeEventListener('focus', handleFocus);

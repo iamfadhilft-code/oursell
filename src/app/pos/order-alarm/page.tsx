@@ -46,15 +46,22 @@ export default function PosOrderAlarmPage() {
 
   const featureCheck = checkFeature('order_alarm');
 
-  const loadAlarmOrders = useCallback(async () => {
+  const loadAlarmOrders = useCallback(async (isPoll = false) => {
+    if (isPoll && typeof document !== 'undefined' && document.visibilityState !== 'visible') {
+      return;
+    }
     try {
       const res = await fetch('/api/pos/orders?view=ALARM', { cache: 'no-store' });
       const data = await res.json();
       if (!res.ok || !data?.success) {
         setError(data?.error || 'Could not load Enterprise alarm queue');
       } else {
-        setOrders(data.orders || []);
+        const list = data.orders || [];
+        setOrders(list);
         setError(null);
+        try {
+          sessionStorage.setItem('oursell_pos_alarm_cache_v1', JSON.stringify(list));
+        } catch {}
       }
     } catch (err: any) {
       setError(err?.message || 'Network error');
@@ -64,9 +71,19 @@ export default function PosOrderAlarmPage() {
   }, []);
 
   useEffect(() => {
+    try {
+      const raw = sessionStorage.getItem('oursell_pos_alarm_cache_v1');
+      if (raw) {
+        const cached = JSON.parse(raw);
+        if (Array.isArray(cached)) {
+          setOrders(cached);
+          setLoading(false);
+        }
+      }
+    } catch {}
     if (!planLoading && featureCheck.allowed) {
-      loadAlarmOrders();
-      const interval = setInterval(loadAlarmOrders, 6000);
+      loadAlarmOrders(false);
+      const interval = setInterval(() => loadAlarmOrders(true), 8000);
       return () => clearInterval(interval);
     }
     setLoading(false);
@@ -233,7 +250,7 @@ export default function PosOrderAlarmPage() {
 
               <button
                 type="button"
-                onClick={loadAlarmOrders}
+                onClick={() => loadAlarmOrders(false)}
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white border border-[#E9E0D3] text-xs font-bold hover:bg-[#FAF3E6]/70"
               >
                 <RefreshCw className="w-3.5 h-3.5" />

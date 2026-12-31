@@ -41,8 +41,14 @@ export default function PosOrderHistoryPage() {
     }
   };
 
-  const loadHistory = useCallback(async () => {
-    setLoading(true);
+  const loadHistory = useCallback(async (isBackground = false) => {
+    if (!isBackground) {
+      try {
+        if (!sessionStorage.getItem('oursell_pos_history_cache_v1')) setLoading(true);
+      } catch {
+        setLoading(true);
+      }
+    }
     try {
       let headers = await buildAuthHeaders();
       let res = await fetch('/api/pos/orders?view=HISTORY', {
@@ -72,6 +78,9 @@ export default function PosOrderHistoryPage() {
           prev ? list.find((o) => o.id === prev.id) || null : null
         );
         setError(null);
+        try {
+          sessionStorage.setItem('oursell_pos_history_cache_v1', JSON.stringify(list));
+        } catch {}
       }
     } catch (err: any) {
       setError(err?.message || 'Network error loading order history');
@@ -81,7 +90,19 @@ export default function PosOrderHistoryPage() {
   }, []);
 
   useEffect(() => {
-    loadHistory();
+    let hadCache = false;
+    try {
+      const raw = sessionStorage.getItem('oursell_pos_history_cache_v1');
+      if (raw) {
+        const cached = JSON.parse(raw);
+        if (Array.isArray(cached)) {
+          setOrders(cached);
+          setLoading(false);
+          hadCache = true;
+        }
+      }
+    } catch {}
+    loadHistory(hadCache);
   }, [loadHistory, isAuthReady, activeStoreSlug]);
 
   const filtered = orders.filter((o) => {
@@ -142,7 +163,7 @@ export default function PosOrderHistoryPage() {
               </div>
               <button
                 type="button"
-                onClick={loadHistory}
+                onClick={() => loadHistory(false)}
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white border border-[#E9E0D3] text-xs font-bold hover:bg-[#FAF3E6]/70"
               >
                 <RefreshCw className="w-3.5 h-3.5" />

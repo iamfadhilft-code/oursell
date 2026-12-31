@@ -307,7 +307,7 @@ export default function PosPayOrderPage() {
               {loading ? (
                 <div className="py-12 text-center text-xs text-[#77716C]">
                   <Loader2 className="w-5 h-5 animate-spin mx-auto mb-2" />
-                  Loading orders...
+                  <img src="/logo.png" alt="OURSELL" className="w-8 h-8 rounded-full object-cover animate-pulse mx-auto" />
                 </div>
               ) : orders.length === 0 ? (
                 <div className="py-12 px-4 text-center text-xs text-[#77716C]">
