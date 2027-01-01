@@ -3,6 +3,7 @@ import { checkRateLimit, isValidUuid } from '@/lib/auth/connectSession';
 import { clearOllieSessionCookie, resolveOllieSession } from '@/lib/ollie/ollieSession';
 import { gatherShopIntelligenceByToken, type ShopIntelligenceContext } from '@/lib/ollie/shopIntelligence';
 import { callGeminiApi, getGeminiApiKey } from '@/lib/ai/gemini';
+import { callOpenRouterApi, getOpenRouterApiKey } from '@/lib/ai/openrouter';
 
 function buildDeterministicOllieReply(intel: ShopIntelligenceContext, query: string): string {
   const q = query.toLowerCase();
@@ -132,10 +133,11 @@ async function callAiProvider(params: {
   history: Array<{ role: 'user' | 'assistant'; content: string }>;
   userMessage: string;
 }): Promise<{ ok: true; text: string; provider: string } | { ok: false; code: string; error: string }> {
-  const geminiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_AI_API_KEY || '';
+  const geminiKey = getGeminiApiKey();
+  const openrouterKey = getOpenRouterApiKey();
   const openaiKey = process.env.OPENAI_API_KEY || '';
 
-  if (!geminiKey && !openaiKey) {
+  if (!geminiKey && !openrouterKey && !openaiKey) {
     return {
       ok: false,
       code: 'AI_NOT_CONFIGURED',
@@ -143,7 +145,7 @@ async function callAiProvider(params: {
     };
   }
 
-  if (getGeminiApiKey()) {
+  if (geminiKey) {
     const geminiRes = await callGeminiApi({
       systemPrompt: params.systemPrompt,
       history: params.history,
@@ -151,10 +153,28 @@ async function callAiProvider(params: {
       temperature: 0.15,
       maxOutputTokens: 1024,
     });
-    if (!geminiRes.ok) {
+    if (geminiRes.ok) {
+      return { ok: true, text: geminiRes.text, provider: `gemini:${geminiRes.model}` };
+    }
+    if (!openrouterKey && !openaiKey) {
       return { ok: false, code: geminiRes.code, error: geminiRes.error };
     }
-    return { ok: true, text: geminiRes.text, provider: `gemini:${geminiRes.model}` };
+  }
+
+  if (openrouterKey) {
+    const orRes = await callOpenRouterApi({
+      systemPrompt: params.systemPrompt,
+      history: params.history,
+      userMessage: params.userMessage,
+      temperature: 0.15,
+      maxTokens: 1024,
+    });
+    if (orRes.ok) {
+      return { ok: true, text: orRes.text, provider: `openrouter:${orRes.model}` };
+    }
+    if (!openaiKey) {
+      return { ok: false, code: orRes.code, error: orRes.error };
+    }
   }
 
   const openaiModel = process.env.OPENAI_MODEL || 'gpt-4o-mini';

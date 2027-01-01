@@ -43,6 +43,8 @@ interface EnvStatus {
   supabaseServiceRoleKey: boolean;
   geminiApiKey: boolean;
   geminiModel?: string;
+  openrouterApiKey?: boolean;
+  openrouterModel?: string;
   openaiApiKey: boolean;
   githubToken: boolean;
   githubRepo: string;
@@ -756,10 +758,15 @@ export function DevCoreAppDeveloperSection() {
             title: 'AI Engine',
             value: env?.geminiApiKey
               ? `Gemini (${env.geminiModel || 'gemini-4-hydrogen'})`
+              : env?.openrouterApiKey
+              ? `OpenRouter (${env.openrouterModel || 'openrouter/free'})`
               : env?.openaiApiKey
               ? 'OpenAI Ready'
               : 'Puter.js Ready',
-            sub: env?.geminiApiKey || env?.openaiApiKey ? 'Server API + Puter.js' : 'Add GEMINI_API_KEY for server API',
+            sub:
+              env?.geminiApiKey || env?.openrouterApiKey || env?.openaiApiKey
+                ? 'Server API + Puter.js'
+                : 'Add OPENROUTER_API_KEY / GEMINI_API_KEY',
             ok: true,
           },
           {
@@ -1061,7 +1068,10 @@ export function DevCoreAppDeveloperSection() {
                 { label: 'NEXT_PUBLIC_SUPABASE_URL', ok: env?.supabaseUrl },
                 { label: 'NEXT_PUBLIC_SUPABASE_ANON_KEY', ok: env?.supabaseAnonKey },
                 { label: 'SUPABASE_SERVICE_ROLE_KEY', ok: env?.supabaseServiceRoleKey },
-                { label: 'GEMINI_API_KEY (or OPENAI_API_KEY)', ok: env?.geminiApiKey || env?.openaiApiKey },
+                {
+                  label: 'OPENROUTER_API_KEY / GEMINI_API_KEY / OPENAI_API_KEY',
+                  ok: env?.openrouterApiKey || env?.geminiApiKey || env?.openaiApiKey,
+                },
                 { label: 'GITHUB_TOKEN (enables live commit → Vercel deploy)', ok: env?.githubToken },
               ].map((item) => (
                 <div
@@ -1082,7 +1092,7 @@ export function DevCoreAppDeveloperSection() {
             <div className="p-3 rounded-xl bg-amber-50/90 border border-amber-200 text-amber-900 text-[11px] flex items-start gap-2">
               <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-600" />
               <span>
-                Vercel has a read-only filesystem at runtime. Add <strong>GEMINI_API_KEY</strong> and a scoped <strong>GITHUB_TOKEN</strong> in Vercel Environment Variables to edit &amp; commit OURSELL files directly from this console and trigger auto-deploy.
+                Vercel has a read-only filesystem at runtime. Add <strong>OPENROUTER_API_KEY</strong> (or <strong>GEMINI_API_KEY</strong>) and a scoped <strong>GITHUB_TOKEN</strong> in Vercel Environment Variables to edit &amp; commit OURSELL files directly from this console and trigger auto-deploy.
               </span>
             </div>
           </div>

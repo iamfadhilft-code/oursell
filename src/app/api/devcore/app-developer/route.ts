@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { requireDevCoreSession } from '@/lib/auth/serverSession';
 import { getSupabaseAdminClient, getSupabaseServerClient } from '@/lib/supabase/server';
 import { callGeminiApi, getGeminiApiKey, getGeminiModel } from '@/lib/ai/gemini';
+import { callOpenRouterApi, getOpenRouterApiKey, getOpenRouterDefaultModel } from '@/lib/ai/openrouter';
 
 export const maxDuration = 60;
 
@@ -44,6 +45,8 @@ function getEnvStatus() {
     supabaseServiceRoleKey: Boolean((process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim()),
     geminiApiKey: Boolean((process.env.GEMINI_API_KEY || process.env.GOOGLE_AI_API_KEY || '').trim()),
     geminiModel: getGeminiModel(),
+    openrouterApiKey: Boolean(getOpenRouterApiKey()),
+    openrouterModel: getOpenRouterDefaultModel(),
     openaiApiKey: Boolean((process.env.OPENAI_API_KEY || '').trim()),
     githubToken: Boolean((process.env.GITHUB_TOKEN || '').trim()),
     githubRepo: DEFAULT_REPO,
@@ -68,7 +71,7 @@ function buildSmartFallbackReply(prompt: string, env: ReturnType<typeof getEnvSt
       '2. Grant execute explicitly: `GRANT EXECUTE ON FUNCTION public.your_rpc(...) TO anon, authenticated;`',
       '3. Call it from your Next.js API route when `sessionToken` exists instead of direct `.from(...)`.',
       '',
-      '_Add `GEMINI_API_KEY` (or `OPENAI_API_KEY`) in Vercel Environment Variables to unlock full AI code generation & file-aware debugging._',
+      '_Add `OPENROUTER_API_KEY`, `GEMINI_API_KEY`, or `OPENAI_API_KEY` in Vercel Environment Variables to unlock full AI code generation & file-aware debugging._',
     ].join('\n');
   }
 
@@ -101,7 +104,7 @@ function buildSmartFallbackReply(prompt: string, env: ReturnType<typeof getEnvSt
 
   return [
     '**OURSELL App Developer — Readiness Summary**',
-    `- **AI Engine:** ${env.geminiApiKey ? 'Gemini Connected' : env.openaiApiKey ? 'OpenAI Connected' : 'Not configured yet (add `GEMINI_API_KEY` or `OPENAI_API_KEY` in Vercel)'}`,
+    `- **AI Engine:** ${env.geminiApiKey ? 'Gemini Connected' : env.openrouterApiKey ? `OpenRouter Connected (${env.openrouterModel})` : env.openaiApiKey ? 'OpenAI Connected' : 'Not configured yet (add `OPENROUTER_API_KEY`, `GEMINI_API_KEY`, or `OPENAI_API_KEY` in Vercel)'}`,
     `- **GitHub Auto-Deploy:** ${env.githubToken ? `Connected (${env.githubRepo})` : 'Not configured yet (add `GITHUB_TOKEN` fine-grained PAT for repo write + Vercel auto-deploy)'}`,
     `- **Supabase Service Role:** ${env.supabaseServiceRoleKey ? 'Configured' : 'Using anon + session-verified SECURITY DEFINER RPC mode'}`,
     `- **Runtime:** Vercel \`${env.vercelEnv}\` (${env.vercelRegion}) · commit \`${env.commitSha}\``,
@@ -333,9 +336,10 @@ export async function POST(request: NextRequest) {
     }
 
     const geminiKey = getGeminiApiKey();
+    const openrouterKey = getOpenRouterApiKey();
     const openaiKey = (process.env.OPENAI_API_KEY || '').trim();
 
-    if (!geminiKey && !openaiKey) {
+    if (!geminiKey && !openrouterKey && !openaiKey) {
       return NextResponse.json({
         success: true,
         provider: 'diagnostics-fallback',
@@ -351,14 +355,36 @@ export async function POST(request: NextRequest) {
         temperature: 0.2,
         maxOutputTokens: 4096,
       });
-      if (!aiRes.ok) {
+      if (aiRes.ok) {
+        return NextResponse.json({
+          success: true,
+          provider: `gemini (${aiRes.model || getGeminiModel()})`,
+          reply: aiRes.text,
+        });
+      }
+      if (!openrouterKey && !openaiKey) {
         throw new Error(aiRes.error);
       }
-      return NextResponse.json({
-        success: true,
-        provider: `gemini (${aiRes.model || getGeminiModel()})`,
-        reply: aiRes.text,
+    }
+
+    if (openrouterKey) {
+      const orRes = await callOpenRouterApi({
+        systemPrompt: OURSELL_DEVELOPER_SYSTEM_PROMPT,
+        history: history.map((m) => ({ role: m.role, content: String(m.content || '') })),
+        userMessage: prompt + contextText,
+        temperature: 0.2,
+        maxTokens: 4096,
       });
+      if (orRes.ok) {
+        return NextResponse.json({
+          success: true,
+          provider: `openrouter (${orRes.model})`,
+          reply: orRes.text,
+        });
+      }
+      if (!openaiKey) {
+        throw new Error(orRes.error);
+      }
     }
 
     const openaiModel = process.env.OPENAI_MODEL || 'gpt-4o-mini';

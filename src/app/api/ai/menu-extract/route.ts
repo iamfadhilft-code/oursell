@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireStoreSession } from '@/lib/auth/serverSession';
 import { callGeminiApi, getGeminiApiKey } from '@/lib/ai/gemini';
+import { callOpenRouterApi, getOpenRouterApiKey } from '@/lib/ai/openrouter';
+
+export const maxDuration = 60;
 
 interface ExtractedItemRaw {
   title: string;
@@ -101,6 +104,34 @@ async function extractWithGemini(base64Data: string, mimeType: string): Promise<
     temperature: 0.1,
     maxOutputTokens: 4096,
     responseMimeType: 'application/json',
+  });
+
+  if (!res.ok) {
+    throw new Error(res.error);
+  }
+  return parseJsonFromAi(res.text);
+}
+
+async function extractWithOpenRouter(base64Data: string, mimeType: string): Promise<ExtractedItemRaw[] | null> {
+  if (!getOpenRouterApiKey()) return null;
+
+  const prompt = [
+    'You are reading a photo or scan of a restaurant/cafe/bakery/retail menu.',
+    'Extract EVERY visible menu item accurately into a JSON object with shape:',
+    '{"items":[{"title":"string","category":"string","price":number,"unit":"string","description":"string","isVeg":boolean|null}]}',
+    'Rules:',
+    '- Preserve the exact dish/product name (English or transliterated cleanly).',
+    '- Extract numeric selling price (use 0 only if no price is printed).',
+    '- Group items under their printed heading as "category" (e.g. "Starters", "Biriyani", "Beverages").',
+    '- Keep "description" concise (max 100 chars).',
+    '- Return JSON ONLY, no commentary or markdown fences.',
+  ].join('\n');
+
+  const res = await callOpenRouterApi({
+    userMessage: prompt,
+    image: { base64Data, mimeType },
+    temperature: 0.1,
+    maxTokens: 4096,
   });
 
   if (!res.ok) {
@@ -218,11 +249,12 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // 2. AI Vision extraction (Gemini preferred, OpenAI fallback)
-    const hasGemini = Boolean(process.env.GEMINI_API_KEY || process.env.GOOGLE_AI_API_KEY);
+    // 2. AI Vision extraction (Gemini -> OpenRouter -> OpenAI fallback chain)
+    const hasGemini = Boolean(getGeminiApiKey());
+    const hasOpenRouter = Boolean(getOpenRouterApiKey());
     const hasOpenAi = Boolean(process.env.OPENAI_API_KEY);
 
-    if (!hasGemini && !hasOpenAi) {
+    if (!hasGemini && !hasOpenRouter && !hasOpenAi) {
       if (rawText) {
         return NextResponse.json({
           success: true,
@@ -235,15 +267,44 @@ export async function POST(request: NextRequest) {
           success: false,
           code: 'AI_NOT_CONFIGURED',
           error:
-            'Menu photo AI reading requires GEMINI_API_KEY (or OPENAI_API_KEY) in server environment variables. You can still paste menu text or add items manually below.',
+            'Menu photo AI reading requires OPENROUTER_API_KEY, GEMINI_API_KEY, or OPENAI_API_KEY in server environment variables. You can still paste menu text or add items manually below.',
         },
         { status: 503 }
       );
     }
 
-    const extracted = hasGemini
-      ? await extractWithGemini(base64Data, mimeType)
-      : await extractWithOpenAi(base64Data, mimeType);
+    let extracted: ExtractedItemRaw[] | null = null;
+    let usedProvider = '';
+    const errors: string[] = [];
+
+    if (hasGemini) {
+      try {
+        extracted = await extractWithGemini(base64Data, mimeType);
+        if (extracted && extracted.length > 0) usedProvider = 'gemini';
+      } catch (err: any) {
+        errors.push(`Gemini: ${err?.message || 'failed'}`);
+      }
+    }
+    if ((!extracted || extracted.length === 0) && hasOpenRouter) {
+      try {
+        extracted = await extractWithOpenRouter(base64Data, mimeType);
+        if (extracted && extracted.length > 0) usedProvider = 'openrouter';
+      } catch (err: any) {
+        errors.push(`OpenRouter: ${err?.message || 'failed'}`);
+      }
+    }
+    if ((!extracted || extracted.length === 0) && hasOpenAi) {
+      try {
+        extracted = await extractWithOpenAi(base64Data, mimeType);
+        if (extracted && extracted.length > 0) usedProvider = 'openai';
+      } catch (err: any) {
+        errors.push(`OpenAI: ${err?.message || 'failed'}`);
+      }
+    }
+
+    if ((!extracted || extracted.length === 0) && errors.length > 0) {
+      throw new Error(errors.join(' | '));
+    }
 
     const cleanItems = (extracted || [])
       .filter((it) => it && typeof it.title === 'string' && it.title.trim().length > 0)
@@ -268,7 +329,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      provider: hasGemini ? 'gemini' : 'openai',
+      provider: usedProvider || (hasOpenRouter ? 'openrouter' : hasGemini ? 'gemini' : 'openai'),
       items: cleanItems,
     });
   } catch (err: any) {
