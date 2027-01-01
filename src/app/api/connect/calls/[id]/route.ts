@@ -30,7 +30,13 @@ export async function PATCH(
           p_is_camera_on: typeof body.isCameraOn === 'boolean' ? body.isCameraOn : null,
         }
       );
-      if (!rpcErr && rpcRes) {
+      if (rpcErr) {
+        return NextResponse.json(
+          { success: false, error: rpcErr.message || 'Failed to update call.' },
+          { status: 500 }
+        );
+      }
+      if (rpcRes) {
         return NextResponse.json(rpcRes, { status: rpcRes.success ? 200 : 400 });
       }
     }

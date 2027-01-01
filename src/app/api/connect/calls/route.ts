@@ -125,7 +125,13 @@ export async function POST(request: NextRequest) {
           p_max_participants: DEFAULT_MAX_GROUP_PARTICIPANTS,
         }
       );
-      if (!rpcErr && rpcRes) {
+      if (rpcErr) {
+        return NextResponse.json(
+          { success: false, error: rpcErr.message || 'Failed to start call.' },
+          { status: 500 }
+        );
+      }
+      if (rpcRes) {
         if (rpcRes.success && rpcRes.call) {
           return NextResponse.json(rpcRes);
         }

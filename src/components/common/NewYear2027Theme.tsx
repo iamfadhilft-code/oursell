@@ -151,6 +151,16 @@ export function useNewYear2027() {
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    let cancelled = false;
+
+    const scheduleNext = (isLive: boolean) => {
+      if (cancelled) return;
+      // Avoid 1Hz re-renders across the entire app once 2027 is already live
+      const delay = isLive ? 60_000 : 1000;
+      timer = setTimeout(evaluate, delay);
+    };
+
     const evaluate = () => {
       const params = new URLSearchParams(window.location.search);
       const q = params.get('preview2027');
@@ -174,11 +184,14 @@ export function useNewYear2027() {
         countdown: schedule.countdown,
         istClock: schedule.istClock,
       });
+      scheduleNext(schedule.countdown.isNewYearLive);
     };
 
     evaluate();
-    const timer = setInterval(evaluate, 1000);
-    return () => clearInterval(timer);
+    return () => {
+      cancelled = true;
+      if (timer) clearTimeout(timer);
+    };
   }, []);
 
   return state;
@@ -533,9 +546,15 @@ export function NewYear2027Theme() {
   const hitMilestones = useRef<Set<number>>(new Set());
   const lastSparkRef = useRef(0);
 
-  const isPosBilling =
-    pathname?.startsWith('/pos/register') ||
-    pathname?.startsWith('/pos/kiosk');
+  // Keep heavy celebration overlays off operational workspace routes so POS, chat, calls, and backoffice stay lag-free
+  const isWorkspaceRoute = Boolean(
+    pathname?.startsWith('/pos') ||
+    pathname?.startsWith('/backoffice') ||
+    pathname?.startsWith('/communication') ||
+    pathname?.startsWith('/devcore') ||
+    (pathname?.startsWith('/shop/') && pathname.includes('/admin'))
+  );
+  const isPosBilling = isWorkspaceRoute;
 
   // 1. Desktop Cursor Sparkle Trail (2027 celebration mode across the ENTIRE website!)
   useEffect(() => {
@@ -651,8 +670,8 @@ export function NewYear2027Theme() {
     return () => observer.disconnect();
   }, [pathname, isActive]);
 
-  const showScrollBar = isActive || pathname === '/' || pathname === '/stores';
-  const showFloatingPill = !isDismissed && (pathname !== '/' || scrollY > 360);
+  const showScrollBar = !isWorkspaceRoute && (isActive || pathname === '/' || pathname === '/stores');
+  const showFloatingPill = !isWorkspaceRoute && !isDismissed && (pathname !== '/' || scrollY > 360);
 
   return (
     <>
@@ -711,29 +730,31 @@ export function NewYear2027Theme() {
             </div>
           )}
 
-          {/* Floating warm geometric dots/diamonds across ENTIRE website */}
-          <div
-            aria-hidden="true"
-            className="no-print pointer-events-none fixed inset-0 z-[5] overflow-hidden"
-          >
-            {SPARKLES.map((s, idx) => (
-              <span
-                key={idx}
-                className="ny-sparkle absolute opacity-40"
-                style={{
-                  left: s.left,
-                  top: s.top,
-                  width: s.size,
-                  height: s.size,
-                  backgroundColor: s.color,
-                  borderRadius: s.shape === 'diamond' ? '2px' : '9999px',
-                  transform: s.shape === 'diamond' ? 'rotate(45deg)' : undefined,
-                  animationDelay: s.delay,
-                  animationDuration: s.dur,
-                }}
-              />
-            ))}
-          </div>
+          {/* Floating warm geometric dots/diamonds (public pages only to avoid workspace lag & overlap) */}
+          {!isWorkspaceRoute && (
+            <div
+              aria-hidden="true"
+              className="no-print pointer-events-none fixed inset-0 z-[5] overflow-hidden"
+            >
+              {SPARKLES.map((s, idx) => (
+                <span
+                  key={idx}
+                  className="ny-sparkle absolute opacity-40"
+                  style={{
+                    left: s.left,
+                    top: s.top,
+                    width: s.size,
+                    height: s.size,
+                    backgroundColor: s.color,
+                    borderRadius: s.shape === 'diamond' ? '2px' : '9999px',
+                    transform: s.shape === 'diamond' ? 'rotate(45deg)' : undefined,
+                    animationDelay: s.delay,
+                    animationDuration: s.dur,
+                  }}
+                />
+              ))}
+            </div>
+          )}
 
           {/* Scroll Milestone Burst Particles */}
           {scrollBurst && (
