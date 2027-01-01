@@ -28,10 +28,66 @@ export async function GET(request: NextRequest) {
       }
     );
     if (!rpcErr && rpcRes?.success) {
+      const rawMessages: any[] = rpcRes.messages || [];
+      const storageFileIds = Array.from(
+        new Set(
+          rawMessages
+            .flatMap((m) => (Array.isArray(m.attachments) ? m.attachments : []))
+            .map((a: any) => a?.storage_file_id)
+            .filter((id: unknown): id is string => isValidUuid(id))
+        )
+      );
+
+      const bucketByFileId = new Map<string, string>();
+      if (isR2Configured && storageFileIds.length > 0) {
+        const { data: grantRes } = await (ctx.supabase as any).rpc(
+          'rpc_storage_grant_download_batch',
+          {
+            p_session_token: ctx.session.sessionToken,
+            p_file_ids: storageFileIds,
+          }
+        );
+        for (const row of grantRes?.files || []) {
+          if (row.id && row.r2_bucket) {
+            bucketByFileId.set(row.id, row.r2_bucket);
+          }
+        }
+      }
+
+      const signedMessages = await Promise.all(
+        rawMessages.map(async (m) => {
+          if (!Array.isArray(m.attachments) || m.attachments.length === 0) return m;
+          const signedAttachments = await Promise.all(
+            m.attachments.map(async (att: any) => {
+              let signedUrl: string | undefined;
+              if (isR2Configured && att.r2_key) {
+                try {
+                  const bucket =
+                    (att.storage_file_id ? bucketByFileId.get(att.storage_file_id) : undefined) ||
+                    'communication';
+                  signedUrl = await createR2PresignedDownloadUrl({
+                    key: att.r2_key,
+                    bucket,
+                    fileName: att.file_name,
+                    inline: true,
+                    expiresInSeconds: 900,
+                    supabase: ctx.supabase,
+                  });
+                } catch {
+                  signedUrl = undefined;
+                }
+              }
+              return { ...att, signed_url: signedUrl };
+            })
+          );
+          return { ...m, attachments: signedAttachments };
+        })
+      );
+
       return NextResponse.json({
         success: true,
-        messages: rpcRes.messages || [],
-        hasMore: (rpcRes.messages || []).length === limit,
+        messages: signedMessages,
+        hasMore: rawMessages.length === limit,
       });
     }
   }
@@ -212,8 +268,8 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, error: 'Message exceeds 5000 character limit.' }, { status: 400 });
     }
 
-    // Fast path for text/call_log messages via session-token-verified SECURITY DEFINER RPC
-    if (ctx.session.sessionToken && attachments.length === 0) {
+    // Fast path for messages (including attachments) via session-token-verified SECURITY DEFINER RPC
+    if (ctx.session.sessionToken) {
       const { data: rpcRes, error: rpcErr } = await (ctx.supabase as any).rpc(
         'rpc_connect_send_message',
         {
@@ -222,9 +278,16 @@ export async function POST(request: NextRequest) {
           p_content: content,
           p_message_type: messageType,
           p_reply_to_id: replyToId,
+          p_attachments: attachments.length > 0 ? attachments : null,
         }
       );
-      if (!rpcErr && rpcRes) {
+      if (rpcErr) {
+        return NextResponse.json(
+          { success: false, error: rpcErr.message || 'Failed to send message.' },
+          { status: 500 }
+        );
+      }
+      if (rpcRes) {
         return NextResponse.json(rpcRes, { status: rpcRes.success ? 200 : 400 });
       }
     }

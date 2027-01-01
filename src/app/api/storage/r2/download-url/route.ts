@@ -37,54 +37,102 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  let query = ctx.supabase
-    .from('storage_files')
-    .select('*')
-    .eq('business_id', ctx.businessId)
-    .eq('status', 'active');
+  let fileRow: Record<string, any> | null = null;
 
-  if (fileId && isValidUuid(fileId)) {
-    query = query.eq('id', fileId);
-  } else if (r2Key) {
-    query = query.eq('r2_key', r2Key);
-  } else {
-    return NextResponse.json({ success: false, error: 'Invalid file identifier.' }, { status: 400 });
-  }
+  if (ctx.session.sessionToken) {
+    const validFileId = fileId && isValidUuid(fileId) ? fileId : null;
+    if (!validFileId && !r2Key) {
+      return NextResponse.json({ success: false, error: 'Invalid file identifier.' }, { status: 400 });
+    }
 
-  const { data: fileRow, error } = await query.maybeSingle();
-  if (error || !fileRow) {
-    return NextResponse.json({ success: false, error: 'File not found or access denied.' }, { status: 404 });
-  }
+    const { data: authRes, error: authErr } = await (ctx.supabase as any).rpc(
+      'rpc_storage_authorize_file',
+      {
+        p_session_token: ctx.session.sessionToken,
+        p_file_id: validFileId,
+        p_r2_key: validFileId ? null : r2Key,
+        p_operation: 'download',
+      }
+    );
 
-  // Enforce conversation membership for communication attachments
-  if (
-    (fileRow.category === 'communication_private' ||
-      fileRow.category === 'communication_group' ||
-      fileRow.category === 'communication_attachment') &&
-    fileRow.entity_id
-  ) {
-    const { data: member } = await ctx.supabase
-      .from('conversation_members')
-      .select('id')
-      .eq('conversation_id', fileRow.entity_id)
-      .eq('staff_id', ctx.staffId)
-      .eq('business_id', ctx.businessId)
-      .maybeSingle();
-
-    if (!member) {
+    if (authErr) {
       return NextResponse.json(
-        { success: false, error: 'You do not have permission to access this file.' },
+        { success: false, error: authErr.message || 'Failed to authorize file download.' },
+        { status: 500 }
+      );
+    }
+    if (!authRes?.success || !authRes?.file) {
+      const status =
+        authRes?.code === 'NOT_FOUND'
+          ? 404
+          : authRes?.code === 'FORBIDDEN'
+          ? 403
+          : authRes?.code === 'UNAUTHORIZED'
+          ? 401
+          : 400;
+      return NextResponse.json(
+        { success: false, error: authRes?.error || 'File not found or access denied.' },
+        { status }
+      );
+    }
+
+    fileRow = authRes.file;
+  } else {
+    let query = ctx.supabase
+      .from('storage_files')
+      .select('*')
+      .eq('business_id', ctx.businessId)
+      .eq('status', 'active');
+
+    if (fileId && isValidUuid(fileId)) {
+      query = query.eq('id', fileId);
+    } else if (r2Key) {
+      query = query.eq('r2_key', r2Key);
+    } else {
+      return NextResponse.json({ success: false, error: 'Invalid file identifier.' }, { status: 400 });
+    }
+
+    const { data: queriedRow, error } = await query.maybeSingle();
+    if (error || !queriedRow) {
+      return NextResponse.json({ success: false, error: 'File not found or access denied.' }, { status: 404 });
+    }
+
+    // Enforce conversation membership for communication attachments
+    if (
+      (queriedRow.category === 'communication_private' ||
+        queriedRow.category === 'communication_group' ||
+        queriedRow.category === 'communication_attachment') &&
+      queriedRow.entity_id
+    ) {
+      const { data: member } = await ctx.supabase
+        .from('conversation_members')
+        .select('id')
+        .eq('conversation_id', queriedRow.entity_id)
+        .eq('staff_id', ctx.staffId)
+        .eq('business_id', ctx.businessId)
+        .maybeSingle();
+
+      if (!member) {
+        return NextResponse.json(
+          { success: false, error: 'You do not have permission to access this file.' },
+          { status: 403 }
+        );
+      }
+    }
+
+    // Enforce owner check for Ollie AI attachments
+    if (queriedRow.category === 'ollie_attachment' && queriedRow.uploaded_by && queriedRow.uploaded_by !== ctx.staffId) {
+      return NextResponse.json(
+        { success: false, error: 'You do not have permission to access this Ollie AI attachment.' },
         { status: 403 }
       );
     }
+
+    fileRow = queriedRow;
   }
 
-  // Enforce owner check for Ollie AI attachments
-  if (fileRow.category === 'ollie_attachment' && fileRow.uploaded_by && fileRow.uploaded_by !== ctx.staffId) {
-    return NextResponse.json(
-      { success: false, error: 'You do not have permission to access this Ollie AI attachment.' },
-      { status: 403 }
-    );
+  if (!fileRow) {
+    return NextResponse.json({ success: false, error: 'File not found or access denied.' }, { status: 404 });
   }
 
   try {

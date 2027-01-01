@@ -115,6 +115,15 @@ export function sanitizeR2FileName(name: string): string {
   return clean || 'file';
 }
 
+function generateRandomHex(bytes = 12): string {
+  const arr = new Uint8Array(bytes);
+  if (typeof globalThis.crypto?.getRandomValues === 'function') {
+    globalThis.crypto.getRandomValues(arr);
+    return Array.from(arr, (b) => b.toString(16).padStart(2, '0')).join('');
+  }
+  return `${Math.random().toString(36).slice(2)}${Math.random().toString(36).slice(2)}`.slice(0, bytes * 2);
+}
+
 export function buildR2ObjectKey(params: {
   businessId: string;
   category: R2Category;
@@ -123,7 +132,7 @@ export function buildR2ObjectKey(params: {
 }): string {
   const folder = CATEGORY_FOLDER_MAP[params.category] || 'documents';
   const cleanName = sanitizeR2FileName(params.fileName);
-  const uniquePrefix = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  const uniquePrefix = `${Date.now()}-${generateRandomHex(12)}`;
   const subFolder = params.entityId ? `${params.entityId}/` : '';
   return `${params.businessId}/${folder}/${subFolder}${uniquePrefix}-${cleanName}`;
 }

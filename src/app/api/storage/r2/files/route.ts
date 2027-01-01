@@ -13,6 +13,31 @@ export async function GET(request: NextRequest) {
   const { ctx } = auth;
 
   try {
+    const r2Configured = checkIsR2Configured();
+
+    // Prefer session-token-verified SECURITY DEFINER RPC (works without SUPABASE_SERVICE_ROLE_KEY)
+    if (ctx.session.sessionToken) {
+      const { data: rpcRes, error: rpcErr } = await (ctx.supabase as any).rpc(
+        'rpc_storage_list_files',
+        {
+          p_session_token: ctx.session.sessionToken,
+          p_limit: 150,
+        }
+      );
+      if (rpcErr) {
+        throw rpcErr;
+      }
+      if (rpcRes?.success) {
+        return NextResponse.json({
+          success: true,
+          r2Configured,
+          missingEnvVars: r2Configured ? [] : getMissingR2EnvVars(),
+          usage: rpcRes.usage,
+          files: rpcRes.files || [],
+        });
+      }
+    }
+
     const usage = await getOrInitShopStorageUsage(ctx.supabase, ctx.businessId);
 
     // Get conversations the staff member belongs to
@@ -56,8 +81,6 @@ export async function GET(request: NextRequest) {
       .eq('business_id', ctx.businessId);
     const staffMap = new Map((staffList || []).map((s) => [s.id, s.name]));
 
-    const r2Configured = checkIsR2Configured();
-
     return NextResponse.json({
       success: true,
       r2Configured,
@@ -86,6 +109,66 @@ export async function DELETE(request: NextRequest) {
 
   if (!fileId || !isValidUuid(fileId)) {
     return NextResponse.json({ success: false, error: 'Valid fileId is required.' }, { status: 400 });
+  }
+
+  // Prefer session-token-verified SECURITY DEFINER RPC (works without SUPABASE_SERVICE_ROLE_KEY)
+  if (ctx.session.sessionToken) {
+    const { data: authRes, error: authErr } = await (ctx.supabase as any).rpc(
+      'rpc_storage_authorize_file',
+      {
+        p_session_token: ctx.session.sessionToken,
+        p_file_id: fileId,
+        p_r2_key: null,
+        p_operation: 'delete',
+      }
+    );
+    if (authErr) {
+      return NextResponse.json(
+        { success: false, error: authErr.message || 'Failed to authorize file deletion.' },
+        { status: 500 }
+      );
+    }
+    if (!authRes?.success || !authRes?.file) {
+      const status =
+        authRes?.code === 'NOT_FOUND'
+          ? 404
+          : authRes?.code === 'FORBIDDEN'
+          ? 403
+          : authRes?.code === 'UNAUTHORIZED'
+          ? 401
+          : 400;
+      return NextResponse.json(
+        { success: false, error: authRes?.error || 'File not found.' },
+        { status }
+      );
+    }
+
+    const fileRow = authRes.file;
+    if (checkIsR2Configured()) {
+      const deleted = await deleteR2Object(fileRow.r2_key, fileRow.r2_bucket, ctx.supabase);
+      if (!deleted) {
+        return NextResponse.json(
+          { success: false, error: 'Failed to delete object from Supabase Storage.' },
+          { status: 502 }
+        );
+      }
+    }
+
+    const { data: markRes, error: markErr } = await (ctx.supabase as any).rpc(
+      'rpc_storage_mark_deleted',
+      {
+        p_session_token: ctx.session.sessionToken,
+        p_file_id: fileId,
+      }
+    );
+    if (markErr || !markRes?.success) {
+      return NextResponse.json(
+        { success: false, error: markErr?.message || markRes?.error || 'Failed to mark file deleted.' },
+        { status: 500 }
+      );
+    }
+
+    return NextResponse.json({ success: true, usage: markRes.usage });
   }
 
   const { data: fileRow } = await ctx.supabase
