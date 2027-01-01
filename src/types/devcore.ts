@@ -125,4 +125,5 @@ export type DevCoreTab =
   | 'storage-management'
   | 'software-management'
   | 'activity-logs'
+  | 'app-developer'
   | 'system-settings';

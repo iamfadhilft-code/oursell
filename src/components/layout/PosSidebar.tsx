@@ -139,6 +139,8 @@ export function PosSidebar() {
       icon: Package,
       items: [
         { label: t.inventory, href: '/backoffice/inventory', icon: Package, adminOnly: false, requiredPermissions: ['manage_inventory', 'inventory_view', 'inventory_edit', 'manage_categories'] },
+        { label: 'Menu', href: '/backoffice/menu', icon: UtensilsCrossed, adminOnly: false, requiredPermissions: ['manage_inventory', 'inventory_edit', 'manage_barcode_products'] },
+        { label: 'Design Studio', href: '/backoffice/design-studio', icon: Palette, adminOnly: false, requiredPermissions: ['manage_inventory', 'manage_store_customization', 'manage_barcode_products'] },
         { label: t.barcodes, href: '/backoffice/barcodes', icon: Barcode, adminOnly: false, requiredPermissions: ['manage_barcode_products', 'manage_inventory'] },
         {
           label: t.purchasing,

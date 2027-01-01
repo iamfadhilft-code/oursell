@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
 import {
   OrderItem,
   Product,
@@ -83,7 +84,9 @@ interface PosState {
   }) => Promise<{ success: boolean; order?: Order; error?: string }>;
 }
 
-export const usePosStore = create<PosState>((set, get) => ({
+export const usePosStore = create<PosState>()(
+  persist(
+    (set, get) => ({
   activeBrandId: '',
   brandName: '',
   currency: '₹',
@@ -537,8 +540,8 @@ export const usePosStore = create<PosState>((set, get) => ({
 
       clearCart();
 
-      // Immediately increment local pending count
-      set((s) => ({ pendingSyncCount: s.pendingSyncCount + 1 }));
+      // Accurately refresh local pending sync count from IndexedDB
+      await get().refreshPendingSyncCount();
 
       // Background sync to Supabase Cloud if online
       if (get().isOnline && typeof navigator !== 'undefined' && navigator.onLine) {
@@ -553,4 +556,23 @@ export const usePosStore = create<PosState>((set, get) => ({
       return { success: false, error: msg };
     }
   },
-}));
+    }),
+    {
+      name: 'oursell-pos-storage',
+      partialize: (state) => ({
+        activeBrandId: state.activeBrandId,
+        brandName: state.brandName,
+        currency: state.currency,
+        language: state.language,
+        cart: state.cart,
+        selectedCustomer: state.selectedCustomer,
+        appliedPromo: state.appliedPromo,
+        cartDiscount: state.cartDiscount,
+        donationAmount: state.donationAmount,
+        activeShift: state.activeShift,
+        activeCashier: state.activeCashier,
+        lastSyncAt: state.lastSyncAt,
+      }),
+    }
+  )
+);

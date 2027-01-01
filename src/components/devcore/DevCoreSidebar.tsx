@@ -13,6 +13,7 @@ import {
   HardDrive,
   Download,
   Activity,
+  Code2,
   Settings,
   HelpCircle,
   LogOut,
@@ -82,6 +83,7 @@ export function DevCoreSidebar({
       items: [
         { id: 'storage-management', label: 'Storage', icon: HardDrive },
         { id: 'software-management', label: 'Software', icon: Download },
+        { id: 'app-developer', label: 'App Developer', icon: Code2 },
         { id: 'activity-logs', label: 'Activity Logs', icon: Activity },
         { id: 'system-settings', label: 'Settings', icon: Settings },
       ],

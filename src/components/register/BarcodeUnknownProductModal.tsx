@@ -2,15 +2,20 @@
 
 import React, { useEffect, useState } from 'react';
 import { Product } from '@/types/pos';
-import { X, Barcode, Zap, Save, Loader2, AlertCircle } from 'lucide-react';
+import { X, Barcode, Zap, Save, Loader2, AlertCircle, Image as ImageIcon, Upload } from 'lucide-react';
 
-interface ExternalMetadata {
+export interface ExternalMetadata {
   source: string;
+  canonicalBarcode?: string;
+  rawCode?: string;
+  codeType?: string;
   title?: string;
   brand?: string;
   category?: string;
   unit?: string;
+  description?: string;
   image?: string;
+  suggestedPrice?: number;
 }
 
 interface BarcodeUnknownProductModalProps {
@@ -29,7 +34,8 @@ export function BarcodeUnknownProductModal({
   onRegistered,
 }: BarcodeUnknownProductModalProps) {
   const [title, setTitle] = useState('');
-  const [category, setCategory] = useState('General');
+  const [brand, setBrand] = useState('');
+  const [category, setCategory] = useState('Grocery');
   const [unit, setUnit] = useState('Pcs');
   const [costPrice, setCostPrice] = useState('0');
   const [sellingPrice, setSellingPrice] = useState('');
@@ -39,27 +45,59 @@ export function BarcodeUnknownProductModal({
   const [lowStockThreshold, setLowStockThreshold] = useState('5');
   const [description, setDescription] = useState('');
   const [image, setImage] = useState('');
+  const [uploadingImage, setUploadingImage] = useState(false);
 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const effectiveBarcode = externalMetadata?.canonicalBarcode || barcode;
+
   useEffect(() => {
     if (!isOpen) return;
     setTitle(externalMetadata?.title || '');
+    setBrand(externalMetadata?.brand || '');
     setCategory(externalMetadata?.category || 'Grocery');
     setUnit(externalMetadata?.unit || 'Pcs');
     setImage(externalMetadata?.image || '');
     setCostPrice('0');
-    setSellingPrice('');
-    setMrp('');
+    const sugPrice =
+      externalMetadata?.suggestedPrice && externalMetadata.suggestedPrice > 0
+        ? String(externalMetadata.suggestedPrice)
+        : '';
+    setSellingPrice(sugPrice);
+    setMrp(sugPrice);
     setTaxRate('5');
     setStock('10');
     setLowStockThreshold('5');
-    setDescription('');
+    setDescription(externalMetadata?.description || '');
     setError(null);
   }, [isOpen, barcode, externalMetadata]);
 
   if (!isOpen) return null;
+
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingImage(true);
+    setError(null);
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      fd.append('folder', 'products');
+      const res = await fetch('/api/pos/upload', { method: 'POST', body: fd });
+      const data = await res.json();
+      if (!res.ok || !data?.success || !data?.url) {
+        setError(data?.error || 'Could not upload image.');
+        return;
+      }
+      setImage(data.url);
+    } catch {
+      setError('Image upload failed.');
+    } finally {
+      setUploadingImage(false);
+      e.target.value = '';
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -78,6 +116,7 @@ export function BarcodeUnknownProductModal({
     try {
       const payload = {
         title: title.trim(),
+        brand: brand.trim() || undefined,
         category: category.trim() || 'General',
         unit: unit.trim() || 'Pcs',
         costPrice: Math.max(0, Number(costPrice) || 0),
@@ -94,11 +133,11 @@ export function BarcodeUnknownProductModal({
       const res = await fetch('/api/pos/barcode', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ barcode, product: payload }),
+        body: JSON.stringify({ barcode: effectiveBarcode, product: payload }),
       });
       const data = await res.json();
       if (!res.ok || !data?.success || !data?.product) {
-        setError(data?.error || 'Could not register barcode product.');
+        setError(data?.error || 'Could not register product.');
         setSaving(false);
         return;
       }
@@ -108,9 +147,9 @@ export function BarcodeUnknownProductModal({
         id: p.id,
         brandId: p.brandId || '',
         barcode: p.barcode,
-        sku: p.sku || `SKU-${barcode.slice(-6)}`,
+        sku: p.sku || `SKU-${effectiveBarcode.slice(-6)}`,
         title: p.title,
-        brand: externalMetadata?.brand || '',
+        brand: p.brand || externalMetadata?.brand || '',
         category: p.category || payload.category,
         unit: p.unit || payload.unit,
         costPrice: Number(p.costPrice ?? payload.costPrice),
@@ -125,7 +164,7 @@ export function BarcodeUnknownProductModal({
 
       onRegistered(registered);
     } catch (err: any) {
-      setError(err?.message || 'Network error registering barcode product');
+      setError(err?.message || 'Network error registering barcode/QR product');
     } finally {
       setSaving(false);
     }
@@ -133,15 +172,15 @@ export function BarcodeUnknownProductModal({
 
   return (
     <div className="fixed inset-0 z-[9999] bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white rounded-[18px] max-w-lg w-full overflow-hidden shadow-2xl border border-[#E9E0D3]">
-        <div className="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+      <div className="bg-white rounded-[18px] max-w-lg w-full max-h-[92vh] overflow-y-auto shadow-2xl border border-[#E9E0D3]">
+        <div className="px-6 py-4 bg-[#24212C] text-white flex items-center justify-between sticky top-0 z-10">
           <div className="flex items-center gap-2.5">
-            <Barcode className="w-5 h-5 text-emerald-400" />
+            <Barcode className="w-5 h-5 text-[#25A56A]" />
             <div>
               <h3 className="text-sm font-black uppercase tracking-wide">
-                Register New Barcode Product
+                Register New Barcode / QR Product
               </h3>
-              <p className="text-[11px] font-mono text-emerald-300">Barcode: {barcode}</p>
+              <p className="text-[11px] font-mono text-emerald-300">Code: {effectiveBarcode}</p>
             </div>
           </div>
           <button type="button" onClick={onClose} className="p-1.5 rounded-lg hover:bg-white/10">
@@ -149,15 +188,18 @@ export function BarcodeUnknownProductModal({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-4 text-xs">
+        <form onSubmit={handleSubmit} className="p-5 sm:p-6 space-y-4 text-xs">
           {externalMetadata?.title ? (
-            <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 flex items-center gap-2 font-semibold">
-              <Zap className="w-4 h-4 shrink-0 text-emerald-600" />
-              <span>Pre-filled verified product details from {externalMetadata.source}. Confirm price &amp; stock to save.</span>
+            <div className="p-3 rounded-xl bg-[#E9F8F0] border border-[#25A56A]/30 text-[#156E44] flex items-center gap-2 font-semibold">
+              <Zap className="w-4 h-4 shrink-0 text-[#25A56A]" />
+              <span>
+                Auto-recognized from <strong>{externalMetadata.source}</strong> with product details
+                {externalMetadata.image ? ' & photo' : ''}. Saved once — future scans add straight to cart.
+              </span>
             </div>
           ) : (
             <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 font-semibold">
-              Unknown barcode in this store. Register this product once and it will automatically add to cart on all future scans.
+              New barcode/QR in this store. Register once and every future scan adds it directly to cart with zero duplicates.
             </div>
           )}
 
@@ -168,17 +210,58 @@ export function BarcodeUnknownProductModal({
             </div>
           )}
 
-          <div>
-            <label className="font-bold block mb-1">Product Name *</label>
-            <input
-              type="text"
-              required
-              autoFocus
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="Enter exact product name"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-[#E9E0D3] font-semibold outline-none focus:border-teal-600"
-            />
+          {/* Product Image Preview & Upload */}
+          <div className="flex items-center gap-3 p-3 rounded-xl bg-[#FAF3E6]/70 border border-[#E9E0D3]">
+            <div className="w-16 h-16 rounded-xl bg-white border border-[#E9E0D3] overflow-hidden flex items-center justify-center shrink-0">
+              {image ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={image} alt={title || 'Product'} className="w-full h-full object-cover" />
+              ) : (
+                <ImageIcon className="w-6 h-6 text-[#C6BEB2]" />
+              )}
+            </div>
+            <div className="flex-1 min-w-0 space-y-1.5">
+              <label className="font-bold text-[#24212C] block">Product Image</label>
+              <div className="flex items-center gap-2">
+                <input
+                  type="url"
+                  value={image}
+                  onChange={(e) => setImage(e.target.value)}
+                  placeholder="Auto-fetched URL or paste image link"
+                  className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-white border border-[#E9E0D3] text-[11px] outline-none focus:border-[#25A56A]"
+                />
+                <label className="px-2.5 py-1.5 rounded-lg bg-white border border-[#E9E0D3] hover:bg-[#F5EFE4] font-bold text-[11px] inline-flex items-center gap-1 cursor-pointer shrink-0">
+                  {uploadingImage ? <Loader2 className="w-3 h-3 animate-spin" /> : <Upload className="w-3 h-3" />}
+                  <span>Photo</span>
+                  <input type="file" accept="image/*" capture="environment" className="hidden" onChange={handleImageUpload} />
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="sm:col-span-2">
+              <label className="font-bold block mb-1">Product Name *</label>
+              <input
+                type="text"
+                required
+                autoFocus
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="Enter exact product name"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-[#E9E0D3] font-semibold outline-none focus:border-[#25A56A]"
+              />
+            </div>
+            <div>
+              <label className="font-bold block mb-1">Brand</label>
+              <input
+                type="text"
+                value={brand}
+                onChange={(e) => setBrand(e.target.value)}
+                placeholder="Optional"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-[#E9E0D3] outline-none focus:border-[#25A56A]"
+              />
+            </div>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
@@ -188,7 +271,7 @@ export function BarcodeUnknownProductModal({
                 type="text"
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
-                className="w-full px-3.5 py-2 rounded-xl border border-[#E9E0D3] outline-none focus:border-teal-600"
+                className="w-full px-3.5 py-2 rounded-xl border border-[#E9E0D3] outline-none focus:border-[#25A56A]"
               />
             </div>
             <div>
@@ -198,7 +281,7 @@ export function BarcodeUnknownProductModal({
                 value={unit}
                 onChange={(e) => setUnit(e.target.value)}
                 placeholder="Pcs, Kg, Pack"
-                className="w-full px-3.5 py-2 rounded-xl border border-[#E9E0D3] outline-none focus:border-teal-600"
+                className="w-full px-3.5 py-2 rounded-xl border border-[#E9E0D3] outline-none focus:border-[#25A56A]"
               />
             </div>
           </div>
@@ -225,7 +308,7 @@ export function BarcodeUnknownProductModal({
                 value={sellingPrice}
                 onChange={(e) => setSellingPrice(e.target.value)}
                 placeholder="0.00"
-                className="w-full px-3 py-2 rounded-xl border border-teal-400 font-mono font-bold"
+                className="w-full px-3 py-2 rounded-xl border border-[#25A56A] font-mono font-bold"
               />
             </div>
             <div>
@@ -287,7 +370,7 @@ export function BarcodeUnknownProductModal({
             </button>
             <button
               type="submit"
-              disabled={saving}
+              disabled={saving || uploadingImage}
               className="px-5 py-2.5 rounded-xl bg-[#25A56A] hover:bg-[#1B8754] text-white font-black inline-flex items-center gap-1.5 disabled:opacity-50"
             >
               {saving ? (

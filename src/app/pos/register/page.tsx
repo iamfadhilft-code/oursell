@@ -155,11 +155,24 @@ export default function PosRegisterPage() {
             }));
           setProducts(remoteProds);
           setCached(cacheKey, remoteProds);
-          // Prune deleted products from local Dexie cache
+          // Prune deleted products from local Dexie cache (preserve any pending offline items)
           const remoteIds = new Set(remoteProds.map((p) => p.id));
-          const allLocal = await db.products.toArray();
+          const [allLocal, pendingQueue] = await Promise.all([
+            db.products.toArray(),
+            db.sync_queue ? db.sync_queue.where('status').equals('PENDING').toArray().catch(() => []) : Promise.resolve([]),
+          ]);
+          const pendingProdIds = new Set(
+            pendingQueue
+              .filter((q) => q.entity === 'products' && q.localRecordId)
+              .map((q) => q.localRecordId!)
+          );
           const staleIds = allLocal
-            .filter((p) => !remoteIds.has(p.id) && (!activeBrandId || p.brandId === activeBrandId || p.brandId === ''))
+            .filter(
+              (p) =>
+                !remoteIds.has(p.id) &&
+                !pendingProdIds.has(p.id) &&
+                (!activeBrandId || p.brandId === activeBrandId || p.brandId === '')
+            )
             .map((p) => p.id);
           if (staleIds.length > 0) {
             await db.products.bulkDelete(staleIds).catch(() => {});
@@ -225,6 +238,7 @@ export default function PosRegisterPage() {
           };
           await db.products.put(synced).catch(() => {});
           setProducts((prev) => {
+            if (prev.some((x) => x.id === synced.id || x.barcode === synced.barcode)) return prev;
             const next = [synced, ...prev];
             setCached(`products:${activeBrandId || 'default'}`, next);
             return next;
@@ -236,10 +250,84 @@ export default function PosRegisterPage() {
         }
 
         if (canManageBarcodeProducts) {
+          const ext = data?.externalMetadata || null;
+          const resolvedCode = String(data?.canonicalBarcode || ext?.canonicalBarcode || clean);
+          // Re-check local list by canonical barcode to guarantee ZERO duplicates
+          const existingCanonical = products.find((p) => p.barcode === resolvedCode);
+          if (existingCanonical) {
+            const added = addItem(existingCanonical);
+            if (added) triggerCartFlash();
+            return;
+          }
+
+          // If public QR/barcode returned a verified name + image + price, auto-register ONCE silently
+          // (Supermarket/Hypermarket zero-click scan flow). Otherwise open pre-filled modal to confirm price.
+          if (ext?.title && ext?.image && Number(ext?.suggestedPrice) > 0) {
+            try {
+              const autoRes = await fetch('/api/pos/barcode', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  barcode: resolvedCode,
+                  product: {
+                    title: ext.title,
+                    brand: ext.brand || '',
+                    category: ext.category || 'Grocery',
+                    unit: ext.unit || 'Pcs',
+                    costPrice: 0,
+                    sellingPrice: Number(ext.suggestedPrice),
+                    mrp: Number(ext.suggestedPrice),
+                    taxRate: 5,
+                    stock: 25,
+                    lowStockThreshold: 5,
+                    description: ext.description || '',
+                    image: ext.image,
+                    isActive: true,
+                  },
+                }),
+              });
+              const autoData = await autoRes.json().catch(() => null);
+              if (autoRes.ok && autoData?.success && autoData?.product) {
+                const p = autoData.product;
+                const registered: Product = {
+                  id: p.id,
+                  brandId: activeBrandId,
+                  barcode: p.barcode,
+                  sku: p.sku || `SKU-${resolvedCode.slice(-6)}`,
+                  title: p.title,
+                  brand: p.brand || ext.brand || '',
+                  category: p.category || ext.category || 'Grocery',
+                  unit: p.unit || ext.unit || 'Pcs',
+                  costPrice: Number(p.costPrice || 0),
+                  mrp: Number(p.mrp || p.sellingPrice || 0),
+                  sellingPrice: Number(p.sellingPrice || 0),
+                  taxRate: Number(p.taxRate || 5),
+                  stock: Number(p.stock || 25),
+                  lowStockThreshold: Number(p.lowStockThreshold || 5),
+                  image: p.image || ext.image,
+                  isActive: true,
+                };
+                await db.products.put(registered).catch(() => {});
+                setProducts((prev) => {
+                  if (prev.some((x) => x.id === registered.id || x.barcode === registered.barcode)) return prev;
+                  const next = [registered, ...prev];
+                  setCached(`products:${activeBrandId || 'default'}`, next);
+                  return next;
+                });
+                invalidateCached('barcode_studio:', true);
+                const added = addItem(registered);
+                if (added) triggerCartFlash();
+                return;
+              }
+            } catch {
+              // Fall through to modal if auto-register network call fails
+            }
+          }
+
           setUnknownBarcodeState({
             isOpen: true,
-            barcode: clean,
-            externalMetadata: data?.externalMetadata || null,
+            barcode: resolvedCode,
+            externalMetadata: ext,
           });
           return;
         }

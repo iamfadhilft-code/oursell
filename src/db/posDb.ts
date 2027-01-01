@@ -20,6 +20,19 @@ import {
   AuditLog,
 } from '@/types/pos';
 
+export interface OfflineSyncItem {
+  id: string;
+  brandId: string;
+  entity: string;
+  action: string;
+  payload: Record<string, any>;
+  localRecordId?: string;
+  status: 'PENDING' | 'SYNCED' | 'FAILED';
+  attempts: number;
+  lastError?: string;
+  createdAt: string;
+}
+
 export class OursellDatabase extends Dexie {
   brand_applications!: EntityTable<BrandApplication, 'id'>;
   brands!: EntityTable<Brand, 'id'>;
@@ -50,6 +63,7 @@ export class OursellDatabase extends Dexie {
   dev_core_audit_logs!: EntityTable<import('@/types/devcore').DevCoreAuditLog, 'id'>;
   pricing_plans!: EntityTable<import('@/types/pos').PricingPlan, 'id'>;
   plan_enquiries!: EntityTable<import('@/types/pos').PlanEnquiry, 'id'>;
+  sync_queue!: EntityTable<OfflineSyncItem, 'id'>;
 
   constructor() {
     super('Oursell_POS_DB');
@@ -137,7 +151,33 @@ export class OursellDatabase extends Dexie {
       pricing_plans: 'id, name, isActive, sortOrder',
       plan_enquiries: 'id, planId, status, customerEmail, createdAt',
     });
+
+    this.version(7).stores({
+      sync_queue: 'id, brandId, entity, action, status, createdAt',
+    });
   }
+}
+
+export async function enqueueOfflineMutation(params: {
+  brandId: string;
+  entity: string;
+  action: string;
+  payload: Record<string, any>;
+  localRecordId?: string;
+}): Promise<OfflineSyncItem> {
+  const item: OfflineSyncItem = {
+    id: `sq-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    brandId: params.brandId || 'default',
+    entity: params.entity,
+    action: params.action,
+    payload: params.payload,
+    localRecordId: params.localRecordId,
+    status: 'PENDING',
+    attempts: 0,
+    createdAt: new Date().toISOString(),
+  };
+  await db.sync_queue.put(item);
+  return item;
 }
 
 export async function seedDevCoreData(): Promise<void> {

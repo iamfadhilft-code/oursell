@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
+import { usePosStore } from '@/store/usePosStore';
 import {
   Download,
   RefreshCw,
@@ -94,6 +95,8 @@ export function PwaManager() {
   const [fallbackInstallerUrl, setFallbackInstallerUrl] = useState<string | null>(null);
   const [isOffline, setIsOffline] = useState(false);
   const [showBackOnline, setShowBackOnline] = useState(false);
+  const pendingSyncCount = usePosStore((s) => s.pendingSyncCount);
+  const userRequestedUpdateRef = useRef(false);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -206,10 +209,63 @@ export function PwaManager() {
 
       let refreshing = false;
       navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (refreshing) return;
+        if (!userRequestedUpdateRef.current || refreshing) return;
         refreshing = true;
         window.location.reload();
       });
+
+      // Silently warm core POS/Backoffice/Connect routes once per session when online
+      // so F5 refreshes & tab switches work seamlessly even when internet drops.
+      if (navigator.onLine) {
+        const warmKey = 'oursell_sw_routes_warmed_v5';
+        let alreadyWarmed = false;
+        try {
+          alreadyWarmed = sessionStorage.getItem(warmKey) === '1';
+        } catch {}
+        if (!alreadyWarmed) {
+          const timer = setTimeout(() => {
+            navigator.serviceWorker.ready
+              .then((reg) => {
+                if (!reg.active || !navigator.onLine) return;
+                reg.active.postMessage({
+                  type: 'WARM_ROUTES',
+                  urls: [
+                    '/pos/register',
+                    '/pos/orders',
+                    '/pos/pay-order',
+                    '/pos/order-history',
+                    '/pos/shifts',
+                    '/pos/tables',
+                    '/pos/kiosk',
+                    '/backoffice/inventory',
+                    '/backoffice/menu',
+                    '/backoffice/design-studio',
+                    '/backoffice/orders',
+                    '/backoffice/crm',
+                    '/backoffice/barcodes',
+                    '/backoffice/expenses',
+                    '/backoffice/purchasing',
+                    '/backoffice/staff',
+                    '/backoffice/analytics',
+                    '/backoffice/settings',
+                    '/communication',
+                  ],
+                });
+                try {
+                  sessionStorage.setItem(warmKey, '1');
+                } catch {}
+              })
+              .catch(() => undefined);
+          }, 3000);
+          return () => {
+            clearTimeout(timer);
+            window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+            window.removeEventListener('oursell:install-prompt-ready', onEarlyPromptReady);
+            window.removeEventListener('appinstalled', onAppInstalled);
+            window.removeEventListener('oursell:open-install-modal', openModalListener);
+          };
+        }
+      }
     }
 
     // Remove extra /downloads network call on every page load for zero startup lag
@@ -309,6 +365,7 @@ export function PwaManager() {
   };
 
   const handleUpdate = () => {
+    userRequestedUpdateRef.current = true;
     waitingWorker?.postMessage({ type: 'SKIP_WAITING' });
   };
 
@@ -342,8 +399,8 @@ export function PwaManager() {
           />
           <span>
             {isOffline
-              ? 'Offline Mode — Cached pages & local billing active'
-              : 'Back Online — Syncing live data'}
+              ? `Offline Mode — Saved locally${pendingSyncCount > 0 ? ` (${pendingSyncCount} pending sync)` : ''}`
+              : `Back Online — ${pendingSyncCount > 0 ? `Syncing ${pendingSyncCount} pending change(s)` : 'Live sync active'}`}
           </span>
         </div>
       )}

@@ -97,11 +97,25 @@ export default function InventoryPage() {
             }));
           setProducts(remote);
           setCached(cacheKey, remote);
-          // Reconcile local Dexie so deleted remote products never survive and reappear
+          // Reconcile local Dexie so deleted remote products never survive and reappear,
+          // while NEVER deleting products with pending offline sync queue entries
           const remoteIds = new Set(remote.map((p) => p.id));
-          const existingLocal = await db.products.toArray();
+          const [existingLocal, pendingQueue] = await Promise.all([
+            db.products.toArray(),
+            db.sync_queue ? db.sync_queue.where('status').equals('PENDING').toArray().catch(() => []) : Promise.resolve([]),
+          ]);
+          const pendingProdIds = new Set(
+            pendingQueue
+              .filter((q) => q.entity === 'products' && q.localRecordId)
+              .map((q) => q.localRecordId!)
+          );
           const staleIds = existingLocal
-            .filter((p) => !remoteIds.has(p.id) && (!activeBrandId || p.brandId === activeBrandId || p.brandId === ''))
+            .filter(
+              (p) =>
+                !remoteIds.has(p.id) &&
+                !pendingProdIds.has(p.id) &&
+                (!activeBrandId || p.brandId === activeBrandId || p.brandId === '')
+            )
             .map((p) => p.id);
           if (staleIds.length > 0) {
             await db.products.bulkDelete(staleIds).catch(() => {});

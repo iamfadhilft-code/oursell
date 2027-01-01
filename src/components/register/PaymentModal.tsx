@@ -38,6 +38,7 @@ export function PaymentModal({ isOpen, onClose, onSuccess }: PaymentModalProps) 
   const [splitCard, setSplitCard] = useState<number>(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [qrFailed, setQrFailed] = useState(false);
 
   if (!isOpen) return null;
 
@@ -300,11 +301,22 @@ export function PaymentModal({ isOpen, onClose, onSuccess }: PaymentModalProps) 
           {activeMethod === 'UPI' && (
             <div className="flex flex-col items-center text-center space-y-3">
               <div className="p-3 bg-white border border-[#E9E0D3] rounded-[14px] shadow-sm">
-                <img
-                  src={qrImageSrc}
-                  alt="Dynamic UPI QR"
-                  className="w-40 h-40 object-contain rounded-lg"
-                />
+                {qrFailed || (typeof navigator !== 'undefined' && !navigator.onLine) ? (
+                  <div className="w-40 h-40 rounded-lg bg-[#FAF3E6] border border-dashed border-[#E9E0D3] flex flex-col items-center justify-center p-3 text-center gap-1.5">
+                    <QrCode className="w-8 h-8 text-[#25A56A]" />
+                    <span className="text-[11px] font-bold text-[#24212C]">Offline UPI</span>
+                    <span className="text-[10px] text-[#77716C] leading-tight">
+                      Collect {currency}{grandTotal.toFixed(2)} via store standee QR &amp; enter UTR below.
+                    </span>
+                  </div>
+                ) : (
+                  <img
+                    src={qrImageSrc}
+                    alt="Dynamic UPI QR"
+                    onError={() => setQrFailed(true)}
+                    className="w-40 h-40 object-contain rounded-lg"
+                  />
+                )}
               </div>
               <div className="space-y-1">
                 <p className="text-sm font-bold text-slate-800">centralmart@okaxis</p>

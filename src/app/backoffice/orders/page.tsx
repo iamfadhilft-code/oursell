@@ -50,39 +50,49 @@ export default function OrdersPage() {
       const apiData = await storeDataGet<{ data: any[] }>('invoices', { limit: '200' });
       if (apiData && Array.isArray(apiData.data)) {
         fetchedRemote = true;
-        list = apiData.data.map((inv: any) => ({
-          id: inv.id,
-          brandId: activeBrandId,
-          orderNumber: inv.invoice_number || inv.id.slice(0, 8),
-          items: Array.isArray(inv.invoice_items)
-            ? inv.invoice_items.map((ii: any) => ({
-                productId: ii.product_id || ii.id,
-                title: ii.product_title || 'Item',
-                quantity: Number(ii.quantity || 1),
-                unitPrice: Number(ii.unit_price || 0),
-                discount: Number(ii.discount || 0),
-                taxRate: Number(ii.tax_rate || 5),
-                lineTotal: Number(ii.line_total || 0),
-              }))
-            : [],
-          subtotal: Number(inv.subtotal || 0),
-          taxTotal: Number(inv.tax_amount ?? inv.tax_total ?? 0),
-          taxAmount: Number(inv.tax_amount ?? inv.tax_total ?? 0),
-          discountTotal: Number(inv.discount_amount ?? inv.discount_total ?? 0),
-          discountAmount: Number(inv.discount_amount ?? inv.discount_total ?? 0),
-          grandTotal: Number(inv.grand_total || 0),
-          paymentMethod: inv.payment_method || 'CASH',
-          status: inv.order_status || inv.status || 'COMPLETED',
-          customerId: inv.customer_id || undefined,
-          customerName: inv.customer_name || undefined,
-          customerPhone: inv.customer_phone || undefined,
-          cashierId: inv.cashier_id || 'admin',
-          cashierName: inv.cashier_name || 'Admin',
-          createdAt: inv.created_at || new Date().toISOString(),
-        }));
+        const existingLocal = await db.orders.toArray().catch(() => []);
+        const unsyncedLocal = existingLocal.filter(
+          (o: any) => o.syncedToCloud === false && (!activeBrandId || !o.brandId || o.brandId === activeBrandId)
+        );
+        const unsyncedNumbers = new Set(unsyncedLocal.map((o) => o.orderNumber));
+
+        const cloudList: Order[] = apiData.data
+          .filter((inv: any) => !unsyncedNumbers.has(inv.invoice_number))
+          .map((inv: any) => ({
+            id: inv.id,
+            brandId: activeBrandId,
+            orderNumber: inv.invoice_number || inv.id.slice(0, 8),
+            items: Array.isArray(inv.invoice_items)
+              ? inv.invoice_items.map((ii: any) => ({
+                  productId: ii.product_id || ii.id,
+                  title: ii.product_title || 'Item',
+                  quantity: Number(ii.quantity || 1),
+                  unitPrice: Number(ii.unit_price || 0),
+                  discount: Number(ii.discount || 0),
+                  taxRate: Number(ii.tax_rate || 5),
+                  lineTotal: Number(ii.line_total || 0),
+                }))
+              : [],
+            subtotal: Number(inv.subtotal || 0),
+            taxTotal: Number(inv.tax_amount ?? inv.tax_total ?? 0),
+            taxAmount: Number(inv.tax_amount ?? inv.tax_total ?? 0),
+            discountTotal: Number(inv.discount_amount ?? inv.discount_total ?? 0),
+            discountAmount: Number(inv.discount_amount ?? inv.discount_total ?? 0),
+            grandTotal: Number(inv.grand_total || 0),
+            paymentMethod: inv.payment_method || 'CASH',
+            status: inv.order_status || inv.status || 'COMPLETED',
+            customerId: inv.customer_id || undefined,
+            customerName: inv.customer_name || undefined,
+            customerPhone: inv.customer_phone || undefined,
+            cashierId: inv.cashier_id || 'admin',
+            cashierName: inv.cashier_name || 'Admin',
+            createdAt: inv.created_at || new Date().toISOString(),
+            syncedToCloud: true,
+          }));
+        list = [...unsyncedLocal, ...cloudList];
         setCached(cacheKey, list);
-        if (list.length > 0) {
-          await db.orders.bulkPut(list).catch(() => {});
+        if (cloudList.length > 0) {
+          await db.orders.bulkPut(cloudList).catch(() => {});
         }
       }
     } catch {}

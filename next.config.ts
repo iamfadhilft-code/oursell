@@ -3,9 +3,12 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   devIndicators: false,
+  compress: true,
+  poweredByHeader: false,
   experimental: {
     cpus: 1,
     workerThreads: false,
+    optimizePackageImports: ["lucide-react", "react-icons"],
   },
   images: {
     unoptimized: true,

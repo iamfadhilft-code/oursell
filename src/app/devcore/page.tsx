@@ -17,6 +17,7 @@ import { DevCoreSubscriptionsSection } from '@/components/devcore/DevCoreSubscri
 import { DevCoreStorageSection } from '@/components/devcore/DevCoreStorageSection';
 import { DevCoreSoftwareSection } from '@/components/devcore/DevCoreSoftwareSection';
 import { DevCoreActivityLogsSection } from '@/components/devcore/DevCoreActivityLogsSection';
+import { DevCoreAppDeveloperSection } from '@/components/devcore/DevCoreAppDeveloperSection';
 import { DevCoreSettingsSection } from '@/components/devcore/DevCoreSettingsSection';
 
 export default function DevCorePage() {
@@ -92,6 +93,7 @@ export default function DevCorePage() {
           {activeTab === 'storage-management' && <DevCoreStorageSection />}
           {activeTab === 'software-management' && <DevCoreSoftwareSection />}
           {activeTab === 'activity-logs' && <DevCoreActivityLogsSection />}
+          {activeTab === 'app-developer' && <DevCoreAppDeveloperSection />}
           {activeTab === 'system-settings' && <DevCoreSettingsSection />}
         </main>
 

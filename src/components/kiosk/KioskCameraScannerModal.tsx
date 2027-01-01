@@ -328,9 +328,9 @@ export function KioskCameraScannerModal({
               <Scan className="w-5 h-5 animate-pulse" />
             </div>
             <div>
-              <h3 className="text-sm font-extrabold text-[#24212C]">Live Camera Barcode Scanner</h3>
-              <p className="text-[11px] text-teal-400 font-medium">
-                Hold product barcode inside the green reticle
+              <h3 className="text-sm font-extrabold text-[#24212C]">Live Barcode &amp; QR Scanner</h3>
+              <p className="text-[11px] text-[#25A56A] font-medium">
+                Hold any product barcode or public QR code inside the frame
               </p>
             </div>
           </div>
@@ -382,7 +382,7 @@ export function KioskCameraScannerModal({
                   <div className="absolute left-0 right-0 h-0.5 bg-gradient-to-r from-transparent via-emerald-400 to-transparent shadow-[0_0_12px_#34d399] animate-bounce" />
 
                   <span className="text-[10px] font-mono font-bold tracking-widest text-teal-300 uppercase px-2 py-0.5 rounded bg-[#24212C]/35 backdrop-blur-xs">
-                    AIM BARCODE HERE
+                    AIM BARCODE OR QR HERE
                   </span>
                 </div>
               </div>

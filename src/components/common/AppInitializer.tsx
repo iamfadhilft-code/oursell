@@ -4,6 +4,7 @@ import { useInitializeDb } from '@/hooks/useInitializeDb';
 import { useBrandAuthStore } from '@/store/useBrandAuthStore';
 import { usePosStore } from '@/store/usePosStore';
 import { GlobalConnectProvider } from '@/components/connect/GlobalConnectProvider';
+import { hydrateStoreForOffline } from '@/utils/cloudSyncManager';
 
 export function AppInitializer({ children }: { children: React.ReactNode }) {
   const { isReady, error } = useInitializeDb();
@@ -24,6 +25,17 @@ export function AppInitializer({ children }: { children: React.ReactNode }) {
     const handleOnline = () => {
       console.log('[OURSELL POS] Browser detected network: ONLINE');
       usePosStore.getState().setNetworkConnected(true);
+      const auth = useBrandAuthStore.getState();
+      if (auth.isAuthenticated) {
+        auth
+          .checkSession()
+          .then(() => usePosStore.getState().syncNow())
+          .then(() => {
+            const slug = usePosStore.getState().activeBrandId;
+            if (slug) hydrateStoreForOffline(slug).catch(() => {});
+          })
+          .catch(() => {});
+      }
     };
 
     const handleOffline = () => {
@@ -80,7 +92,48 @@ export function AppInitializer({ children }: { children: React.ReactNode }) {
         posState.syncNow().catch((e) => console.warn('Initial sync deferred:', e));
       }
     });
+
+    // Silently hydrate full store snapshot to IndexedDB for offline reliability (2 min cooldown)
+    if (hasLocalAuth && typeof navigator !== 'undefined' && navigator.onLine) {
+      const slug = useBrandAuthStore.getState().currentBrand?.brandId || posState.activeBrandId;
+      if (slug) {
+        let skipHydrate = false;
+        try {
+          const lastHydrate = Number(localStorage.getItem(`oursell_offline_hydrated_at_${slug}`) || 0);
+          if (lastHydrate && Date.now() - lastHydrate < 120_000) {
+            skipHydrate = true;
+          }
+        } catch {}
+        if (!skipHydrate) {
+          const timer = setTimeout(() => {
+            hydrateStoreForOffline(slug)
+              .then((res) => {
+                if (res.success) {
+                  try {
+                    localStorage.setItem(`oursell_offline_hydrated_at_${slug}`, String(Date.now()));
+                  } catch {}
+                }
+              })
+              .catch(() => {});
+          }, 2000);
+          return () => clearTimeout(timer);
+        }
+      }
+    }
   }, [isReady, checkSession]);
+
+  // Periodic background retry for any pending offline queue items when back online
+  useEffect(() => {
+    if (!isReady || typeof window === 'undefined') return;
+    const interval = setInterval(() => {
+      if (!navigator.onLine) return;
+      const st = usePosStore.getState();
+      if (st.pendingSyncCount > 0 && st.isOnline && !st.isSyncing) {
+        st.syncNow().catch(() => {});
+      }
+    }, 60_000);
+    return () => clearInterval(interval);
+  }, [isReady]);
 
   // Refresh session & staff permissions on window focus/visibility without requiring logout
   useEffect(() => {

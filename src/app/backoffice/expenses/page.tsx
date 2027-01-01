@@ -48,7 +48,12 @@ export default function ExpensesPage() {
       const apiData = await storeDataGet<{ data: any[] }>('expenses');
       if (apiData && Array.isArray(apiData.data)) {
         fetchedRemote = true;
-        list = apiData.data.map((e: any) => ({
+        const existingLocal = await db.store_expenses.toArray();
+        const unsyncedLocal = existingLocal.filter(
+          (e: any) => e.syncedToCloud === false && (!activeBrandId || e.brandId === activeBrandId || e.brandId === '')
+        );
+
+        const cloudList: StoreExpense[] = apiData.data.map((e: any) => ({
           id: e.id,
           brandId: activeBrandId,
           category: e.category || 'OTHER',
@@ -56,15 +61,21 @@ export default function ExpensesPage() {
           notes: e.notes || e.title || '',
           paidByCashier: e.recorded_by || e.paid_by_cashier || 'Admin',
           createdAt: e.created_at || new Date().toISOString(),
+          syncedToCloud: true,
         }));
+        list = [...unsyncedLocal, ...cloudList];
         setCached(cacheKey, list);
-        const remoteIds = new Set(list.map((e) => e.id));
-        const existingLocal = await db.store_expenses.toArray();
+        const remoteIds = new Set(cloudList.map((e) => e.id));
         const staleIds = existingLocal
-          .filter((e) => !remoteIds.has(e.id) && (!activeBrandId || e.brandId === activeBrandId || e.brandId === ''))
+          .filter(
+            (e: any) =>
+              e.syncedToCloud !== false &&
+              !remoteIds.has(e.id) &&
+              (!activeBrandId || e.brandId === activeBrandId || e.brandId === '')
+          )
           .map((e) => e.id);
         if (staleIds.length > 0) await db.store_expenses.bulkDelete(staleIds).catch(() => {});
-        if (list.length > 0) await db.store_expenses.bulkPut(list).catch(() => {});
+        if (cloudList.length > 0) await db.store_expenses.bulkPut(cloudList).catch(() => {});
       }
     } catch {}
     if (!fetchedRemote && !cached?.data) {
@@ -118,12 +129,13 @@ export default function ExpensesPage() {
       notes: noteText,
       paymentMethod: 'CASH',
       recordedBy: activeCashier.name,
-    }).catch(() => ({ ok: false, data: null as any, error: undefined }));
-    if (!apiRes.ok && apiRes.error) {
+    }).catch(() => ({ ok: false, data: null as any, offline: true, error: undefined }));
+    if (!apiRes.ok && !apiRes.offline && apiRes.error) {
       alert(apiRes.error);
       return;
     }
 
+    const savedOffline = !apiRes.ok;
     const newExp: StoreExpense = {
       id: apiRes.data?.id || `exp-${Date.now()}`,
       brandId: activeBrandId,
@@ -132,16 +144,24 @@ export default function ExpensesPage() {
       notes: noteText,
       paidByCashier: apiRes.data?.recorded_by || activeCashier.name,
       createdAt: apiRes.data?.created_at || new Date().toISOString(),
+      syncedToCloud: !savedOffline,
     };
 
     await db.store_expenses.put(newExp);
+    if (savedOffline) {
+      await usePosStore.getState().refreshPendingSyncCount();
+    }
     setExpenses((prev) => {
       const next = [newExp, ...prev];
       setCached(`expenses:${activeBrandId || 'default'}`, next);
       return next;
     });
     setIsAddExpenseOpen(false);
-    showNotification(`Petty expense of ${currency}${newExp.amount.toFixed(2)} logged.`);
+    showNotification(
+      savedOffline
+        ? `Offline: Expense of ${currency}${newExp.amount.toFixed(2)} queued locally.`
+        : `Petty expense of ${currency}${newExp.amount.toFixed(2)} logged.`
+    );
   };
 
   const handleSaveExpenseEdit = async (e: React.FormEvent) => {

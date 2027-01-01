@@ -1,5 +1,6 @@
 import { db } from '@/db/posDb';
 import { getSupabaseBrowserClient, isSupabaseConfigured } from '@/lib/supabase/client';
+import { setCached, storeDataGet, storeDataMutate, isUuid } from '@/lib/clientCache';
 import { Product, Customer, Order, StoreExpense, ShiftSession } from '@/types/pos';
 
 export interface SyncStatus {
@@ -82,23 +83,23 @@ export async function getStoreSyncStatus(storeId: string): Promise<SyncStatus> {
 
   let pendingCount = 0;
   try {
-    let orders = await db.orders.toArray();
-    if (storeId) {
-      const storeOrders = orders.filter((o) => o.brandId === storeId);
-      if (storeOrders.length > 0) orders = storeOrders;
-    }
-    const pendingOrders = orders.filter((o: any) => !o.syncedToCloud).length;
+    const [allOrders, allExpenses, allQueue] = await Promise.all([
+      db.orders.toArray(),
+      db.store_expenses.toArray(),
+      db.sync_queue ? db.sync_queue.where('status').equals('PENDING').toArray().catch(() => []) : Promise.resolve([]),
+    ]);
 
-    let expenses = await db.store_expenses.toArray();
-    if (storeId) {
-      const storeExpenses = expenses.filter((e) => e.brandId === storeId);
-      if (storeExpenses.length > 0) expenses = storeExpenses;
-    }
-    const pendingExpenses = expenses.filter((e: any) => !e.syncedToCloud).length;
+    const orders = storeId ? allOrders.filter((o) => !o.brandId || o.brandId === storeId) : allOrders;
+    const pendingOrders = orders.filter((o: any) => o.syncedToCloud === false).length;
 
-    pendingCount = pendingOrders + pendingExpenses;
+    const expenses = storeId ? allExpenses.filter((e) => !e.brandId || e.brandId === storeId) : allExpenses;
+    const pendingExpenses = expenses.filter((e: any) => e.syncedToCloud === false).length;
+
+    const pendingQueue = storeId ? allQueue.filter((q) => !q.brandId || q.brandId === storeId).length : allQueue.length;
+
+    pendingCount = pendingOrders + pendingExpenses + pendingQueue;
   } catch (err) {
-    console.warn('Error reading local orders:', err);
+    console.warn('Error reading local offline queue:', err);
   }
 
   let history: any[] = [];
@@ -372,6 +373,9 @@ export async function pullStoreFromCloud(storeSlug: string): Promise<{
     const custCount = cloudCustomers.length;
     const barCount = cloudBarcodes.length;
 
+    // Also hydrate remaining store entities into IndexedDB + durable SWR cache (non-destructive)
+    await hydrateStoreForOffline(resolvedSlug).catch(() => {});
+
     return {
       success: true,
       message: `Cloud sync complete: ${prodCount} products, ${custCount} customers, ${barCount} barcodes loaded.`,
@@ -383,7 +387,277 @@ export async function pullStoreFromCloud(storeSlug: string): Promise<{
 }
 
 /**
- * Syncs pending local transactions (Orders, Invoices, Payments, Khata, Expenses) to Supabase Cloud
+ * Silently hydrates all store datasets (products, customers, invoices/orders, expenses,
+ * shifts, suppliers, POs, promotions, held carts, barcodes, credit ledger) into IndexedDB
+ * and durable SWR cache so every section works seamlessly offline and after F5 refreshes.
+ * NEVER overwrites or deletes unsynced local records (syncedToCloud === false).
+ */
+export async function hydrateStoreForOffline(storeSlug: string): Promise<{ success: boolean; syncedEntities: number }> {
+  if (typeof window === 'undefined' || (typeof navigator !== 'undefined' && !navigator.onLine)) {
+    return { success: false, syncedEntities: 0 };
+  }
+
+  const slug = (storeSlug || '').trim().toLowerCase();
+  let syncedEntities = 0;
+
+  try {
+    const [bootRes, barRes, invRes, expRes, shiftRes, supRes, poRes, ledgerRes] = await Promise.all([
+      storeDataGet<any>('register_bootstrap').catch(() => null),
+      storeDataGet<any>('barcodes').catch(() => null),
+      storeDataGet<any>('invoices', { limit: '200' }).catch(() => null),
+      storeDataGet<any>('expenses', { limit: '300' }).catch(() => null),
+      storeDataGet<any>('shifts', { limit: '100' }).catch(() => null),
+      storeDataGet<any>('suppliers', { limit: '200' }).catch(() => null),
+      storeDataGet<any>('purchase_orders', { limit: '200' }).catch(() => null),
+      storeDataGet<any>('customer_credit_ledger', { limit: '300' }).catch(() => null),
+    ]);
+
+    const resolvedSlug = String(bootRes?.business?.slug || slug || 'default').toLowerCase();
+
+    if (bootRes?.success) {
+      if (Array.isArray(bootRes.products)) {
+        const localProds: Product[] = bootRes.products
+          .filter((p: any) => p.is_active !== false)
+          .map((p: any) => ({
+            id: p.id,
+            brandId: resolvedSlug,
+            barcode: p.barcode,
+            sku: p.sku || '',
+            title: p.title,
+            brand: p.brand_name || resolvedSlug,
+            category: p.category_name || 'General',
+            unit: (p.unit as any) || 'Pcs',
+            costPrice: Number(p.cost_price) || 0,
+            mrp: Number(p.mrp || p.selling_price) || 0,
+            sellingPrice: Number(p.selling_price) || 0,
+            taxRate: Number(p.tax_rate) || 5,
+            stock: Number(p.stock) || 0,
+            lowStockThreshold: Number(p.low_stock_threshold) || 10,
+            image: p.image_url || undefined,
+            isActive: true,
+          }));
+        if (localProds.length > 0) {
+          await db.products.bulkPut(localProds).catch(() => {});
+        }
+        setCached(`products:${resolvedSlug}`, localProds);
+        syncedEntities++;
+      }
+
+      if (Array.isArray(bootRes.customers)) {
+        const localCusts: Customer[] = bootRes.customers.map((c: any) => ({
+          id: c.id,
+          brandId: resolvedSlug,
+          name: c.name,
+          phone: c.phone || '',
+          email: c.email || undefined,
+          address: c.address || undefined,
+          creditLimit: Number(c.credit_limit) || 5000,
+          storeCreditBalance: Number(c.current_balance) || 0,
+          loyaltyPoints: Number(c.loyalty_points) || 0,
+          createdAt: c.created_at || new Date().toISOString(),
+        }));
+        if (localCusts.length > 0) {
+          await db.customers.bulkPut(localCusts).catch(() => {});
+        }
+        setCached(`crm_customers:${resolvedSlug}`, localCusts);
+        syncedEntities++;
+      }
+
+      if (Array.isArray(bootRes.promotions)) {
+        const localPromos = bootRes.promotions.map((pr: any) => ({
+          id: pr.id,
+          brandId: resolvedSlug,
+          code: pr.code,
+          title: pr.title || pr.code,
+          promoType: pr.promo_type || 'PERCENTAGE',
+          discountValue: Number(pr.discount_value) || 0,
+          minCartValue: Number(pr.min_cart_value) || 0,
+          buyQty: pr.buy_qty || undefined,
+          getQty: pr.get_qty || undefined,
+          isActive: pr.is_active !== false,
+        }));
+        if (localPromos.length > 0) {
+          await db.promotions.bulkPut(localPromos as any).catch(() => {});
+        }
+        syncedEntities++;
+      }
+    }
+
+    if (barRes?.success && Array.isArray(barRes.data)) {
+      const localBars = barRes.data.map((b: any) => ({
+        id: b.id,
+        brandId: resolvedSlug,
+        productId: b.product_id || '',
+        productName: b.product_name,
+        productSku: b.product_sku || '',
+        sellingPrice: Number(b.selling_price) || 0,
+        barcodeValue: b.barcode_value,
+        barcodeType: (b.barcode_type as any) || 'EAN13',
+        labelSize: b.label_size || '50x25mm',
+        createdAt: b.created_at || new Date().toISOString(),
+        updatedAt: b.updated_at || new Date().toISOString(),
+      }));
+      if (localBars.length > 0) {
+        await db.barcodes.bulkPut(localBars).catch(() => {});
+      }
+      syncedEntities++;
+    }
+
+    if (invRes?.success && Array.isArray(invRes.data)) {
+      const existingOrders = await db.orders.toArray().catch(() => []);
+      const unsyncedOrders = existingOrders.filter((o: any) => o.syncedToCloud === false && (!o.brandId || o.brandId === resolvedSlug));
+      const unsyncedNumbers = new Set(unsyncedOrders.map((o) => o.orderNumber));
+
+      const cloudOrders: Order[] = invRes.data
+        .filter((inv: any) => !unsyncedNumbers.has(inv.invoice_number))
+        .map((inv: any) => ({
+          id: inv.id,
+          brandId: resolvedSlug,
+          orderNumber: inv.invoice_number || inv.id.slice(0, 8),
+          items: Array.isArray(inv.invoice_items)
+            ? inv.invoice_items.map((ii: any) => ({
+                productId: ii.product_id || ii.id,
+                title: ii.product_title || 'Item',
+                quantity: Number(ii.quantity || 1),
+                unitPrice: Number(ii.unit_price || 0),
+                discount: Number(ii.discount || 0),
+                taxRate: Number(ii.tax_rate || 5),
+                lineTotal: Number(ii.line_total || 0),
+              }))
+            : [],
+          subtotal: Number(inv.subtotal || 0),
+          discountAmount: Number(inv.discount_amount ?? inv.discount_total ?? 0),
+          taxAmount: Number(inv.tax_amount ?? inv.tax_total ?? 0),
+          grandTotal: Number(inv.grand_total || 0),
+          paymentMethod: inv.payment_method || 'CASH',
+          status: inv.order_status || inv.status || 'COMPLETED',
+          customerId: inv.customer_id || undefined,
+          customerName: inv.customer_name || undefined,
+          customerPhone: inv.customer_phone || undefined,
+          cashierId: inv.cashier_id || 'admin',
+          cashierName: inv.cashier_name || 'Admin',
+          createdAt: inv.created_at || new Date().toISOString(),
+          syncedToCloud: true,
+        }));
+      if (cloudOrders.length > 0) {
+        await db.orders.bulkPut(cloudOrders).catch(() => {});
+      }
+      setCached(`backoffice_orders:${resolvedSlug}`, [...unsyncedOrders, ...cloudOrders]);
+      syncedEntities++;
+    }
+
+    if (expRes?.success && Array.isArray(expRes.data)) {
+      const existingExp = await db.store_expenses.toArray().catch(() => []);
+      const unsyncedExp = existingExp.filter((e: any) => e.syncedToCloud === false && (!e.brandId || e.brandId === resolvedSlug));
+
+      const cloudExp: StoreExpense[] = expRes.data.map((e: any) => ({
+        id: e.id,
+        brandId: resolvedSlug,
+        category: e.category || 'OTHER',
+        amount: Number(e.amount || 0),
+        notes: e.notes || e.title || '',
+        paidByCashier: e.recorded_by || e.paid_by_cashier || 'Admin',
+        createdAt: e.created_at || new Date().toISOString(),
+        syncedToCloud: true,
+      }));
+      if (cloudExp.length > 0) {
+        await db.store_expenses.bulkPut(cloudExp).catch(() => {});
+      }
+      setCached(`expenses:${resolvedSlug}`, [...unsyncedExp, ...cloudExp]);
+      syncedEntities++;
+    }
+
+    if (shiftRes?.success && Array.isArray(shiftRes.data)) {
+      const cloudShifts: ShiftSession[] = shiftRes.data.map((s: any) => ({
+        id: s.id,
+        brandId: resolvedSlug,
+        shiftNumber: s.shift_number || 'Shift #01',
+        cashierId: s.cashier_id || '',
+        cashierName: s.cashier_name || 'Staff',
+        openingFloat: Number(s.opening_cash ?? s.opening_float ?? 0),
+        closingCash: s.closing_cash !== null && s.closing_cash !== undefined ? Number(s.closing_cash) : undefined,
+        expectedCash: Number(s.expected_cash ?? 0),
+        cashSales: Number(s.cash_sales ?? 0),
+        cardSales: Number(s.card_sales ?? 0),
+        upiSales: Number(s.upi_sales ?? 0),
+        khataSales: Number(s.khata_sales ?? 0),
+        totalSales: Number(s.total_sales ?? 0),
+        payIns: Number(s.pay_ins ?? 0),
+        payOuts: Number(s.pay_outs ?? 0),
+        expensesTotal: Number(s.expenses_total ?? 0),
+        status: s.status || 'OPEN',
+        openedAt: s.opened_at || new Date().toISOString(),
+        closedAt: s.closed_at || undefined,
+      }));
+      if (cloudShifts.length > 0) {
+        await db.shifts.bulkPut(cloudShifts as any).catch(() => {});
+      }
+      syncedEntities++;
+    }
+
+    if (supRes?.success && Array.isArray(supRes.data)) {
+      const cloudSups = supRes.data.map((s: any) => ({
+        id: s.id,
+        brandId: resolvedSlug,
+        name: s.name,
+        companyName: s.company_name || undefined,
+        phone: s.phone || '',
+        email: s.email || undefined,
+        address: s.address || undefined,
+        gstin: s.gstin || undefined,
+        outstandingBalance: Number(s.outstanding_balance) || 0,
+      }));
+      if (cloudSups.length > 0) {
+        await db.suppliers.bulkPut(cloudSups as any).catch(() => {});
+      }
+      syncedEntities++;
+    }
+
+    if (poRes?.success && Array.isArray(poRes.data)) {
+      const cloudPos = poRes.data.map((po: any) => ({
+        id: po.id,
+        brandId: resolvedSlug,
+        poNumber: po.po_number,
+        supplierId: po.supplier_id,
+        supplierName: po.supplier_name || '',
+        items: Array.isArray(po.items) ? po.items : [],
+        totalCost: Number(po.total_cost) || 0,
+        status: po.status || 'ORDERED',
+        createdAt: po.created_at || new Date().toISOString(),
+      }));
+      if (cloudPos.length > 0) {
+        await db.purchase_orders.bulkPut(cloudPos as any).catch(() => {});
+      }
+      syncedEntities++;
+    }
+
+    if (ledgerRes?.success && Array.isArray(ledgerRes.data)) {
+      const cloudLedger = ledgerRes.data.map((l: any) => ({
+        id: l.id,
+        brandId: resolvedSlug,
+        customerId: l.customer_id,
+        type: l.type,
+        amount: Number(l.amount) || 0,
+        orderId: l.order_id || undefined,
+        balanceAfter: Number(l.balance_after) || 0,
+        notes: l.notes || '',
+        createdAt: l.created_at || new Date().toISOString(),
+      }));
+      if (cloudLedger.length > 0) {
+        await db.customer_credit_ledger.bulkPut(cloudLedger as any).catch(() => {});
+      }
+      syncedEntities++;
+    }
+
+    return { success: syncedEntities > 0, syncedEntities };
+  } catch {
+    return { success: false, syncedEntities };
+  }
+}
+
+/**
+ * Syncs pending local transactions (Orders, Expenses, and queued offline mutations)
+ * through authenticated `/api/store/data` RPCs (works with or without SUPABASE_SERVICE_ROLE_KEY).
  */
 export async function syncPendingTransactions(storeId: string): Promise<{
   success: boolean;
@@ -398,41 +672,23 @@ export async function syncPendingTransactions(storeId: string): Promise<{
     };
   }
 
-  const supabase = getSupabaseBrowserClient();
-  if (!supabase) {
-    return {
-      success: false,
-      syncedCount: 0,
-      message: 'Supabase Cloud credentials are not configured in environment. Operating in zero-latency local mode.',
-    };
-  }
-
   try {
-    const businessId = await resolveStoreBusinessId(storeId);
-    if (!businessId) {
-      return {
-        success: false,
-        syncedCount: 0,
-        message: `Could not resolve Cloud business node for "${storeId}". Ensure the store is registered in Supabase.`,
-      };
-    }
+    const [allOrders, allExpenses, allQueue] = await Promise.all([
+      db.orders.toArray(),
+      db.store_expenses.toArray(),
+      db.sync_queue ? db.sync_queue.where('status').equals('PENDING').sortBy('createdAt').catch(() => []) : Promise.resolve([]),
+    ]);
 
-    let localOrders = await db.orders.toArray();
-    if (storeId) {
-      const storeOrders = localOrders.filter((o) => o.brandId === storeId);
-      if (storeOrders.length > 0) localOrders = storeOrders;
-    }
-    const pendingOrders = localOrders.filter((o: any) => !o.syncedToCloud);
+    const pendingOrders = (storeId ? allOrders.filter((o) => !o.brandId || o.brandId === storeId) : allOrders).filter(
+      (o: any) => o.syncedToCloud === false
+    );
+    const pendingExpenses = (storeId ? allExpenses.filter((e) => !e.brandId || e.brandId === storeId) : allExpenses).filter(
+      (e: any) => e.syncedToCloud === false
+    );
+    const pendingQueue = storeId ? allQueue.filter((q) => !q.brandId || q.brandId === storeId) : allQueue;
 
-    // Also get unsynced expenses
-    let localExpenses = await db.store_expenses.toArray();
-    if (storeId) {
-      const storeExpenses = localExpenses.filter((e) => e.brandId === storeId);
-      if (storeExpenses.length > 0) localExpenses = storeExpenses;
-    }
-    const pendingExpenses = localExpenses.filter((e: any) => !e.syncedToCloud);
-
-    if (pendingOrders.length === 0 && pendingExpenses.length === 0) {
+    const totalPending = pendingOrders.length + pendingExpenses.length + pendingQueue.length;
+    if (totalPending === 0) {
       return {
         success: true,
         syncedCount: 0,
@@ -441,107 +697,112 @@ export async function syncPendingTransactions(storeId: string): Promise<{
     }
 
     let synced = 0;
+    let authBlocked = false;
 
-    // 1. Sync Invoices, Items & Payments
+    // 1. Sync pending Orders idempotently via rpc_store_data_mutate ('invoices'/'checkout')
     for (const order of pendingOrders) {
-      const invoicePayload = {
-        business_id: businessId,
-        invoice_number: order.orderNumber,
-        cashier_id: order.cashierId || null,
-        cashier_name: order.cashierName || 'Cashier',
-        customer_name: order.customerName || null,
-        customer_phone: order.customerPhone || null,
-        subtotal: order.subtotal,
-        discount_amount: order.discountAmount,
-        tax_amount: order.taxAmount,
-        donation_amount: (order as any).donationAmount || 0,
-        grand_total: order.grandTotal,
-        payment_method: order.paymentMethod,
-        order_status: order.status,
-        created_at: order.createdAt,
-      };
+      const itemsPayload = (order.items || []).map((item) => ({
+        product_id: isUuid(item.productId) ? item.productId : '',
+        title: item.title || 'Item',
+        quantity: Math.max(1, Number(item.quantity) || 1),
+        unit_price: Number(item.unitPrice) || 0,
+        discount: Number(item.discount) || 0,
+        tax_rate: Number(item.taxRate) || 5,
+        line_total: Number(item.lineTotal) || 0,
+        barcode: item.barcode || null,
+        notes: null,
+      }));
 
-      const { data: invData, error: invError } = await supabase
-        .from('invoices')
-        .upsert(invoicePayload, { onConflict: 'business_id, invoice_number' })
-        .select('id')
-        .single();
-
-      if (!invError && invData) {
-        // Sync invoice items
-        if (order.items && order.items.length > 0) {
-          try {
-            await supabase.from('invoice_items').delete().eq('invoice_id', invData.id);
-          } catch {}
-          const itemsPayload = order.items.map((item) => ({
-            business_id: businessId,
-            invoice_id: invData.id,
-            product_title: item.title,
-            quantity: item.quantity,
-            unit_price: item.unitPrice,
-            discount: item.discount || 0,
-            tax_rate: item.taxRate || 5,
-            line_total: item.lineTotal,
-            created_at: order.createdAt,
-          }));
-
-          try {
-            await supabase.from('invoice_items').insert(itemsPayload);
-          } catch (e) {
-            console.warn('Error inserting invoice items:', e);
-          }
-        }
-
-        // Record payment
-        try {
-          try {
-            await supabase.from('payments').delete().eq('invoice_id', invData.id);
-          } catch {}
-          await supabase.from('payments').insert({
-            business_id: businessId,
-            invoice_id: invData.id,
-            payment_method: (order.paymentMethod as any) || 'CASH',
-            amount: order.grandTotal,
-            reference_id: order.cardRefCode || order.upiRef || undefined,
-            status: 'SUCCESS',
-            created_at: order.createdAt,
-          });
-        } catch (e) {
-          console.warn('Error inserting payment:', e);
-        }
-
-        // Mark local order as synced
-        await db.orders.update(order.id, { syncedToCloud: true } as any);
-        synced++;
-      }
-    }
-
-    // 2. Sync Expenses
-    for (const exp of pendingExpenses) {
-      const { error: expErr } = await supabase.from('store_expenses').insert({
-        business_id: businessId,
-        category: exp.category,
-        title: exp.notes || exp.category,
-        amount: exp.amount,
-        payment_method: 'CASH',
-        paid_to: null,
-        notes: exp.notes || null,
-        recorded_by: exp.paidByCashier || null,
-        created_at: exp.createdAt,
+      const res = await storeDataMutate<any>('invoices', 'checkout', {
+        invoiceNumber: order.orderNumber,
+        idempotencyKey: order.orderNumber,
+        customerId: isUuid(order.customerId) ? order.customerId : undefined,
+        customerName: order.customerName || undefined,
+        customerPhone: order.customerPhone || undefined,
+        shiftId: isUuid(order.shiftId) ? order.shiftId : undefined,
+        subtotal: Number(order.subtotal) || 0,
+        discountAmount: Number(order.discountAmount) || 0,
+        taxAmount: Number(order.taxAmount) || 0,
+        donationAmount: Number((order as any).donationAmount) || 0,
+        grandTotal: Number(order.grandTotal) || 0,
+        paymentMethod: order.paymentMethod || 'CASH',
+        cashTendered: order.cashTendered,
+        changeDue: order.changeDue,
+        cardRefCode: order.cardRefCode,
+        upiRef: order.upiRef,
+        splitDetails: order.splitDetails,
+        notes: order.notes,
+        items: itemsPayload,
       });
 
-      if (!expErr) {
-        await db.store_expenses.update(exp.id, { syncedToCloud: true } as any);
+      if (res.ok) {
+        await db.orders.update(order.id, { syncedToCloud: true } as any).catch(() => {});
         synced++;
+      } else if (res.status === 401) {
+        authBlocked = true;
+        break;
       }
     }
 
-    // Save history log
-    const totalPending = pendingOrders.length + pendingExpenses.length;
+    // 2. Sync pending Expenses via rpc_store_data_mutate ('expenses'/'create')
+    if (!authBlocked) {
+      for (const exp of pendingExpenses) {
+        const res = await storeDataMutate<any>('expenses', 'create', {
+          title: exp.notes || exp.category || 'Store Expense',
+          category: exp.category || 'OPERATIONS',
+          amount: Number(exp.amount) || 0,
+          paymentMethod: 'CASH',
+          notes: exp.notes || '',
+          recordedBy: exp.paidByCashier || 'Staff',
+          shiftId: isUuid(exp.shiftId) ? exp.shiftId : undefined,
+        });
+
+        if (res.ok) {
+          if (res.data?.id && res.data.id !== exp.id) {
+            await db.store_expenses.delete(exp.id).catch(() => {});
+            await db.store_expenses
+              .put({ ...exp, id: res.data.id, syncedToCloud: true } as any)
+              .catch(() => {});
+          } else {
+            await db.store_expenses.update(exp.id, { syncedToCloud: true } as any).catch(() => {});
+          }
+          synced++;
+        } else if (res.status === 401) {
+          authBlocked = true;
+          break;
+        }
+      }
+    }
+
+    // 3. Replay generic FIFO offline mutation queue
+    if (!authBlocked && pendingQueue.length > 0) {
+      for (const item of pendingQueue) {
+        const res = await storeDataMutate<any>(item.entity, item.action, item.payload);
+        if (res.ok) {
+          await db.sync_queue.delete(item.id).catch(() => {});
+          synced++;
+        } else if (res.status === 401) {
+          authBlocked = true;
+          break;
+        } else if (!res.offline) {
+          const nextAttempts = (item.attempts || 0) + 1;
+          await db.sync_queue
+            .update(item.id, {
+              attempts: nextAttempts,
+              lastError: res.error || 'Sync failed',
+              status: nextAttempts >= 5 ? 'FAILED' : 'PENDING',
+            })
+            .catch(() => {});
+        }
+      }
+    }
+
     const logEntry = {
       timestamp: new Date().toISOString(),
       status: synced > 0 ? ('SUCCESS' as const) : ('FAILED' as const),
-      details: `Synchronized ${synced} of ${totalPending} transactions to Supabase Cloud.`,
+      details: authBlocked
+        ? `Session expired — synced ${synced} of ${totalPending}. Please sign in to finish syncing.`
+        : `Synchronized ${synced} of ${totalPending} offline change(s) to Cloud.`,
     };
 
     try {
@@ -553,80 +814,54 @@ export async function syncPendingTransactions(storeId: string): Promise<{
     return {
       success: synced > 0 || totalPending === 0,
       syncedCount: synced,
-      message: `Successfully synchronized ${synced} transaction(s) to Supabase Cloud.`,
+      message: logEntry.details,
     };
   } catch (err: any) {
     return {
       success: false,
       syncedCount: 0,
-      message: `Synchronization error: ${err?.message || 'Failed connecting to Supabase database'}`,
+      message: `Synchronization error: ${err?.message || 'Failed connecting to Cloud'}`,
     };
   }
 }
 
 /**
- * Pushes a newly created/edited product to Supabase Cloud
+ * Pushes a newly created/edited product to Supabase Cloud via authenticated server API
  */
-export async function pushProductToCloud(storeSlug: string, product: Product): Promise<boolean> {
-  const supabase = getSupabaseBrowserClient();
-  if (!supabase) return false;
-
-  try {
-    const businessId = await resolveStoreBusinessId(storeSlug);
-    if (!businessId) return false;
-
-    const { error } = await supabase.from('products').upsert({
-      business_id: businessId,
-      barcode: product.barcode,
-      sku: product.sku,
-      title: product.title,
-      brand_name: product.brand || null,
-      category_name: product.category,
-      unit: product.unit,
-      cost_price: product.costPrice,
-      mrp: product.mrp,
-      selling_price: product.sellingPrice,
-      tax_rate: product.taxRate,
-      stock: product.stock,
-      low_stock_threshold: product.lowStockThreshold,
-      image_url: product.image || null,
-      is_active: product.isActive,
-      updated_at: new Date().toISOString(),
-    }, { onConflict: 'business_id, barcode' });
-
-    return !error;
-  } catch (err) {
-    console.warn('Failed to push product to Supabase:', err);
-    return false;
-  }
+export async function pushProductToCloud(_storeSlug: string, product: Product): Promise<boolean> {
+  const res = await storeDataMutate('products', 'upsert', {
+    id: isUuid(product.id) ? product.id : undefined,
+    barcode: product.barcode,
+    sku: product.sku,
+    title: product.title,
+    brandName: product.brand || '',
+    categoryName: product.category || 'General',
+    unit: product.unit || 'pcs',
+    costPrice: product.costPrice,
+    mrp: product.mrp,
+    sellingPrice: product.sellingPrice,
+    taxRate: product.taxRate,
+    stock: product.stock,
+    lowStockThreshold: product.lowStockThreshold,
+    imageUrl: product.image || null,
+    isActive: product.isActive,
+  });
+  return res.ok;
 }
 
 /**
- * Pushes a newly created/edited customer to Supabase Cloud
+ * Pushes a newly created/edited customer to Supabase Cloud via authenticated server API
  */
-export async function pushCustomerToCloud(storeSlug: string, customer: Customer): Promise<boolean> {
-  const supabase = getSupabaseBrowserClient();
-  if (!supabase) return false;
-
-  try {
-    const businessId = await resolveStoreBusinessId(storeSlug);
-    if (!businessId) return false;
-
-    const { error } = await supabase.from('customers').upsert({
-      business_id: businessId,
-      name: customer.name,
-      phone: customer.phone,
-      email: customer.email || null,
-      address: customer.address || null,
-      credit_limit: customer.creditLimit,
-      current_balance: customer.storeCreditBalance,
-      loyalty_points: customer.loyaltyPoints,
-      updated_at: new Date().toISOString(),
-    }, { onConflict: 'business_id, phone' });
-
-    return !error;
-  } catch (err) {
-    console.warn('Failed to push customer to Supabase:', err);
-    return false;
-  }
+export async function pushCustomerToCloud(_storeSlug: string, customer: Customer): Promise<boolean> {
+  const res = await storeDataMutate('customers', 'upsert', {
+    id: isUuid(customer.id) ? customer.id : undefined,
+    name: customer.name,
+    phone: customer.phone,
+    email: customer.email || '',
+    address: customer.address || '',
+    creditLimit: customer.creditLimit,
+    currentBalance: customer.storeCreditBalance,
+    loyaltyPoints: customer.loyaltyPoints,
+  });
+  return res.ok;
 }
