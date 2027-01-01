@@ -30,6 +30,7 @@ import {
   deleteUnifiedStaff,
   toggleActiveUnifiedStaff,
 } from '@/utils/staffSync';
+import { invalidateCached, storeDataMutate, isUuid } from '@/lib/clientCache';
 import { ImageFileInput } from '@/components/common/ImageFileInput';
 import { generateCompliantBarcode } from '@/utils/barcodeUtils';
 import {
@@ -181,36 +182,42 @@ export default function StoreAdminPage() {
           if (settingsApi?.success && settingsApi.settings?.operatingHours) {
             setStoreOperatingHours(settingsApi.settings.operatingHours);
           }
-          if (supApi?.success && Array.isArray(supApi.data) && supApi.data.length > 0) {
-            await db.suppliers.bulkPut(
-              supApi.data.map((s: any) => ({
-                id: s.id,
-                brandId: storeSlug,
-                name: s.name,
-                contactPerson: s.contact_person || '',
-                phone: s.phone || '',
-                email: s.email || undefined,
-                gstin: s.gstin || undefined,
-                address: s.address || undefined,
-                paymentTerms: s.payment_terms || 'NET_30',
-                createdAt: s.created_at || new Date().toISOString(),
-              }))
-            ).catch(() => {});
+          if (supApi?.success && Array.isArray(supApi.data)) {
+            const supRows = supApi.data.map((s: any) => ({
+              id: s.id,
+              brandId: storeSlug,
+              name: s.name,
+              contactPerson: s.contact_person || '',
+              phone: s.phone || '',
+              email: s.email || undefined,
+              gstin: s.gstin || undefined,
+              address: s.address || undefined,
+              paymentTerms: s.payment_terms || 'NET_30',
+              createdAt: s.created_at || new Date().toISOString(),
+            }));
+            const supIds = new Set(supRows.map((x: any) => x.id));
+            const localSups = await db.suppliers.toArray();
+            const staleSups = localSups.filter((x) => !supIds.has(x.id) && x.brandId === storeSlug).map((x) => x.id);
+            if (staleSups.length > 0) await db.suppliers.bulkDelete(staleSups).catch(() => {});
+            if (supRows.length > 0) await db.suppliers.bulkPut(supRows).catch(() => {});
           }
-          if (expApi?.success && Array.isArray(expApi.data) && expApi.data.length > 0) {
-            await db.store_expenses.bulkPut(
-              expApi.data.map((e: any) => ({
-                id: e.id,
-                brandId: storeSlug,
-                shiftId: e.shift_id || '',
-                category: e.category || 'OTHER',
-                amount: Number(e.amount) || 0,
-                notes: e.notes || '',
-                recordedBy: e.recorded_by || 'Staff',
-                createdAt: e.created_at || new Date().toISOString(),
-                syncedToCloud: true,
-              }))
-            ).catch(() => {});
+          if (expApi?.success && Array.isArray(expApi.data)) {
+            const expRows = expApi.data.map((e: any) => ({
+              id: e.id,
+              brandId: storeSlug,
+              shiftId: e.shift_id || '',
+              category: e.category || 'OTHER',
+              amount: Number(e.amount) || 0,
+              notes: e.notes || e.title || '',
+              paidByCashier: e.recorded_by || 'Staff',
+              createdAt: e.created_at || new Date().toISOString(),
+              syncedToCloud: true,
+            }));
+            const expIds = new Set(expRows.map((x: any) => x.id));
+            const localExps = await db.store_expenses.toArray();
+            const staleExps = localExps.filter((x) => !expIds.has(x.id) && x.brandId === storeSlug).map((x) => x.id);
+            if (staleExps.length > 0) await db.store_expenses.bulkDelete(staleExps).catch(() => {});
+            if (expRows.length > 0) await db.store_expenses.bulkPut(expRows).catch(() => {});
           }
         } catch {}
       }
@@ -255,11 +262,37 @@ export default function StoreAdminPage() {
 
       const targetId = b?.brandId || storeSlug;
 
-      // Synchronize staff accounts and staff users between tables
-      await syncStaffBetweenTables(targetId);
+      // Prefer live Supabase staff directory via session-verified RPC
+      let loadedRemoteStaff = false;
+      try {
+        const stRes = await fetch('/api/pos/staff', { cache: 'no-store' });
+        const stJson = await stRes.json().catch(() => null);
+        if (stRes.ok && stJson?.success && Array.isArray(stJson.staffList)) {
+          const remoteAccs: StoreAccount[] = stJson.staffList.map((row: any) => ({
+            id: row.id,
+            storeId: targetId,
+            username: row.employeeId || row.email || row.name,
+            email: row.email || undefined,
+            name: row.name || 'Staff Member',
+            role: row.role === 'STORE_ADMIN' || row.role === 'SUPER_ADMIN' ? 'STORE_ADMIN' : 'STORE_STAFF',
+            permissions: Array.isArray(row.permissions) ? row.permissions : ['pos_billing'],
+            passwordHash: '',
+            pin: '••••',
+            isActive: row.isActive !== false,
+            createdAt: row.createdAt || new Date().toISOString(),
+          }));
+          setAccounts(remoteAccs);
+          loadedRemoteStaff = true;
+        }
+      } catch {}
+
+      if (!loadedRemoteStaff) {
+        // Synchronize local staff accounts and staff users only when offline
+        await syncStaffBetweenTables(targetId);
+      }
 
       const [allAccs, allSups, allProds, allCusts, allExps, status] = await Promise.all([
-        db.accounts.toArray(),
+        loadedRemoteStaff ? Promise.resolve([] as StoreAccount[]) : db.accounts.toArray(),
         db.suppliers.toArray(),
         db.products.toArray(),
         db.customers.toArray(),
@@ -273,17 +306,19 @@ export default function StoreAdminPage() {
         (b?.brandId ? brandId === b.brandId : false) ||
         (b?.username ? brandId === b.username : false);
 
-      const accList = allAccs.filter(
-        (a) =>
-          matchesStore(a.storeId) ||
-          ((targetId === 'oursell' || storeSlug === 'oursell') && a.storeId === 'oursell')
-      );
+      const accList = loadedRemoteStaff
+        ? []
+        : allAccs.filter(
+            (a) =>
+              matchesStore(a.storeId) ||
+              ((targetId === 'oursell' || storeSlug === 'oursell') && a.storeId === 'oursell')
+          );
       const supList = allSups.filter((s) => matchesStore(s.brandId));
-      const prodList = allProds.filter((p) => matchesStore(p.brandId));
+      const prodList = allProds.filter((p) => matchesStore(p.brandId) && p.isActive !== false);
       const custList = allCusts.filter((c) => matchesStore(c.brandId));
       const expList = allExps.filter((e) => matchesStore(e.brandId));
 
-      setAccounts(accList);
+      if (!loadedRemoteStaff) setAccounts(accList);
       setSuppliers(supList);
       setProducts(prodList);
       setCustomers(custList);
@@ -452,17 +487,38 @@ export default function StoreAdminPage() {
     const targetStoreId = store?.brandId || storeSlug;
 
     if (editingAccount) {
+      const nextPerms: StaffPermission[] = staffRole === 'STORE_ADMIN' ? ['all'] : staffPermissions;
+      if (isUuid(editingAccount.id)) {
+        const res = await fetch('/api/pos/staff', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'UPDATE',
+            staffId: editingAccount.id,
+            payload: {
+              name: staffName.trim(),
+              role: staffRole,
+              permissions: nextPerms,
+              ...(staffPassword.trim() ? { pin: staffPassword.trim().slice(-4) } : {}),
+            },
+          }),
+        });
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !data?.success) {
+          alert(data?.error || 'Failed to update staff account in database.');
+          return;
+        }
+      }
       const updated: StoreAccount = {
         ...editingAccount,
         name: staffName.trim(),
         username: staffUsername.trim().toLowerCase(),
         passwordHash: staffPassword.trim(),
         role: staffRole,
-        permissions: staffRole === 'STORE_ADMIN' ? ['all'] : staffPermissions,
+        permissions: nextPerms,
         pin: staffPassword.trim().slice(-4),
       };
 
-      await db.accounts.put(updated);
       await updateUnifiedStaff(updated.id, {
         name: updated.name,
         username: updated.username,
@@ -470,8 +526,9 @@ export default function StoreAdminPage() {
         pin: updated.pin,
         role: updated.role,
         permissions: updated.permissions,
-      });
+      }).catch(() => {});
       setAccounts((prev) => prev.map((a) => (a.id === updated.id ? updated : a)));
+      invalidateCached('staff:', true);
       showNotification(`Staff account ${staffUsername} updated.`);
     } else {
       const activeStaffCount = accounts.filter((a) => a.isActive).length;
@@ -480,42 +537,113 @@ export default function StoreAdminPage() {
         return;
       }
 
-      // Save simultaneously across db.accounts AND db.staff_users!
-      const { account } = await saveUnifiedStaff({
-        storeId: targetStoreId,
-        name: staffName.trim(),
-        username: staffUsername.trim().toLowerCase(),
-        password: staffPassword.trim(),
-        pin: staffPassword.trim().slice(-4),
-        role: staffRole,
-        permissions: staffRole === 'STORE_ADMIN' ? ['all'] : staffPermissions,
-        isActive: true,
-      });
+      const nextPerms: StaffPermission[] = staffRole === 'STORE_ADMIN' ? ['all'] : staffPermissions;
+      const res = await fetch('/api/pos/staff', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'CREATE',
+          payload: {
+            employeeId: `EMP-${Math.floor(1000 + Math.random() * 9000)}`,
+            name: staffName.trim(),
+            role: staffRole,
+            pin: staffPassword.trim().slice(-4),
+            permissions: nextPerms,
+            isActive: true,
+          },
+        }),
+      }).catch(() => null);
+      const data = res ? await res.json().catch(() => null) : null;
+      if (res && (!res.ok || !data?.success)) {
+        alert(data?.error || 'Failed to create staff account in database.');
+        return;
+      }
 
-      setAccounts((prev) => [account, ...prev]);
-      showNotification(`Staff account ${account.username} created.`);
+      if (data?.staff?.id) {
+        const createdAcc: StoreAccount = {
+          id: data.staff.id,
+          storeId: targetStoreId,
+          username: data.staff.employeeId || staffUsername.trim().toLowerCase(),
+          name: data.staff.name,
+          role: data.staff.role === 'STORE_ADMIN' ? 'STORE_ADMIN' : 'STORE_STAFF',
+          permissions: Array.isArray(data.staff.permissions) ? data.staff.permissions : nextPerms,
+          passwordHash: '',
+          pin: '••••',
+          isActive: data.staff.isActive !== false,
+          createdAt: data.staff.createdAt || new Date().toISOString(),
+        };
+        setAccounts((prev) => [...prev, createdAcc]);
+        invalidateCached('staff:', true);
+        showNotification(`Staff account "${createdAcc.name}" created.`);
+      } else {
+        const { account } = await saveUnifiedStaff({
+          storeId: targetStoreId,
+          name: staffName.trim(),
+          username: staffUsername.trim().toLowerCase(),
+          password: staffPassword.trim(),
+          pin: staffPassword.trim().slice(-4),
+          role: staffRole,
+          permissions: nextPerms,
+          isActive: true,
+        });
+        setAccounts((prev) => [account, ...prev]);
+        showNotification(`Offline: Staff account "${account.username}" saved locally.`);
+      }
     }
 
     setIsStaffModalOpen(false);
   };
 
   const handleToggleActive = async (accId: string, currentStatus: boolean) => {
-    await toggleActiveUnifiedStaff(accId, !currentStatus);
+    if (isUuid(accId)) {
+      const res = await fetch('/api/pos/staff', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'UPDATE',
+          staffId: accId,
+          payload: { isActive: !currentStatus },
+        }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.success) {
+        alert(data?.error || 'Failed to update staff status.');
+        return;
+      }
+    }
+    await toggleActiveUnifiedStaff(accId, !currentStatus).catch(() => {});
     setAccounts((prev) =>
       prev.map((a) => (a.id === accId ? { ...a, isActive: !currentStatus } : a))
     );
+    invalidateCached('staff:', true);
     showNotification(`Account status updated to ${!currentStatus ? 'ACTIVE' : 'DISABLED'}.`);
   };
 
   const handleConfirmDeleteStaff = async () => {
     if (!accountToDelete) return;
     const accId = accountToDelete.id;
-    const accUser = accountToDelete.username;
+    const accUser = accountToDelete.name || accountToDelete.username;
 
+    if (isUuid(accId)) {
+      const res = await fetch('/api/pos/staff', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'DELETE',
+          staffId: accId,
+        }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.success) {
+        alert(data?.error || 'Failed to delete staff member from database.');
+        return;
+      }
+    }
     await deleteUnifiedStaff(accId);
     setAccounts((prev) => prev.filter((a) => a.id !== accId));
+    invalidateCached('staff:', true);
     setAccountToDelete(null);
-    showNotification(`Staff account "${accUser}" removed.`);
+    showNotification(`Staff account "${accUser}" permanently removed.`);
   };
 
   // ==================== SUPPLIER MANAGEMENT HANDLERS ====================
@@ -591,8 +719,16 @@ export default function StoreAdminPage() {
     const supId = supplierToDelete.id;
     const name = supplierToDelete.name;
 
+    if (isUuid(supId)) {
+      const apiRes = await storeDataMutate('suppliers', 'delete', { id: supId });
+      if (!apiRes.ok) {
+        alert(apiRes.error || 'Failed to delete supplier from database.');
+        return;
+      }
+    }
     await db.suppliers.delete(supId);
     setSuppliers((prev) => prev.filter((s) => s.id !== supId));
+    invalidateCached('purchasing:', true);
     setSupplierToDelete(null);
     showNotification(`Supplier "${name}" deleted.`);
   };
@@ -693,8 +829,22 @@ export default function StoreAdminPage() {
     const id = productToDelete.id;
     const title = productToDelete.title;
 
+    if (isUuid(id)) {
+      const res = await fetch('/api/pos/products', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'DELETE', productId: id }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || (data && !data.success)) {
+        alert(data?.error || 'Failed to delete product from database.');
+        return;
+      }
+    }
     await db.products.delete(id);
     setProducts((prev) => prev.filter((p) => p.id !== id));
+    invalidateCached('products:', true);
+    invalidateCached('barcode_studio:', true);
     setProductToDelete(null);
     showNotification(`Product "${title}" deleted.`);
   };
@@ -767,8 +917,16 @@ export default function StoreAdminPage() {
     const id = customerToDelete.id;
     const name = customerToDelete.name;
 
+    if (isUuid(id)) {
+      const apiRes = await storeDataMutate('customers', 'delete', { id });
+      if (!apiRes.ok) {
+        alert(apiRes.error || 'Failed to delete customer from database.');
+        return;
+      }
+    }
     await db.customers.delete(id);
     setCustomers((prev) => prev.filter((c) => c.id !== id));
+    invalidateCached('customers:', true);
     setCustomerToDelete(null);
     showNotification(`Customer "${name}" removed.`);
   };
@@ -828,8 +986,16 @@ export default function StoreAdminPage() {
     if (!expenseToDelete) return;
     const id = expenseToDelete.id;
 
+    if (isUuid(id)) {
+      const apiRes = await storeDataMutate('expenses', 'delete', { id });
+      if (!apiRes.ok) {
+        alert(apiRes.error || 'Failed to delete expense from database.');
+        return;
+      }
+    }
     await db.store_expenses.delete(id);
     setExpenses((prev) => prev.filter((exp) => exp.id !== id));
+    invalidateCached('expenses:', true);
     setExpenseToDelete(null);
     showNotification(`Expense record deleted.`);
   };

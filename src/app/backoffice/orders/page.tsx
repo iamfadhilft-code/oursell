@@ -1,8 +1,7 @@
 'use client';
 import React, { useState, useEffect } from 'react';
 import { db } from '@/db/posDb';
-import { getSupabaseBrowserClient, isSupabaseConfigured } from '@/lib/supabase/client';
-import { resolveStoreBusinessId } from '@/utils/cloudSyncManager';
+import { getCached, setCached, isCacheFresh, storeDataGet } from '@/lib/clientCache';
 import { Order, OrderItem } from '@/types/pos';
 import { usePosStore } from '@/store/usePosStore';
 import { PosSidebar } from '@/components/layout/PosSidebar';
@@ -37,47 +36,60 @@ export default function OrdersPage() {
   const [refundMode, setRefundMode] = useState<'CASH' | 'STORE_CREDIT'>('CASH');
   const [actionNotice, setActionNotice] = useState<string | null>(null);
 
-  const loadOrders = async () => {
+  const loadOrders = async (forceRefresh = false) => {
+    const cacheKey = `backoffice_orders:${activeBrandId || 'default'}`;
+    const cached = getCached<Order[]>(cacheKey);
+    if (cached?.data && !forceRefresh) {
+      setOrders(cached.data);
+      if (isCacheFresh(cacheKey, 20_000)) return;
+    }
+
     let list: Order[] = [];
-    if (isSupabaseConfigured) {
-      const supabase = getSupabaseBrowserClient();
-      const businessId = await resolveStoreBusinessId(activeBrandId);
-      if (supabase && businessId) {
-        const { data, error } = await supabase
-          .from('invoices')
-          .select('*')
-          .eq('business_id', businessId)
-          .order('created_at', { ascending: false })
-          .limit(200);
-        if (!error && data) {
-          list = data.map((inv: any) => ({
-            id: inv.id,
-            brandId: activeBrandId,
-            orderNumber: inv.invoice_number || inv.id.slice(0, 8),
-            items: Array.isArray(inv.items) ? inv.items : [],
-            subtotal: Number(inv.subtotal || 0),
-            taxTotal: Number(inv.tax_total || 0),
-            taxAmount: Number(inv.tax_total || 0),
-            discountTotal: Number(inv.discount_total || 0),
-            discountAmount: Number(inv.discount_total || 0),
-            grandTotal: Number(inv.grand_total || 0),
-            paymentMethod: inv.payment_method || 'CASH',
-            status: inv.status || 'COMPLETED',
-            customerId: inv.customer_id || undefined,
-            customerName: inv.customer_name || undefined,
-            customerPhone: inv.customer_phone || undefined,
-            cashierId: inv.cashier_id || 'admin',
-            cashierName: inv.cashier_name || 'Admin',
-            createdAt: inv.created_at || new Date().toISOString(),
-          }));
-          if (list.length > 0) {
-            await db.orders.bulkPut(list).catch(() => {});
-          }
+    let fetchedRemote = false;
+    try {
+      const apiData = await storeDataGet<{ data: any[] }>('invoices', { limit: '200' });
+      if (apiData && Array.isArray(apiData.data)) {
+        fetchedRemote = true;
+        list = apiData.data.map((inv: any) => ({
+          id: inv.id,
+          brandId: activeBrandId,
+          orderNumber: inv.invoice_number || inv.id.slice(0, 8),
+          items: Array.isArray(inv.invoice_items)
+            ? inv.invoice_items.map((ii: any) => ({
+                productId: ii.product_id || ii.id,
+                title: ii.product_title || 'Item',
+                quantity: Number(ii.quantity || 1),
+                unitPrice: Number(ii.unit_price || 0),
+                discount: Number(ii.discount || 0),
+                taxRate: Number(ii.tax_rate || 5),
+                lineTotal: Number(ii.line_total || 0),
+              }))
+            : [],
+          subtotal: Number(inv.subtotal || 0),
+          taxTotal: Number(inv.tax_amount ?? inv.tax_total ?? 0),
+          taxAmount: Number(inv.tax_amount ?? inv.tax_total ?? 0),
+          discountTotal: Number(inv.discount_amount ?? inv.discount_total ?? 0),
+          discountAmount: Number(inv.discount_amount ?? inv.discount_total ?? 0),
+          grandTotal: Number(inv.grand_total || 0),
+          paymentMethod: inv.payment_method || 'CASH',
+          status: inv.order_status || inv.status || 'COMPLETED',
+          customerId: inv.customer_id || undefined,
+          customerName: inv.customer_name || undefined,
+          customerPhone: inv.customer_phone || undefined,
+          cashierId: inv.cashier_id || 'admin',
+          cashierName: inv.cashier_name || 'Admin',
+          createdAt: inv.created_at || new Date().toISOString(),
+        }));
+        setCached(cacheKey, list);
+        if (list.length > 0) {
+          await db.orders.bulkPut(list).catch(() => {});
         }
       }
-    }
-    if (list.length === 0) {
+    } catch {}
+    if (!fetchedRemote && !cached?.data) {
       list = await db.orders.reverse().sortBy('createdAt');
+    } else if (!fetchedRemote && cached?.data) {
+      list = cached.data;
     }
     setOrders(list);
   };

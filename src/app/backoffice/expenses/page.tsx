@@ -1,8 +1,7 @@
 'use client';
 import React, { useState, useEffect } from 'react';
 import { db } from '@/db/posDb';
-import { getSupabaseBrowserClient, isSupabaseConfigured } from '@/lib/supabase/client';
-import { resolveStoreBusinessId } from '@/utils/cloudSyncManager';
+import { getCached, setCached, isCacheFresh, storeDataGet, storeDataMutate, isUuid } from '@/lib/clientCache';
 import { StoreExpense } from '@/types/pos';
 import { usePosStore } from '@/store/usePosStore';
 import { useRoleAccess } from '@/hooks/useRoleAccess';
@@ -35,35 +34,43 @@ export default function ExpensesPage() {
     setTimeout(() => setNotice(null), 3500);
   };
 
-  const loadExpenses = async () => {
-    let list: StoreExpense[] = [];
-    if (isSupabaseConfigured) {
-      const supabase = getSupabaseBrowserClient();
-      const businessId = await resolveStoreBusinessId(activeBrandId);
-      if (supabase && businessId) {
-        const { data, error } = await supabase
-          .from('store_expenses')
-          .select('*')
-          .eq('business_id', businessId)
-          .order('created_at', { ascending: false });
-        if (!error && data) {
-          list = data.map((e: any) => ({
-            id: e.id,
-            brandId: activeBrandId,
-            category: e.category || 'OTHER',
-            amount: Number(e.amount || 0),
-            notes: e.notes || '',
-            paidByCashier: e.paid_by_cashier || 'Admin',
-            createdAt: e.created_at || new Date().toISOString(),
-          }));
-          if (list.length > 0) {
-            await db.store_expenses.bulkPut(list).catch(() => {});
-          }
-        }
-      }
+  const loadExpenses = async (forceRefresh = false) => {
+    const cacheKey = `expenses:${activeBrandId || 'default'}`;
+    const cached = getCached<StoreExpense[]>(cacheKey);
+    if (cached?.data && !forceRefresh) {
+      setExpenses(cached.data);
+      if (isCacheFresh(cacheKey, 30_000)) return;
     }
-    if (list.length === 0) {
+
+    let list: StoreExpense[] = [];
+    let fetchedRemote = false;
+    try {
+      const apiData = await storeDataGet<{ data: any[] }>('expenses');
+      if (apiData && Array.isArray(apiData.data)) {
+        fetchedRemote = true;
+        list = apiData.data.map((e: any) => ({
+          id: e.id,
+          brandId: activeBrandId,
+          category: e.category || 'OTHER',
+          amount: Number(e.amount || 0),
+          notes: e.notes || e.title || '',
+          paidByCashier: e.recorded_by || e.paid_by_cashier || 'Admin',
+          createdAt: e.created_at || new Date().toISOString(),
+        }));
+        setCached(cacheKey, list);
+        const remoteIds = new Set(list.map((e) => e.id));
+        const existingLocal = await db.store_expenses.toArray();
+        const staleIds = existingLocal
+          .filter((e) => !remoteIds.has(e.id) && (!activeBrandId || e.brandId === activeBrandId || e.brandId === ''))
+          .map((e) => e.id);
+        if (staleIds.length > 0) await db.store_expenses.bulkDelete(staleIds).catch(() => {});
+        if (list.length > 0) await db.store_expenses.bulkPut(list).catch(() => {});
+      }
+    } catch {}
+    if (!fetchedRemote && !cached?.data) {
       list = await db.store_expenses.reverse().sortBy('createdAt');
+    } else if (!fetchedRemote && cached?.data) {
+      list = cached.data;
     }
     setExpenses(list);
   };
@@ -103,33 +110,36 @@ export default function ExpensesPage() {
     }
     if (amount <= 0) return;
 
+    const noteText = notes.trim() || 'Store petty expense';
+    const apiRes = await storeDataMutate<any>('expenses', 'create', {
+      title: noteText,
+      category,
+      amount: Number(amount),
+      notes: noteText,
+      paymentMethod: 'CASH',
+      recordedBy: activeCashier.name,
+    }).catch(() => ({ ok: false, data: null as any, error: undefined }));
+    if (!apiRes.ok && apiRes.error) {
+      alert(apiRes.error);
+      return;
+    }
+
     const newExp: StoreExpense = {
-      id: `exp-${Date.now()}`,
+      id: apiRes.data?.id || `exp-${Date.now()}`,
       brandId: activeBrandId,
       category,
       amount: Number(amount),
-      notes: notes.trim() || 'Store petty expense',
-      paidByCashier: activeCashier.name,
-      createdAt: new Date().toISOString(),
+      notes: noteText,
+      paidByCashier: apiRes.data?.recorded_by || activeCashier.name,
+      createdAt: apiRes.data?.created_at || new Date().toISOString(),
     };
 
     await db.store_expenses.put(newExp);
-    if (isSupabaseConfigured) {
-      const supabase = getSupabaseBrowserClient();
-      const businessId = await resolveStoreBusinessId(activeBrandId);
-      if (supabase && businessId) {
-        await supabase.from('store_expenses').upsert({
-          id: newExp.id,
-          business_id: businessId,
-          title: newExp.notes || newExp.category,
-          category: newExp.category,
-          amount: newExp.amount,
-          notes: newExp.notes,
-          created_at: newExp.createdAt,
-        });
-      }
-    }
-    setExpenses((prev) => [newExp, ...prev]);
+    setExpenses((prev) => {
+      const next = [newExp, ...prev];
+      setCached(`expenses:${activeBrandId || 'default'}`, next);
+      return next;
+    });
     setIsAddExpenseOpen(false);
     showNotification(`Petty expense of ${currency}${newExp.amount.toFixed(2)} logged.`);
   };
@@ -149,23 +159,25 @@ export default function ExpensesPage() {
       notes: notes.trim() || 'Store petty expense',
     };
 
-    await db.store_expenses.put(updated);
-    if (isSupabaseConfigured) {
-      const supabase = getSupabaseBrowserClient();
-      const businessId = await resolveStoreBusinessId(activeBrandId);
-      if (supabase && businessId) {
-        await supabase.from('store_expenses').upsert({
-          id: updated.id,
-          business_id: businessId,
-          title: updated.notes || updated.category,
-          category: updated.category,
-          amount: updated.amount,
-          notes: updated.notes,
-          created_at: updated.createdAt,
-        });
+    if (isUuid(updated.id)) {
+      const apiRes = await storeDataMutate('expenses', 'update', {
+        id: updated.id,
+        title: updated.notes || updated.category,
+        category: updated.category,
+        amount: updated.amount,
+        notes: updated.notes,
+      });
+      if (!apiRes.ok) {
+        alert(apiRes.error || 'Failed to update expense.');
+        return;
       }
     }
-    setExpenses((prev) => prev.map((exp) => (exp.id === updated.id ? updated : exp)));
+    await db.store_expenses.put(updated);
+    setExpenses((prev) => {
+      const next = prev.map((exp) => (exp.id === updated.id ? updated : exp));
+      setCached(`expenses:${activeBrandId || 'default'}`, next);
+      return next;
+    });
     setIsEditExpenseOpen(false);
     setEditingExpense(null);
     showNotification(`Expense updated successfully.`);
@@ -179,14 +191,19 @@ export default function ExpensesPage() {
     if (!expenseToDelete) return;
     const delId = expenseToDelete.id;
 
-    await db.store_expenses.delete(delId);
-    if (isSupabaseConfigured) {
-      const supabase = getSupabaseBrowserClient();
-      if (supabase) {
-        await supabase.from('store_expenses').delete().eq('id', delId);
+    if (isUuid(delId)) {
+      const apiRes = await storeDataMutate('expenses', 'delete', { id: delId });
+      if (!apiRes.ok) {
+        alert(apiRes.error || 'Failed to delete expense from database.');
+        return;
       }
     }
-    setExpenses((prev) => prev.filter((exp) => exp.id !== delId));
+    await db.store_expenses.delete(delId);
+    setExpenses((prev) => {
+      const next = prev.filter((exp) => exp.id !== delId);
+      setCached(`expenses:${activeBrandId || 'default'}`, next);
+      return next;
+    });
     setExpenseToDelete(null);
     showNotification(`Expense record deleted.`);
   };

@@ -55,9 +55,23 @@ export function AppInitializer({ children }: { children: React.ReactNode }) {
       path === '/register-brand';
 
     // Avoid unnecessary unauthenticated Supabase session roundtrips (and 401 noise) on public pages
+    // Also skip redundant checkSession calls if already verified within the last 60 seconds
     const hasLocalAuth = useBrandAuthStore.getState().isAuthenticated;
     if (!isPublicRoute || hasLocalAuth) {
-      checkSession();
+      let skipCheck = false;
+      try {
+        const lastVerified = Number(sessionStorage.getItem('oursell_session_checked_at') || 0);
+        if (hasLocalAuth && lastVerified && Date.now() - lastVerified < 60_000) {
+          skipCheck = true;
+        }
+      } catch {}
+      if (!skipCheck) {
+        checkSession().finally(() => {
+          try {
+            sessionStorage.setItem('oursell_session_checked_at', String(Date.now()));
+          } catch {}
+        });
+      }
     }
 
     const posState = usePosStore.getState();

@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { Monitor, Plus, Building, Key, CheckCircle2, AlertTriangle, Lock, Zap, RefreshCw, X, Shield, Wifi, WifiOff } from 'lucide-react';
 import { usePlanAccess } from '@/hooks/usePlanAccess';
 import { PlanGateModal } from '@/components/pricing/PlanGateModal';
+import { getCached, setCached } from '@/lib/clientCache';
 
 interface StoreTerminalsSectionProps {
   storeSlug: string;
@@ -26,9 +27,11 @@ interface TerminalData {
 export function StoreTerminalsSection({ storeSlug }: StoreTerminalsSectionProps) {
   const { planId, planName, limits, usage, canAddResource, refetchPlan } = usePlanAccess(storeSlug);
 
-  const [terminals, setTerminals] = useState<TerminalData[]>([]);
-  const [outlets, setOutlets] = useState<any[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const cacheKey = `terminals:${storeSlug}`;
+  const initialTerm = getCached<{ terminals: TerminalData[]; outlets: any[] }>(cacheKey)?.data;
+  const [terminals, setTerminals] = useState<TerminalData[]>(initialTerm?.terminals || []);
+  const [outlets, setOutlets] = useState<any[]>(initialTerm?.outlets || []);
+  const [isLoading, setIsLoading] = useState(!initialTerm);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isGateModalOpen, setIsGateModalOpen] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -44,7 +47,7 @@ export function StoreTerminalsSection({ storeSlug }: StoreTerminalsSectionProps)
 
   const fetchData = async () => {
     try {
-      setIsLoading(true);
+      if (!getCached(cacheKey)?.data) setIsLoading(true);
       const [tRes, oRes] = await Promise.all([
         fetch(`/api/store/terminals?storeId=${encodeURIComponent(storeSlug)}`),
         fetch(`/api/store/outlets?storeId=${encodeURIComponent(storeSlug)}`),
@@ -53,6 +56,8 @@ export function StoreTerminalsSection({ storeSlug }: StoreTerminalsSectionProps)
       const tData = await tRes.json();
       const oData = await oRes.json();
 
+      const nextTerms = tData.success && tData.terminals ? tData.terminals : terminals;
+      const nextOutlets = oData.success && oData.outlets ? oData.outlets : outlets;
       if (tData.success && tData.terminals) {
         setTerminals(tData.terminals);
       }
@@ -61,6 +66,9 @@ export function StoreTerminalsSection({ storeSlug }: StoreTerminalsSectionProps)
         if (oData.outlets.length > 0 && !outletId) {
           setOutletId(oData.outlets[0].id);
         }
+      }
+      if (tData.success || oData.success) {
+        setCached(cacheKey, { terminals: nextTerms, outlets: nextOutlets });
       }
     } catch (err) {
       console.warn('Error fetching terminals data:', err);

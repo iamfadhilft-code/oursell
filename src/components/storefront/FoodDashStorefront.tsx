@@ -6,6 +6,7 @@ import {
   attachAlarmAudioUnlockListeners,
   playAlarmSound,
   showAlarmNotification,
+  stopAlarmSound,
   unlockAlarmAudio,
 } from '@/lib/alarmAudio';
 import { Search, ShoppingCart, Menu, X, Plus, Minus, Trash2, UtensilsCrossed, ShoppingBag, Phone, Mail, MapPin, Clock, CheckCircle2, Bell, Volume2, ArrowRight, ChevronRight, Zap, Tag, Loader2, AlertCircle } from 'lucide-react';
@@ -359,6 +360,7 @@ export default function FoodDashStorefront({
   };
 
   const acknowledgeAlarm = async (alarmId: string) => {
+    stopAlarmSound();
     setBannerAlarm(null);
     if (!activeOrder?.id || !activeOrder?.guestSessionToken) return;
     await fetch(`/api/storefront/${encodeURIComponent(store.slug)}/orders`, {

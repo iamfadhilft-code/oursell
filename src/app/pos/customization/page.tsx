@@ -8,6 +8,7 @@ import { PosHeader } from '@/components/layout/PosHeader';
 import { useRoleAccess } from '@/hooks/useRoleAccess';
 import { useBrandAuthStore } from '@/store/useBrandAuthStore';
 import { db } from '@/db/posDb';
+import { getCached, setCached, isCacheFresh } from '@/lib/clientCache';
 import FoodDashStorefront from '@/components/storefront/FoodDashStorefront';
 import {
   FOOD_DASH_DEFAULT_THEME,
@@ -30,27 +31,38 @@ export default function PosStoreCustomizationPage() {
   const [previewViewport, setPreviewViewport] = useState<'desktop' | 'mobile'>('desktop');
   const [previewView, setPreviewView] = useState<'home' | 'menu'>('home');
 
-  const [loading, setLoading] = useState(true);
+  const custCacheKey = 'customization:active';
+  const initialCustCache = getCached<{
+    storeMeta: StorefrontPayload['store'];
+    config: StoreCustomizationConfig;
+    settings: StoreSettingsConfig;
+    products: StorefrontProduct[];
+    isLocalOnly: boolean;
+  }>(custCacheKey)?.data;
+
+  const [loading, setLoading] = useState(!initialCustCache);
   const [saving, setSaving] = useState(false);
   const [uploadingField, setUploadingField] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [restoreConfirmOpen, setRestoreConfirmOpen] = useState(false);
 
-  const [storeMeta, setStoreMeta] = useState<StorefrontPayload['store'] | null>(null);
-  const [isLocalOnly, setIsLocalOnly] = useState(false);
-  const [config, setConfig] = useState<StoreCustomizationConfig | null>(null);
-  const [settings, setSettings] = useState<StoreSettingsConfig>({
-    paymentMode: 'AFTER_PAY',
-    liveCartLabel: 'Live Cart',
-    liveCartMessage: 'Please wait a few minutes while your order is prepared.',
-    liveCartEtaMinutes: 10,
-    pickLabel: 'Pick',
-    pickMessage: 'Your order will be ready for collection. Please come after approximately 30 minutes.',
-    pickEtaMinutes: 30,
-    openingHours: { mon_fri: '09:00 AM - 10:00 PM', sat_sun: '09:00 AM - 11:00 PM' },
-  });
-  const [products, setProducts] = useState<StorefrontProduct[]>([]);
+  const [storeMeta, setStoreMeta] = useState<StorefrontPayload['store'] | null>(initialCustCache?.storeMeta || null);
+  const [isLocalOnly, setIsLocalOnly] = useState(initialCustCache?.isLocalOnly || false);
+  const [config, setConfig] = useState<StoreCustomizationConfig | null>(initialCustCache?.config || null);
+  const [settings, setSettings] = useState<StoreSettingsConfig>(
+    initialCustCache?.settings || {
+      paymentMode: 'AFTER_PAY',
+      liveCartLabel: 'Live Cart',
+      liveCartMessage: 'Please wait a few minutes while your order is prepared.',
+      liveCartEtaMinutes: 10,
+      pickLabel: 'Pick',
+      pickMessage: 'Your order will be ready for collection. Please come after approximately 30 minutes.',
+      pickEtaMinutes: 30,
+      openingHours: { mon_fri: '09:00 AM - 10:00 PM', sat_sun: '09:00 AM - 11:00 PM' },
+    }
+  );
+  const [products, setProducts] = useState<StorefrontProduct[]>(initialCustCache?.products || []);
   const [storeQrUrl, setStoreQrUrl] = useState<string>('');
   const [copiedUrl, setCopiedUrl] = useState(false);
 
@@ -62,8 +74,15 @@ export default function PosStoreCustomizationPage() {
     setTimeout(() => setToast(null), 4000);
   };
 
-  const loadCustomization = useCallback(async () => {
-    setLoading(true);
+  const loadCustomization = useCallback(async (forceRefresh = false) => {
+    const cacheKey = 'customization:active';
+    const cached = getCached<any>(cacheKey)?.data;
+    if (!cached) {
+      setLoading(true);
+    } else if (!forceRefresh && isCacheFresh(cacheKey, 30_000)) {
+      setLoading(false);
+      return;
+    }
     const fetchWithTimeout = async (url: string, timeoutMs = 5000) => {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -136,22 +155,30 @@ export default function PosStoreCustomizationPage() {
       }
 
       if (prodRes?.ok && prodData?.success && !prodData?.isLocalOnly) {
-        setProducts(
-          (prodData.products || []).map((p: any) => ({
-            id: p.id,
-            title: p.title,
-            description: p.description || '',
-            category: p.category || 'General',
-            sellingPrice: Number(p.sellingPrice || 0),
-            mrp: Number(p.mrp || p.sellingPrice || 0),
-            taxRate: Number(p.taxRate || 5),
-            stock: Number(p.stock || 0),
-            unit: p.unit || 'Pcs',
-            image: p.image || '',
-            isFeatured: Boolean(p.isFeatured),
-            displayOrder: Number(p.displayOrder || 0),
-          }))
-        );
+        const mappedProds: StorefrontProduct[] = (prodData.products || []).map((p: any) => ({
+          id: p.id,
+          title: p.title,
+          description: p.description || '',
+          category: p.category || 'General',
+          sellingPrice: Number(p.sellingPrice || 0),
+          mrp: Number(p.mrp || p.sellingPrice || 0),
+          taxRate: Number(p.taxRate || 5),
+          stock: Number(p.stock || 0),
+          unit: p.unit || 'Pcs',
+          image: p.image || '',
+          isFeatured: Boolean(p.isFeatured),
+          displayOrder: Number(p.displayOrder || 0),
+        }));
+        setProducts(mappedProds);
+        if (resolvedStore) {
+          setCached('customization:active', {
+            storeMeta: resolvedStore,
+            config: resolveCustomizationWithDefaults(resolvedStore, resolvedDraft),
+            settings: custData?.settings || settings,
+            products: mappedProds,
+            isLocalOnly: localMode,
+          });
+        }
       } else if (resolvedStore) {
         const localProds = await Promise.race([
           db.products
@@ -453,7 +480,7 @@ export default function PosStoreCustomizationPage() {
             <div className="flex items-center gap-3">
               <button
                 type="button"
-                onClick={loadCustomization}
+                onClick={() => loadCustomization(true)}
                 className="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800"
               >
                 Retry

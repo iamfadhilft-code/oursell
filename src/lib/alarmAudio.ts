@@ -1,7 +1,22 @@
 'use client';
 
+const ORDER_ALARM_AUDIO_URL = '/sounds/order-alarm.mp3';
+
 let sharedAudioCtx: AudioContext | null = null;
 let sharedMasterOut: AudioNode | null = null;
+let sharedAlarmAudioEl: HTMLAudioElement | null = null;
+let alarmAudioUnlocked = false;
+
+function getOrCreateAlarmAudioElement(): HTMLAudioElement | null {
+  if (typeof window === 'undefined' || typeof Audio === 'undefined') return null;
+  if (!sharedAlarmAudioEl) {
+    const audio = new Audio(ORDER_ALARM_AUDIO_URL);
+    audio.preload = 'auto';
+    audio.volume = 1.0;
+    sharedAlarmAudioEl = audio;
+  }
+  return sharedAlarmAudioEl;
+}
 
 function getAudioContextClass(): typeof AudioContext | null {
   if (typeof window === 'undefined') return null;
@@ -47,23 +62,63 @@ function getMasterOutput(ctx: AudioContext): AudioNode {
 }
 
 /**
- * Unlocks Web Audio on the first user gesture so background polling alarms can play.
+ * Unlocks HTML5 Audio (custom MP3 alarm) and Web Audio fallback on the first user gesture
+ * so background polling alarms can play reliably on desktop and mobile browsers.
  */
 export async function unlockAlarmAudio(): Promise<boolean> {
-  const ctx = getOrCreateAudioContext();
-  if (!ctx) return false;
-  try {
-    if (ctx.state === 'suspended') {
-      await ctx.resume();
+  let unlocked = false;
+
+  const audioEl = getOrCreateAlarmAudioElement();
+  if (audioEl && !alarmAudioUnlocked) {
+    try {
+      audioEl.muted = true;
+      audioEl.currentTime = 0;
+      await audioEl.play();
+      audioEl.pause();
+      audioEl.currentTime = 0;
+      audioEl.muted = false;
+      audioEl.volume = 1.0;
+      alarmAudioUnlocked = true;
+      unlocked = true;
+    } catch {
+      audioEl.muted = false;
     }
-    const buffer = ctx.createBuffer(1, 1, 22050);
-    const source = ctx.createBufferSource();
-    source.buffer = buffer;
-    source.connect(ctx.destination);
-    source.start(0);
-    return ctx.state === 'running';
+  } else if (alarmAudioUnlocked) {
+    unlocked = true;
+  }
+
+  const ctx = getOrCreateAudioContext();
+  if (ctx) {
+    try {
+      if (ctx.state === 'suspended') {
+        await ctx.resume();
+      }
+      const buffer = ctx.createBuffer(1, 1, 22050);
+      const source = ctx.createBufferSource();
+      source.buffer = buffer;
+      source.connect(ctx.destination);
+      source.start(0);
+      if (ctx.state === 'running') {
+        unlocked = true;
+      }
+    } catch {
+      // Ignore Web Audio unlock failure
+    }
+  }
+
+  return unlocked;
+}
+
+/**
+ * Stops any currently playing order alarm MP3.
+ */
+export function stopAlarmSound(): void {
+  if (!sharedAlarmAudioEl) return;
+  try {
+    sharedAlarmAudioEl.pause();
+    sharedAlarmAudioEl.currentTime = 0;
   } catch {
-    return false;
+    // Ignore pause errors
   }
 }
 
@@ -140,9 +195,34 @@ const RING_PATTERN: ToneStep[] = [
 ];
 
 /**
- * Plays a loud order alarm sound ('chime' for customer alerts, 'ring' for POS trigger).
+ * Plays the custom digital alarm clock MP3 (/sounds/order-alarm.mp3) for order alarms
+ * ('chime' for customer alerts, 'ring' for POS trigger), with Web Audio tone fallback.
  */
 export async function playAlarmSound(variant: 'chime' | 'ring' = 'chime'): Promise<boolean> {
+  if (variant === 'chime' && typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+    try {
+      navigator.vibrate([300, 120, 300, 120, 300]);
+    } catch {
+      // Ignore vibration errors on unsupported devices
+    }
+  }
+
+  // 1. Primary: play uploaded digital alarm clock MP3
+  const audioEl = getOrCreateAlarmAudioElement();
+  if (audioEl) {
+    try {
+      audioEl.muted = false;
+      audioEl.volume = 1.0;
+      audioEl.currentTime = 0;
+      await audioEl.play();
+      alarmAudioUnlocked = true;
+      return true;
+    } catch {
+      // Fall through to synthesized Web Audio backup if MP3 playback fails
+    }
+  }
+
+  // 2. Fallback: synthesized Web Audio alert
   const ctx = getOrCreateAudioContext();
   if (!ctx) return false;
 
@@ -158,15 +238,6 @@ export async function playAlarmSound(variant: 'chime' | 'ring' = 'chime'): Promi
     const baseTime = ctx.currentTime + 0.02;
     const pattern = variant === 'ring' ? RING_PATTERN : CHIME_PATTERN;
     pattern.forEach((step) => scheduleTone(ctx, output, baseTime, step));
-
-    if (variant === 'chime' && typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
-      try {
-        navigator.vibrate([300, 120, 300, 120, 300]);
-      } catch {
-        // Ignore vibration errors on unsupported devices
-      }
-    }
-
     return true;
   } catch {
     return false;

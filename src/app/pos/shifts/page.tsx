@@ -1,8 +1,7 @@
 'use client';
 import React, { useState, useEffect } from 'react';
 import { db } from '@/db/posDb';
-import { getSupabaseBrowserClient, isSupabaseConfigured } from '@/lib/supabase/client';
-import { resolveStoreBusinessId } from '@/utils/cloudSyncManager';
+import { getCached, setCached, isCacheFresh, storeDataGet, storeDataMutate, isUuid } from '@/lib/clientCache';
 import { ShiftSession } from '@/types/pos';
 import { usePosStore } from '@/store/usePosStore';
 import { PosSidebar } from '@/components/layout/PosSidebar';
@@ -50,47 +49,53 @@ export default function ShiftsPage() {
   const [manualCountedCash, setManualCountedCash] = useState<number>(0);
   const [closedZReport, setClosedZReport] = useState<ShiftSession | null>(null);
 
-  const loadShifts = async () => {
+  const loadShifts = async (forceRefresh = false) => {
+    const cacheKey = `shifts:${activeBrandId || 'default'}`;
+    const cached = getCached<ShiftSession[]>(cacheKey);
+    if (cached?.data && !forceRefresh) {
+      setShifts(cached.data);
+      setActiveShift(cached.data.find((s) => s.status === 'OPEN') || null);
+      if (isCacheFresh(cacheKey, 20_000)) return;
+    }
+
     let list: ShiftSession[] = [];
-    if (isSupabaseConfigured) {
-      const supabase = getSupabaseBrowserClient();
-      const businessId = await resolveStoreBusinessId(activeBrandId);
-      if (supabase && businessId) {
-        const { data, error } = await supabase
-          .from('shifts')
-          .select('*')
-          .eq('business_id', businessId)
-          .order('opened_at', { ascending: false });
-        if (!error && data) {
-          list = data.map((s: any) => ({
-            id: s.id,
-            brandId: activeBrandId,
-            shiftNumber: s.shift_number || `SH-${s.id.slice(0, 6)}`,
-            cashierId: s.cashier_id || 'admin',
-            cashierName: s.cashier_name || 'Admin',
-            openingFloat: Number(s.opening_float || 0),
-            actualCash: s.closing_cash !== null ? Number(s.closing_cash) : undefined,
-            expectedCash: Number(s.expected_cash || 0),
-            cashSales: Number(s.cash_sales_total || 0),
-            cardSales: Number(s.card_sales_total || 0),
-            upiSales: Number(s.upi_sales_total || 0),
-            khataSales: Number(s.khata_sales_total || 0),
-            totalSales: Number(s.total_sales || 0),
-            payIns: Number(s.pay_in_total || 0),
-            payOuts: Number(s.pay_out_total || 0),
-            variance: s.variance !== null ? Number(s.variance) : undefined,
-            status: s.status || 'OPEN',
-            openedAt: s.opened_at || new Date().toISOString(),
-            closedAt: s.closed_at || undefined,
-          }));
-          if (list.length > 0) {
-            await db.shifts.bulkPut(list).catch(() => {});
-          }
+    let fetchedRemote = false;
+    try {
+      const apiData = await storeDataGet<{ data: any[] }>('shifts');
+      if (apiData && Array.isArray(apiData.data)) {
+        fetchedRemote = true;
+        list = apiData.data.map((s: any) => ({
+          id: s.id,
+          brandId: activeBrandId,
+          shiftNumber: s.shift_number || `SH-${String(s.id).slice(0, 6)}`,
+          cashierId: s.cashier_id || 'admin',
+          cashierName: s.cashier_name || 'Admin',
+          openingFloat: Number(s.opening_cash ?? s.opening_float ?? 0),
+          closingCashCounted: s.closing_cash !== null && s.closing_cash !== undefined ? Number(s.closing_cash) : undefined,
+          expectedCash: Number(s.expected_cash || 0),
+          cashSales: Number(s.cash_sales ?? s.cash_sales_total ?? 0),
+          cardSales: Number(s.card_sales ?? s.card_sales_total ?? 0),
+          upiSales: Number(s.upi_sales ?? s.upi_sales_total ?? 0),
+          khataSales: Number(s.khata_sales ?? s.khata_sales_total ?? 0),
+          totalSales: Number(s.total_sales || 0),
+          payIns: Number(s.pay_ins ?? s.pay_in_total ?? 0),
+          payOuts: Number(s.pay_outs ?? s.pay_out_total ?? 0),
+          variance: s.cash_difference !== null && s.cash_difference !== undefined ? Number(s.cash_difference) : undefined,
+          varianceType: s.variance_type || undefined,
+          status: s.status || 'OPEN',
+          openedAt: s.opened_at || new Date().toISOString(),
+          closedAt: s.closed_at || undefined,
+        }));
+        setCached(cacheKey, list);
+        if (list.length > 0) {
+          await db.shifts.bulkPut(list).catch(() => {});
         }
       }
-    }
-    if (list.length === 0) {
+    } catch {}
+    if (!fetchedRemote && !cached?.data) {
       list = await db.shifts.toArray();
+    } else if (!fetchedRemote && cached?.data) {
+      list = cached.data;
     }
     setShifts(list);
     const open = list.find((s) => s.status === 'OPEN');
@@ -128,6 +133,14 @@ export default function ShiftsPage() {
     const newPayIns = moveType === 'PAY_IN' ? activeShift.payIns + moveAmount : activeShift.payIns;
     const newPayOuts = moveType === 'PAY_OUT' ? activeShift.payOuts + moveAmount : activeShift.payOuts;
 
+    if (isUuid(activeShift.id)) {
+      await storeDataMutate('shifts', 'cash_movement', {
+        shiftId: activeShift.id,
+        type: moveType,
+        amount: moveAmount,
+      }).catch(() => {});
+    }
+
     await db.shifts.update(activeShift.id, {
       payIns: newPayIns,
       payOuts: newPayOuts,
@@ -135,8 +148,17 @@ export default function ShiftsPage() {
 
     // Record in store expenses
     if (moveType === 'PAY_OUT') {
+      const expRes = await storeDataMutate<any>('expenses', 'create', {
+        shiftId: isUuid(activeShift.id) ? activeShift.id : undefined,
+        title: moveReason,
+        category: 'TEA_SNACKS',
+        amount: moveAmount,
+        notes: moveReason,
+        paymentMethod: 'CASH',
+        recordedBy: activeCashier.name,
+      }).catch(() => ({ ok: false, data: null as any }));
       await db.store_expenses.add({
-        id: `exp-${Date.now()}`,
+        id: expRes.data?.id || `exp-${Date.now()}`,
         brandId: activeBrandId,
         shiftId: activeShift.id,
         category: 'TEA_SNACKS',
@@ -148,7 +170,7 @@ export default function ShiftsPage() {
     }
 
     setIsCashMoveOpen(false);
-    await loadShifts();
+    await loadShifts(true);
   };
 
   const handleCloseShift = async () => {
@@ -164,39 +186,42 @@ export default function ShiftsPage() {
       status: 'CLOSED',
     };
 
-    await db.shifts.update(activeShift.id, updatedShift);
-    if (isSupabaseConfigured) {
-      const supabase = getSupabaseBrowserClient();
-      if (supabase) {
-        await supabase
-          .from('shifts')
-          .update({
-            closing_cash: (updatedShift as any).countedCash ?? null,
-            variance: updatedShift.variance ?? null,
-            status: updatedShift.status,
-            closed_at: updatedShift.closedAt ?? null,
-          } as any)
-          .eq('id', activeShift.id);
+    if (isUuid(activeShift.id)) {
+      const closeRes = await storeDataMutate('shifts', 'close', {
+        shiftId: activeShift.id,
+        closingCash: effectiveCounted,
+        expectedCash,
+      });
+      if (!closeRes.ok) {
+        alert(closeRes.error || 'Failed to close shift.');
+        return;
       }
     }
+    await db.shifts.update(activeShift.id, updatedShift);
     setIsCloseShiftOpen(false);
     setClosedZReport(updatedShift);
-    await loadShifts();
+    await loadShifts(true);
   };
 
   const handleOpenNewShift = async () => {
     const float = prompt('Enter Opening Cash Float amount:', '2000');
     if (!float) return;
 
+    const openingAmount = parseFloat(float) || 0;
     const newShiftNum = `Shift #${shifts.length + 1}`;
-    const newShift: ShiftSession = {
-      id: `shift-${Date.now()}`,
-      brandId: activeBrandId,
+    const openRes = await storeDataMutate<any>('shifts', 'open', {
       shiftNumber: newShiftNum,
+      openingCash: openingAmount,
+    }).catch(() => ({ ok: false, data: null as any }));
+
+    const newShift: ShiftSession = {
+      id: openRes.data?.id || `shift-${Date.now()}`,
+      brandId: activeBrandId,
+      shiftNumber: openRes.data?.shift_number || newShiftNum,
       cashierId: activeCashier.id,
       cashierName: activeCashier.name,
-      openingFloat: parseFloat(float) || 0,
-      expectedCash: parseFloat(float) || 0,
+      openingFloat: openingAmount,
+      expectedCash: openingAmount,
       payIns: 0,
       payOuts: 0,
       cashSales: 0,
@@ -204,33 +229,12 @@ export default function ShiftsPage() {
       upiSales: 0,
       khataSales: 0,
       totalSales: 0,
-      openedAt: new Date().toISOString(),
+      openedAt: openRes.data?.opened_at || new Date().toISOString(),
       status: 'OPEN',
     };
 
-    await db.shifts.add(newShift);
-    if (isSupabaseConfigured) {
-      const supabase = getSupabaseBrowserClient();
-      const businessId = await resolveStoreBusinessId(activeBrandId);
-      if (supabase && businessId) {
-        await supabase.from('shifts').upsert({
-          id: newShift.id,
-          business_id: businessId,
-          cashier_id: newShift.cashierId,
-          cashier_name: newShift.cashierName,
-          opening_float: newShift.openingFloat,
-          expected_cash: newShift.expectedCash,
-          cash_sales_total: newShift.cashSales,
-          card_sales_total: newShift.cardSales,
-          upi_sales_total: newShift.upiSales,
-          pay_in_total: newShift.payIns,
-          pay_out_total: newShift.payOuts,
-          status: newShift.status,
-          opened_at: newShift.openedAt,
-        } as any);
-      }
-    }
-    await loadShifts();
+    await db.shifts.put(newShift);
+    await loadShifts(true);
   };
 
   return (

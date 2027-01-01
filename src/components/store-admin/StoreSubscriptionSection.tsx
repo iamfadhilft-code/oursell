@@ -7,6 +7,7 @@ import { PlanContactModal } from '@/components/pricing/PlanContactModal';
 import { PlanGateModal } from '@/components/pricing/PlanGateModal';
 import { PricingPlan } from '@/types/pos';
 import { PLAN_PRICING, FEATURE_REGISTRY, DEFAULT_PLAN_LIMITS } from '@/lib/planAccess';
+import { getCached, setCached } from '@/lib/clientCache';
 
 interface StoreSubscriptionSectionProps {
   storeSlug: string;
@@ -27,7 +28,8 @@ export function StoreSubscriptionSection({ storeSlug }: StoreSubscriptionSection
     isLoading,
   } = usePlanAccess(storeSlug);
 
-  const [historyEvents, setHistoryEvents] = useState<any[]>([]);
+  const subCacheKey = `sub_events:${storeSlug}`;
+  const [historyEvents, setHistoryEvents] = useState<any[]>(() => getCached<any[]>(subCacheKey)?.data || []);
   const [isHistoryLoading, setIsHistoryLoading] = useState(false);
   const [isContactModalOpen, setIsContactModalOpen] = useState(false);
   const [isGateModalOpen, setIsGateModalOpen] = useState(false);
@@ -35,11 +37,12 @@ export function StoreSubscriptionSection({ storeSlug }: StoreSubscriptionSection
 
   const fetchSubscriptionHistory = async () => {
     try {
-      setIsHistoryLoading(true);
+      if (!getCached(subCacheKey)?.data) setIsHistoryLoading(true);
       const res = await fetch(`/api/store/subscription?storeId=${encodeURIComponent(storeSlug)}`);
       const data = await res.json();
       if (data.success && data.events) {
         setHistoryEvents(data.events);
+        setCached(subCacheKey, data.events);
       }
     } catch (err) {
       console.warn('Error fetching subscription history:', err);

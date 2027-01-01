@@ -38,6 +38,7 @@ import {
 } from '@/lib/barcode-studio/apiClient';
 import { sanitizeFilename } from '@/utils/barcodeUtils';
 import { useRoleAccess } from '@/hooks/useRoleAccess';
+import { getCached, setCached, isCacheFresh } from '@/lib/clientCache';
 import { FormatSelectorCards } from './FormatSelectorCards';
 import { ProductSelectionPanel } from './ProductSelectionPanel';
 import { LabelSettingsPanel } from './LabelSettingsPanel';
@@ -75,27 +76,42 @@ export function BarcodeStudioShell({ storeSlugOverride }: BarcodeStudioShellProp
   const { isAdmin, canManageBarcodeProducts, activeBrandId } = useRoleAccess();
   const effectiveSlug = storeSlugOverride || activeBrandId || '';
 
+  const studioCacheKey = `barcode_studio:${effectiveSlug || 'default'}`;
+  const initialStudioCache = getCached<{
+    storeName: string;
+    currency: string;
+    stats: StudioDashboardStats;
+    templates: BarcodeTemplate[];
+    recentBatches: BarcodePrintBatch[];
+    recentLogs: BarcodePrintLogSummary[];
+    products: StudioProduct[];
+    categories: string[];
+    brands: string[];
+  }>(studioCacheKey)?.data;
+
   const [activeSection, setActiveSection] = useState<StudioSection>('generate');
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!initialStudioCache);
   const [authRequired, setAuthRequired] = useState(false);
   const [dataSource, setDataSource] = useState<'supabase' | 'offline'>('supabase');
-  const [storeName, setStoreName] = useState('');
-  const [currency, setCurrency] = useState('₹');
+  const [storeName, setStoreName] = useState(initialStudioCache?.storeName || '');
+  const [currency, setCurrency] = useState(initialStudioCache?.currency || '₹');
 
-  const [stats, setStats] = useState<StudioDashboardStats>({
-    totalLabelsGenerated: 0,
-    totalBatches: 0,
-    totalProducts: 0,
-    productsWithBarcode: 0,
-    productsMissingBarcode: 0,
-    templateCount: 0,
-  });
-  const [products, setProducts] = useState<StudioProduct[]>([]);
-  const [categories, setCategories] = useState<string[]>([]);
-  const [brands, setBrands] = useState<string[]>([]);
-  const [templates, setTemplates] = useState<BarcodeTemplate[]>([]);
-  const [batches, setBatches] = useState<BarcodePrintBatch[]>([]);
-  const [recentLogs, setRecentLogs] = useState<BarcodePrintLogSummary[]>([]);
+  const [stats, setStats] = useState<StudioDashboardStats>(
+    initialStudioCache?.stats || {
+      totalLabelsGenerated: 0,
+      totalBatches: 0,
+      totalProducts: 0,
+      productsWithBarcode: 0,
+      productsMissingBarcode: 0,
+      templateCount: 0,
+    }
+  );
+  const [products, setProducts] = useState<StudioProduct[]>(initialStudioCache?.products || []);
+  const [categories, setCategories] = useState<string[]>(initialStudioCache?.categories || []);
+  const [brands, setBrands] = useState<string[]>(initialStudioCache?.brands || []);
+  const [templates, setTemplates] = useState<BarcodeTemplate[]>(initialStudioCache?.templates || []);
+  const [batches, setBatches] = useState<BarcodePrintBatch[]>(initialStudioCache?.recentBatches || []);
+  const [recentLogs, setRecentLogs] = useState<BarcodePrintLogSummary[]>(initialStudioCache?.recentLogs || []);
 
   // Active Generator State
   const [config, setConfig] = useState<LabelLayoutConfig>(DEFAULT_THERMAL_CONFIG);
@@ -127,7 +143,9 @@ export function BarcodeStudioShell({ storeSlugOverride }: BarcodeStudioShellProp
   }, []);
 
   const loadAll = useCallback(async (silent = false) => {
-    if (!silent) setLoading(true);
+    const cacheKey = `barcode_studio:${effectiveSlug || 'default'}`;
+    const hasCache = Boolean(getCached(cacheKey)?.data);
+    if (!silent && !hasCache) setLoading(true);
     try {
       const [dash, prodRes] = await Promise.all([
         fetchStudioDashboard(effectiveSlug),
@@ -145,6 +163,17 @@ export function BarcodeStudioShell({ storeSlugOverride }: BarcodeStudioShellProp
       setProducts(prodRes.products);
       setCategories(prodRes.categories);
       setBrands(prodRes.brands);
+      setCached(cacheKey, {
+        storeName: dash.store.name,
+        currency: dash.store.currency || '₹',
+        stats: dash.stats,
+        templates: dash.templates,
+        recentBatches: dash.recentBatches,
+        recentLogs: dash.recentLogs,
+        products: prodRes.products,
+        categories: prodRes.categories,
+        brands: prodRes.brands,
+      });
 
       // Apply store default template on initial load
       if (!initializedDefaultsRef.current && dash.templates.length > 0) {
@@ -155,8 +184,6 @@ export function BarcodeStudioShell({ storeSlugOverride }: BarcodeStudioShellProp
         }
         initializedDefaultsRef.current = true;
       }
-
-      // Pre-select first product only if none selected yet? Wait: don't assume selection, leave clean unless user clicks Quick Generate
     } catch (err: unknown) {
       if (err instanceof Error && err.message === 'AUTH_REQUIRED') {
         setAuthRequired(true);
@@ -169,8 +196,13 @@ export function BarcodeStudioShell({ storeSlugOverride }: BarcodeStudioShellProp
   }, [effectiveSlug, showNotice]);
 
   useEffect(() => {
-    loadAll();
-  }, [loadAll]);
+    const cacheKey = `barcode_studio:${effectiveSlug || 'default'}`;
+    if (isCacheFresh(cacheKey, 30_000)) {
+      setLoading(false);
+      return;
+    }
+    loadAll(Boolean(getCached(cacheKey)?.data));
+  }, [loadAll, effectiveSlug]);
 
   const productHints = useMemo(() => {
     const map = new Map<string, string | null | undefined>();

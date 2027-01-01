@@ -1,8 +1,7 @@
 'use client';
 import React, { useState, useEffect } from 'react';
 import { db } from '@/db/posDb';
-import { getSupabaseBrowserClient, isSupabaseConfigured } from '@/lib/supabase/client';
-import { resolveStoreBusinessId, pushCustomerToCloud } from '@/utils/cloudSyncManager';
+import { getCached, setCached, isCacheFresh, storeDataGet, storeDataMutate, isUuid } from '@/lib/clientCache';
 import { Customer, CustomerCreditLedger } from '@/types/pos';
 import { usePosStore } from '@/store/usePosStore';
 import { useRoleAccess } from '@/hooks/useRoleAccess';
@@ -66,39 +65,55 @@ export default function CrmPage() {
     setTimeout(() => setNotice(null), 3500);
   };
 
-  const loadCustomers = async () => {
-    let list: Customer[] = [];
-    if (isSupabaseConfigured) {
-      const supabase = getSupabaseBrowserClient();
-      const businessId = await resolveStoreBusinessId(activeBrandId);
-      if (supabase && businessId) {
-        const { data, error } = await supabase
-          .from('customers')
-          .select('*')
-          .eq('business_id', businessId)
-          .order('created_at', { ascending: false });
-        if (!error && data) {
-          list = data.map((c: any) => ({
-            id: c.id,
-            brandId: activeBrandId,
-            name: c.name || 'Customer',
-            phone: c.phone || '',
-            email: c.email || undefined,
-            loyaltyPoints: Number(c.loyalty_points || 0),
-            storeCreditBalance: Number(c.store_credit_balance || 0),
-            creditLimit: Number(c.credit_limit || 5000),
-            address: c.address || undefined,
-            createdAt: c.created_at || new Date().toISOString(),
-          }));
-          if (list.length > 0) {
-            await db.customers.bulkPut(list).catch(() => {});
-          }
-        }
+  const loadCustomers = async (forceRefresh = false) => {
+    const cacheKey = `customers:${activeBrandId || 'default'}`;
+    const cached = getCached<Customer[]>(cacheKey);
+    if (cached?.data && !forceRefresh) {
+      setCustomers(cached.data);
+      if (cached.data.length > 0 && !selectedCustomer) {
+        handleSelectCustomer(cached.data[0]);
       }
+      if (isCacheFresh(cacheKey, 30_000)) return;
     }
-    if (list.length === 0) {
+
+    let list: Customer[] = [];
+    let fetchedRemote = false;
+    try {
+      const apiData = await storeDataGet<{ data: any[] }>('customers');
+      if (apiData && Array.isArray(apiData.data)) {
+        fetchedRemote = true;
+        list = apiData.data.map((c: any) => ({
+          id: c.id,
+          brandId: activeBrandId,
+          name: c.name || 'Customer',
+          phone: c.phone || '',
+          email: c.email || undefined,
+          loyaltyPoints: Number(c.loyalty_points || 0),
+          storeCreditBalance: Number(c.current_balance ?? c.store_credit_balance ?? 0),
+          creditLimit: Number(c.credit_limit || 5000),
+          address: c.address || undefined,
+          createdAt: c.created_at || new Date().toISOString(),
+        }));
+        setCached(cacheKey, list);
+        // Reconcile local Dexie cache so deleted customers never reappear
+        const remoteIds = new Set(list.map((c) => c.id));
+        const existingLocal = await db.customers.toArray();
+        const staleIds = existingLocal
+          .filter((c) => !remoteIds.has(c.id) && (!activeBrandId || c.brandId === activeBrandId || c.brandId === ''))
+          .map((c) => c.id);
+        if (staleIds.length > 0) await db.customers.bulkDelete(staleIds).catch(() => {});
+        if (list.length > 0) await db.customers.bulkPut(list).catch(() => {});
+      }
+    } catch {
+      // Offline Dexie fallback below
+    }
+
+    if (!fetchedRemote && !cached?.data) {
       list = await db.customers.toArray();
+    } else if (!fetchedRemote && cached?.data) {
+      list = cached.data;
     }
+
     setCustomers(list);
     if (list.length > 0) {
       if (!selectedCustomer || !list.find((c) => c.id === selectedCustomer.id)) {
@@ -113,16 +128,11 @@ export default function CrmPage() {
   const handleSelectCustomer = async (cust: Customer) => {
     setSelectedCustomer(cust);
     let ledger: CustomerCreditLedger[] = [];
-    if (isSupabaseConfigured) {
-      const supabase = getSupabaseBrowserClient();
-      if (supabase) {
-        const { data, error } = await supabase
-          .from('customer_credit_ledger')
-          .select('*')
-          .eq('customer_id', cust.id)
-          .order('created_at', { ascending: false });
-        if (!error && data) {
-          ledger = data.map((l: any) => ({
+    if (isUuid(cust.id)) {
+      try {
+        const apiData = await storeDataGet<{ data: any[] }>('customer_credit_ledger', { customerId: cust.id });
+        if (apiData && Array.isArray(apiData.data)) {
+          ledger = apiData.data.map((l: any) => ({
             id: l.id,
             brandId: activeBrandId,
             customerId: l.customer_id,
@@ -133,7 +143,7 @@ export default function CrmPage() {
             createdAt: l.created_at || new Date().toISOString(),
           }));
         }
-      }
+      } catch {}
     }
     if (ledger.length === 0) {
       ledger = await db.customer_credit_ledger
@@ -183,8 +193,25 @@ export default function CrmPage() {
     }
     if (!name.trim() || !phone.trim()) return;
 
+    let savedId = `cust-${Date.now()}`;
+    const apiRes = await storeDataMutate<any>('customers', 'upsert', {
+      name: name.trim(),
+      phone: phone.trim(),
+      email: email.trim() || null,
+      creditLimit: Number(creditLimit) || 5000,
+      address: address.trim() || null,
+      currentBalance: 0,
+      loyaltyPoints: 0,
+    }).catch(() => ({ ok: false, data: null as any, error: undefined }));
+    if (apiRes.ok && apiRes.data?.id) {
+      savedId = apiRes.data.id;
+    } else if (apiRes.error) {
+      alert(apiRes.error);
+      return;
+    }
+
     const newCust: Customer = {
-      id: `cust-${Date.now()}`,
+      id: savedId,
       brandId: activeBrandId,
       name: name.trim(),
       phone: phone.trim(),
@@ -193,16 +220,19 @@ export default function CrmPage() {
       storeCreditBalance: 0,
       creditLimit: Number(creditLimit) || 5000,
       address: address.trim() || undefined,
-      createdAt: new Date().toISOString(),
+      createdAt: apiRes.data?.created_at || new Date().toISOString(),
     };
 
     await db.customers.put(newCust);
-    pushCustomerToCloud(activeBrandId, newCust).catch(() => {});
-    setCustomers((prev) => [newCust, ...prev]);
+    setCustomers((prev) => {
+      const next = [newCust, ...prev];
+      setCached(`customers:${activeBrandId || 'default'}`, next);
+      return next;
+    });
     setSelectedCustomer(newCust);
     setIsAddCustomerOpen(false);
     showNotification(`Customer "${newCust.name}" added successfully.`);
-    loadCustomers();
+    loadCustomers(true);
   };
 
   const handleSaveCustomerEdit = async (e: React.FormEvent) => {
@@ -222,10 +252,29 @@ export default function CrmPage() {
       address: address.trim() || undefined,
     };
 
+    if (isUuid(updated.id)) {
+      const apiRes = await storeDataMutate('customers', 'upsert', {
+        id: updated.id,
+        name: updated.name,
+        phone: updated.phone,
+        email: updated.email || null,
+        creditLimit: updated.creditLimit,
+        currentBalance: updated.storeCreditBalance,
+        loyaltyPoints: updated.loyaltyPoints,
+        address: updated.address || null,
+      });
+      if (!apiRes.ok) {
+        alert(apiRes.error || 'Failed to update customer.');
+        return;
+      }
+    }
     await db.customers.put(updated);
-    pushCustomerToCloud(activeBrandId, updated).catch(() => {});
     setSelectedCustomer(updated);
-    setCustomers((prev) => prev.map((c) => (c.id === updated.id ? updated : c)));
+    setCustomers((prev) => {
+      const next = prev.map((c) => (c.id === updated.id ? updated : c));
+      setCached(`customers:${activeBrandId || 'default'}`, next);
+      return next;
+    });
     setIsEditCustomerOpen(false);
     showNotification(`Customer "${updated.name}" updated successfully.`);
   };
@@ -239,14 +288,19 @@ export default function CrmPage() {
     const delId = customerToDelete.id;
     const delName = customerToDelete.name;
 
-    await db.customers.delete(delId);
-    if (isSupabaseConfigured) {
-      const supabase = getSupabaseBrowserClient();
-      if (supabase) {
-        await supabase.from('customers').delete().eq('id', delId);
+    if (isUuid(delId)) {
+      const apiRes = await storeDataMutate('customers', 'delete', { id: delId });
+      if (!apiRes.ok) {
+        alert(apiRes.error || 'Failed to delete customer from database.');
+        return;
       }
     }
-    setCustomers((prev) => prev.filter((c) => c.id !== delId));
+    await db.customers.delete(delId);
+    setCustomers((prev) => {
+      const next = prev.filter((c) => c.id !== delId);
+      setCached(`customers:${activeBrandId || 'default'}`, next);
+      return next;
+    });
     if (selectedCustomer?.id === delId) {
       const remaining = customers.filter((c) => c.id !== delId);
       if (remaining.length > 0) {
@@ -277,26 +331,26 @@ export default function CrmPage() {
       createdAt: new Date().toISOString(),
     };
 
+    if (isUuid(selectedCustomer.id)) {
+      const apiRes = await storeDataMutate('customers', 'khata_payment', {
+        customerId: selectedCustomer.id,
+        amount: repayAmount,
+        paymentMode: 'CASH',
+        notes: repayNotes,
+      });
+      if (!apiRes.ok) {
+        alert(apiRes.error || 'Failed to record repayment.');
+        return;
+      }
+    }
     await db.customer_credit_ledger.add(ledgerRecord);
     const updated = { ...selectedCustomer, storeCreditBalance: newBalance };
     await db.customers.put(updated);
-    if (isSupabaseConfigured) {
-      const supabase = getSupabaseBrowserClient();
-      const businessId = await resolveStoreBusinessId(activeBrandId);
-      if (supabase && businessId) {
-        await supabase.from('customer_credit_ledger').insert({
-          id: ledgerRecord.id,
-          business_id: businessId,
-          customer_id: selectedCustomer.id,
-          type: ledgerRecord.type,
-          amount: ledgerRecord.amount,
-          balance_after: ledgerRecord.balanceAfter,
-          notes: ledgerRecord.notes,
-          created_at: ledgerRecord.createdAt,
-        });
-      }
-      pushCustomerToCloud(activeBrandId, updated).catch(() => {});
-    }
+    setCustomers((prev) => {
+      const next = prev.map((c) => (c.id === updated.id ? updated : c));
+      setCached(`customers:${activeBrandId || 'default'}`, next);
+      return next;
+    });
 
     setSelectedCustomer(updated);
     setCustomers((prev) => prev.map((c) => (c.id === updated.id ? updated : c)));

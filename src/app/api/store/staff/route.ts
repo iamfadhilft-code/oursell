@@ -24,6 +24,25 @@ export async function GET(request: NextRequest) {
       fallbackSlug: storeSlugParam,
     });
     if (!subInfo) {
+      // Fallback to SECURITY DEFINER RPC so limits resolve even when SUPABASE_SERVICE_ROLE_KEY is absent
+      const { data: rpcPlanRes } = await (supabase as any).rpc('rpc_get_store_plan_and_usage', {
+        p_store_identifier: storeSlugParam || storeId,
+      });
+      if (rpcPlanRes?.success && rpcPlanRes?.store && rpcPlanRes?.plan) {
+        const staffLimit = Number(rpcPlanRes.plan.limits?.staff ?? 1);
+        const activeCount = Number(rpcPlanRes.usage?.staff ?? 0);
+        return NextResponse.json({
+          success: true,
+          storeId: rpcPlanRes.store.slug,
+          businessId: rpcPlanRes.store.id,
+          planTier: rpcPlanRes.plan.tier,
+          staffLimit,
+          currentCount: activeCount,
+          totalCount: activeCount,
+          isLimitReached: activeCount >= staffLimit,
+          staff: [],
+        });
+      }
       const localSess = readStoreSessionFromRequest(request);
       if (localSess && !localSess.sessionToken && localSess.storeSlug.toLowerCase() === storeId.trim().toLowerCase()) {
         return NextResponse.json({

@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { seedInitialData } from '@/db/posDb';
 
+const SEED_FLAG_KEY = 'oursell_seed_done_v4';
+
 export function useInitializeDb() {
   const [isReady, setIsReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -8,13 +10,20 @@ export function useInitializeDb() {
   useEffect(() => {
     let mounted = true;
     try {
-      if (sessionStorage.getItem('oursell_seed_done_v4') === '1') {
+      // Check localStorage first so new tabs never stall on splash re-seeding
+      if (
+        localStorage.getItem(SEED_FLAG_KEY) === '1' ||
+        sessionStorage.getItem(SEED_FLAG_KEY) === '1'
+      ) {
         setIsReady(true);
         return;
       }
     } catch {}
     seedInitialData()
       .then(() => {
+        try {
+          localStorage.setItem(SEED_FLAG_KEY, '1');
+        } catch {}
         if (mounted) setIsReady(true);
       })
       .catch((err) => {

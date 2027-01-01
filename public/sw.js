@@ -1,5 +1,5 @@
 // Oursell Service Worker v2: Fast Offline Shell, Instant Installability & Order Alarm Push
-const CACHE_NAME = 'oursell-shell-v3';
+const CACHE_NAME = 'oursell-shell-v4';
 const SHELL_URLS = [
   '/',
   '/stores',
@@ -7,6 +7,7 @@ const SHELL_URLS = [
   '/logo.png',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
+  '/sounds/order-alarm.mp3',
 ];
 
 self.addEventListener('install', (event) => {
@@ -66,9 +67,10 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Cache-first with background refresh for static icons/images/manifest
+  // Cache-first with background refresh for static icons/images/manifest/sounds
   if (
     url.pathname.startsWith('/icons/') ||
+    url.pathname.startsWith('/sounds/') ||
     url.pathname === '/manifest.json' ||
     url.pathname === '/logo.png' ||
     url.pathname === '/favicon-32x32.png'

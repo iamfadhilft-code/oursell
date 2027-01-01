@@ -252,26 +252,6 @@ export async function saveUnifiedStaff(data: {
     db.accounts.put(account),
   ]);
 
-  // Optional backend cloud sync
-  try {
-    fetch('/api/store/staff', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        storeId,
-        name,
-        pin,
-        email: `${username}@oursell.internal`,
-        employeeId: username.toUpperCase(),
-        role: accountRole,
-        permissions,
-        canGiveDiscount,
-      }),
-    }).catch(() => {});
-  } catch (e) {
-    // ignore background network error
-  }
-
   return { account, staffUser };
 }
 

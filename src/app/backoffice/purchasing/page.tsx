@@ -1,8 +1,7 @@
 'use client';
 import React, { useState, useEffect } from 'react';
 import { db } from '@/db/posDb';
-import { getSupabaseBrowserClient, isSupabaseConfigured } from '@/lib/supabase/client';
-import { resolveStoreBusinessId } from '@/utils/cloudSyncManager';
+import { getCached, setCached, isCacheFresh, invalidateCached, storeDataGet, storeDataMutate, isUuid } from '@/lib/clientCache';
 import { Supplier, PurchaseOrder, Product } from '@/types/pos';
 import { usePosStore } from '@/store/usePosStore';
 import { useRoleAccess } from '@/hooks/useRoleAccess';
@@ -70,57 +69,85 @@ export default function PurchasingPage() {
     setTimeout(() => setNotice(null), 3500);
   };
 
-  const loadData = async () => {
+  const loadData = async (forceRefresh = false) => {
+    const cacheKey = `purchasing:${activeBrandId || 'default'}`;
+    const cached = getCached<{ sups: Supplier[]; pos: PurchaseOrder[]; prods: Product[] }>(cacheKey);
+    if (cached?.data && !forceRefresh) {
+      setSuppliers(cached.data.sups);
+      setPurchaseOrders(cached.data.pos);
+      setProducts(cached.data.prods);
+      if (cached.data.sups.length > 0 && !poSupplierId) setPoSupplierId(cached.data.sups[0].id);
+      if (cached.data.prods.length > 0 && !poSelectedProdId) {
+        setPoSelectedProdId(cached.data.prods[0].id);
+        setPoCost(cached.data.prods[0].costPrice);
+      }
+      if (isCacheFresh(cacheKey, 30_000)) return;
+    }
+
     let sups: Supplier[] = [];
     let pos: PurchaseOrder[] = [];
     let prods: Product[] = [];
+    let gotSup = false;
+    let gotPo = false;
+    let gotProd = false;
 
-    if (isSupabaseConfigured) {
-      const supabase = getSupabaseBrowserClient();
-      const businessId = await resolveStoreBusinessId(activeBrandId);
-      if (supabase && businessId) {
-        const [supRes, poRes, prodRes] = await Promise.all([
-          supabase.from('suppliers').select('*').eq('business_id', businessId).order('created_at', { ascending: false }),
-          supabase.from('purchase_orders').select('*').eq('business_id', businessId).order('created_at', { ascending: false }),
-          supabase.from('products').select('*').eq('business_id', businessId),
-        ]);
-        if (!supRes.error && supRes.data) {
-          sups = supRes.data.map((s: any) => ({
-            id: s.id,
-            brandId: activeBrandId,
-            name: s.name || '',
-            contactPerson: s.contact_person || s.name || '',
-            phone: s.phone || '',
-            email: s.email || undefined,
-            address: s.address || undefined,
-            paymentTerms: s.payment_terms || 'Net 30',
-          }));
-          if (sups.length > 0) await db.suppliers.bulkPut(sups).catch(() => {});
-        }
-        if (!poRes.error && poRes.data) {
-          pos = poRes.data.map((p: any) => ({
+    try {
+      const [supRes, poRes, prodRes] = await Promise.all([
+        storeDataGet<{ data: any[] }>('suppliers'),
+        storeDataGet<{ data: any[] }>('purchase_orders'),
+        storeDataGet<{ data: any[] }>('products'),
+      ]);
+      if (supRes && Array.isArray(supRes.data)) {
+        gotSup = true;
+        sups = supRes.data.map((s: any) => ({
+          id: s.id,
+          brandId: activeBrandId,
+          name: s.name || '',
+          contactPerson: s.contact_person || s.name || '',
+          phone: s.phone || '',
+          email: s.email || undefined,
+          gstin: s.gstin || undefined,
+          address: s.address || undefined,
+          paymentTerms: s.payment_terms || 'NET_30',
+        }));
+        const remoteIds = new Set(sups.map((s) => s.id));
+        const localAll = await db.suppliers.toArray();
+        const stale = localAll.filter((s) => !remoteIds.has(s.id) && (!activeBrandId || s.brandId === activeBrandId || s.brandId === '')).map((s) => s.id);
+        if (stale.length > 0) await db.suppliers.bulkDelete(stale).catch(() => {});
+        if (sups.length > 0) await db.suppliers.bulkPut(sups).catch(() => {});
+      }
+      if (poRes && Array.isArray(poRes.data)) {
+        gotPo = true;
+        pos = poRes.data.map((p: any) => ({
+          id: p.id,
+          brandId: activeBrandId,
+          poNumber: p.po_number || '',
+          supplierId: p.supplier_id || '',
+          supplierName: p.supplier_name || '',
+          items: p.items || [],
+          totalCost: Number(p.total_cost || 0),
+          status: p.status || 'ORDERED',
+          createdAt: p.created_at || new Date().toISOString(),
+          receivedAt: p.received_at || undefined,
+        }));
+        const remoteIds = new Set(pos.map((p) => p.id));
+        const localAll = await db.purchase_orders.toArray();
+        const stale = localAll.filter((p) => !remoteIds.has(p.id) && (!activeBrandId || p.brandId === activeBrandId || p.brandId === '')).map((p) => p.id);
+        if (stale.length > 0) await db.purchase_orders.bulkDelete(stale).catch(() => {});
+        if (pos.length > 0) await db.purchase_orders.bulkPut(pos).catch(() => {});
+      }
+      if (prodRes && Array.isArray(prodRes.data)) {
+        gotProd = true;
+        prods = prodRes.data
+          .filter((p: any) => p.is_active !== false)
+          .map((p: any) => ({
             id: p.id,
             brandId: activeBrandId,
-            poNumber: p.po_number || '',
-            supplierId: p.supplier_id || '',
-            supplierName: p.supplier_name || '',
-            items: p.items || [],
-            totalCost: Number(p.total_cost || 0),
-            status: p.status || 'ORDERED',
-            createdAt: p.created_at || new Date().toISOString(),
-            receivedAt: p.received_at || undefined,
-          }));
-          if (pos.length > 0) await db.purchase_orders.bulkPut(pos).catch(() => {});
-        }
-        if (!prodRes.error && prodRes.data) {
-          prods = prodRes.data.map((p: any) => ({
-            id: p.id,
-            brandId: activeBrandId,
-            brand: p.brand || activeBrandId,
+            brand: p.brand_name || activeBrandId,
             title: p.title || '',
             sku: p.sku || '',
             barcode: p.barcode || '',
-            category: p.category || 'General',
+            category: p.category_name || 'General',
             sellingPrice: Number(p.selling_price || 0),
             costPrice: Number(p.cost_price || 0),
             mrp: Number(p.mrp || p.selling_price || 0),
@@ -128,17 +155,18 @@ export default function PurchasingPage() {
             lowStockThreshold: Number(p.low_stock_threshold || 5),
             taxRate: Number(p.tax_rate || 0),
             unit: p.unit || 'pcs',
-            isActive: p.is_active !== false,
-            imageUrl: p.image_url || undefined,
-            updatedAt: p.updated_at || new Date().toISOString(),
+            isActive: true,
+            image: p.image_url || undefined,
           }));
-        }
       }
-    }
+    } catch {}
 
-    if (sups.length === 0) sups = await db.suppliers.toArray();
-    if (pos.length === 0) pos = await db.purchase_orders.reverse().sortBy('createdAt');
-    if (prods.length === 0) prods = await db.products.toArray();
+    if (!gotSup) sups = cached?.data?.sups ?? (await db.suppliers.toArray());
+    if (!gotPo) pos = cached?.data?.pos ?? (await db.purchase_orders.reverse().sortBy('createdAt'));
+    if (!gotProd) prods = cached?.data?.prods ?? (await db.products.toArray());
+    if (gotSup || gotPo || gotProd) {
+      setCached(cacheKey, { sups, pos, prods });
+    }
     setSuppliers(sups);
     setPurchaseOrders(pos);
     setProducts(prods);
@@ -195,8 +223,22 @@ export default function PurchasingPage() {
     if (!canManageSuppliers) return;
     if (!supName.trim()) return;
 
+    const apiRes = await storeDataMutate<any>('suppliers', 'upsert', {
+      name: supName.trim(),
+      contactPerson: supPerson.trim(),
+      phone: supPhone.trim(),
+      email: supEmail.trim() || null,
+      gstin: supGstin.trim() || null,
+      address: supAddress.trim() || null,
+      paymentTerms: supTerms,
+    });
+    if (!apiRes.ok) {
+      alert(apiRes.error || 'Failed to save supplier.');
+      return;
+    }
+
     const newSup: Supplier = {
-      id: `sup-${Date.now()}`,
+      id: apiRes.data?.id || `sup-${Date.now()}`,
       brandId: activeBrandId,
       name: supName.trim(),
       contactPerson: supPerson.trim(),
@@ -208,24 +250,11 @@ export default function PurchasingPage() {
     };
 
     await db.suppliers.put(newSup);
-    if (isSupabaseConfigured) {
-      const supabase = getSupabaseBrowserClient();
-      const businessId = await resolveStoreBusinessId(activeBrandId);
-      if (supabase && businessId) {
-        await supabase.from('suppliers').upsert({
-          id: newSup.id,
-          business_id: businessId,
-          name: newSup.name,
-          phone: newSup.phone,
-          email: newSup.email || null,
-          address: newSup.address || null,
-        });
-      }
-    }
     setSuppliers((prev) => [newSup, ...prev]);
     setIsAddSupplierOpen(false);
+    invalidateCached('purchasing:', true);
     showNotification(`Supplier "${newSup.name}" added successfully.`);
-    loadData();
+    loadData(true);
   };
 
   // Update existing supplier (Admin Only)
@@ -245,22 +274,25 @@ export default function PurchasingPage() {
       paymentTerms: supTerms,
     };
 
-    await db.suppliers.put(updatedSup);
-    if (isSupabaseConfigured) {
-      const supabase = getSupabaseBrowserClient();
-      const businessId = await resolveStoreBusinessId(activeBrandId);
-      if (supabase && businessId) {
-        await supabase.from('suppliers').upsert({
-          id: updatedSup.id,
-          business_id: businessId,
-          name: updatedSup.name,
-          phone: updatedSup.phone,
-          email: updatedSup.email || null,
-          address: updatedSup.address || null,
-        });
+    if (isUuid(updatedSup.id)) {
+      const apiRes = await storeDataMutate('suppliers', 'upsert', {
+        id: updatedSup.id,
+        name: updatedSup.name,
+        contactPerson: updatedSup.contactPerson,
+        phone: updatedSup.phone,
+        email: updatedSup.email || null,
+        gstin: updatedSup.gstin || null,
+        address: updatedSup.address || null,
+        paymentTerms: updatedSup.paymentTerms,
+      });
+      if (!apiRes.ok) {
+        alert(apiRes.error || 'Failed to update supplier.');
+        return;
       }
     }
+    await db.suppliers.put(updatedSup);
     setSuppliers((prev) => prev.map((s) => (s.id === updatedSup.id ? updatedSup : s)));
+    invalidateCached('purchasing:', true);
     setIsEditSupplierOpen(false);
     setEditingSupplier(null);
     showNotification(`Supplier "${supName.trim()}" updated successfully.`);
@@ -276,12 +308,16 @@ export default function PurchasingPage() {
     const supId = supplierToDelete.id;
     const supTitle = supplierToDelete.name;
 
-    await db.suppliers.delete(supId);
-    if (isSupabaseConfigured) {
-      const supabase = getSupabaseBrowserClient();
-      if (supabase) await supabase.from('suppliers').delete().eq('id', supId);
+    if (isUuid(supId)) {
+      const apiRes = await storeDataMutate('suppliers', 'delete', { id: supId });
+      if (!apiRes.ok) {
+        alert(apiRes.error || 'Failed to delete supplier.');
+        return;
+      }
     }
+    await db.suppliers.delete(supId);
     setSuppliers((prev) => prev.filter((s) => s.id !== supId));
+    invalidateCached('purchasing:', true);
     setSupplierToDelete(null);
     showNotification(`Supplier "${supTitle}" deleted.`);
   };
@@ -296,12 +332,16 @@ export default function PurchasingPage() {
     const pId = poToDelete.id;
     const pNum = poToDelete.poNumber;
 
-    await db.purchase_orders.delete(pId);
-    if (isSupabaseConfigured) {
-      const supabase = getSupabaseBrowserClient();
-      if (supabase) await supabase.from('purchase_orders').delete().eq('id', pId);
+    if (isUuid(pId)) {
+      const apiRes = await storeDataMutate('purchase_orders', 'delete', { id: pId });
+      if (!apiRes.ok) {
+        alert(apiRes.error || 'Failed to delete purchase order.');
+        return;
+      }
     }
+    await db.purchase_orders.delete(pId);
     setPurchaseOrders((prev) => prev.filter((p) => p.id !== pId));
+    invalidateCached('purchasing:', true);
     setPoToDelete(null);
     showNotification(`Purchase Order "${pNum}" removed.`);
   };
@@ -318,52 +358,62 @@ export default function PurchasingPage() {
     if (!sup || !prod) return;
 
     const totalCost = poQty * poCost;
+    const poNumber = `PO-${Date.now().toString().slice(-6)}`;
+    const items = [
+      {
+        productId: prod.id,
+        title: prod.title,
+        orderedQty: poQty,
+        receivedQty: 0,
+        costPrice: poCost,
+        totalCost,
+      },
+    ];
+
+    let savedId = `po-${Date.now()}`;
+    if (isUuid(sup.id)) {
+      const apiRes = await storeDataMutate<any>('purchase_orders', 'create', {
+        poNumber,
+        supplierId: sup.id,
+        supplierName: sup.name,
+        items,
+        totalCost,
+      });
+      if (!apiRes.ok) {
+        alert(apiRes.error || 'Failed to create purchase order.');
+        return;
+      }
+      if (apiRes.data?.id) savedId = apiRes.data.id;
+    }
+
     const newPo: PurchaseOrder = {
-      id: `po-${Date.now()}`,
+      id: savedId,
       brandId: activeBrandId,
-      poNumber: `PO-${Date.now().toString().slice(-6)}`,
+      poNumber,
       supplierId: sup.id,
       supplierName: sup.name,
       status: 'ORDERED',
       totalCost,
-      items: [
-        {
-          productId: prod.id,
-          title: prod.title,
-          orderedQty: poQty,
-          receivedQty: 0,
-          costPrice: poCost,
-          totalCost,
-        },
-      ],
+      items,
       createdAt: new Date().toISOString(),
     };
 
-    await db.purchase_orders.add(newPo);
-    if (isSupabaseConfigured) {
-      const supabase = getSupabaseBrowserClient();
-      const businessId = await resolveStoreBusinessId(activeBrandId);
-      if (supabase && businessId) {
-        await supabase.from('purchase_orders').upsert({
-          id: newPo.id,
-          business_id: businessId,
-          po_number: newPo.poNumber,
-          supplier_id: newPo.supplierId,
-          supplier_name: newPo.supplierName,
-          items: newPo.items as any,
-          total_cost: newPo.totalCost,
-          status: newPo.status,
-          created_at: newPo.createdAt,
-        });
-      }
-    }
+    await db.purchase_orders.put(newPo);
+    invalidateCached('purchasing:', true);
     setIsCreatePoOpen(false);
     showNotification(`Purchase Order ${newPo.poNumber} created.`);
-    loadData();
+    loadData(true);
   };
 
   // Goods Received Note (GRN) confirmation (STAFF & ADMIN CAN DO THIS WORK)
   const handleConfirmGrn = async (po: PurchaseOrder) => {
+    if (isUuid(po.id)) {
+      const apiRes = await storeDataMutate('purchase_orders', 'receive', { poId: po.id });
+      if (!apiRes.ok) {
+        alert(apiRes.error || 'Failed to receive purchase order.');
+        return;
+      }
+    }
     for (const item of po.items) {
       const prod = await db.products.get(item.productId);
       if (prod) {
@@ -378,8 +428,10 @@ export default function PurchasingPage() {
       receivedAt: new Date().toISOString(),
     });
 
+    invalidateCached('purchasing:', true);
+    invalidateCached('products:', true);
     showNotification(`GRN Received! Restocked items for PO ${po.poNumber}.`);
-    loadData();
+    loadData(true);
   };
 
   if (!purchaseFeature.allowed) {

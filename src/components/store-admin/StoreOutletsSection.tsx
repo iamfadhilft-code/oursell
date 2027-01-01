@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { Building, Plus, MapPin, Phone, User, CheckCircle2, AlertTriangle, Lock, Zap, RefreshCw, X, Shield, Layers } from 'lucide-react';
 import { usePlanAccess } from '@/hooks/usePlanAccess';
 import { PlanGateModal } from '@/components/pricing/PlanGateModal';
+import { getCached, setCached } from '@/lib/clientCache';
 
 interface StoreOutletsSectionProps {
   storeSlug: string;
@@ -25,8 +26,10 @@ interface OutletData {
 export function StoreOutletsSection({ storeSlug }: StoreOutletsSectionProps) {
   const { planId, planName, limits, usage, canAddResource, refetchPlan } = usePlanAccess(storeSlug);
 
-  const [outlets, setOutlets] = useState<OutletData[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const cacheKey = `outlets:${storeSlug}`;
+  const initialOutlets = getCached<OutletData[]>(cacheKey)?.data;
+  const [outlets, setOutlets] = useState<OutletData[]>(initialOutlets || []);
+  const [isLoading, setIsLoading] = useState(!initialOutlets);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isGateModalOpen, setIsGateModalOpen] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -43,11 +46,12 @@ export function StoreOutletsSection({ storeSlug }: StoreOutletsSectionProps) {
 
   const fetchOutlets = async () => {
     try {
-      setIsLoading(true);
+      if (!getCached(cacheKey)?.data) setIsLoading(true);
       const res = await fetch(`/api/store/outlets?storeId=${encodeURIComponent(storeSlug)}`);
       const data = await res.json();
       if (data.success && data.outlets) {
         setOutlets(data.outlets);
+        setCached(cacheKey, data.outlets);
       }
     } catch (err) {
       console.warn('Error fetching outlets:', err);

@@ -11,6 +11,7 @@ import { useRoleAccess } from '@/hooks/useRoleAccess';
 import { PlanGateModal } from '@/components/pricing/PlanGateModal';
 import { ImageFileInput } from '@/components/common/ImageFileInput';
 import { generateCompliantBarcode } from '@/utils/barcodeUtils';
+import { getCached, setCached, isCacheFresh, invalidateCached } from '@/lib/clientCache';
 import { Package, Plus, Search, Filter, AlertTriangle, Edit2, Trash2, RefreshCw, Barcode, Layers, ArrowUpDown, Check, X, Lock, Zap } from 'lucide-react';
 
 export default function InventoryPage() {
@@ -54,36 +55,59 @@ export default function InventoryPage() {
   const [adjustQty, setAdjustQty] = useState(10);
   const [adjustReason, setAdjustReason] = useState<'RESTOCK' | 'DAMAGE' | 'EXPIRY'>('RESTOCK');
 
-  const loadProducts = async () => {
-    const localList = await db.products.toArray();
-    // Instant 0ms paint from IndexedDB before remote sync
-    setProducts(localList);
+  const loadProducts = async (forceRefresh = false) => {
+    const cacheKey = `products:${activeBrandId || 'default'}`;
+    const cached = getCached<Product[]>(cacheKey);
+    if (cached?.data && !forceRefresh) {
+      setProducts(cached.data.filter((p) => p.isActive !== false));
+      if (isCacheFresh(cacheKey, 30_000)) {
+        return;
+      }
+    } else {
+      const localList = await db.products.toArray();
+      const activeLocal = localList.filter((p) => p.isActive !== false);
+      if (activeLocal.length > 0 || !cached) {
+        setProducts(activeLocal);
+      }
+    }
     try {
-      const res = await fetch('/api/pos/products');
+      const res = await fetch('/api/pos/products', { cache: 'no-store' });
       if (res.ok) {
         const data = await res.json();
-        if (data?.success && Array.isArray(data.products)) {
-          const remote: Product[] = data.products.map((p: any) => ({
-            id: p.id,
-            brandId: p.brandId || activeBrandId,
-            barcode: p.barcode,
-            sku: p.sku || '',
-            title: p.title,
-            brand: p.brand || '',
-            category: p.category || 'General',
-            unit: p.unit || 'Pcs',
-            costPrice: Number(p.costPrice || 0),
-            mrp: Number(p.mrp || p.sellingPrice || 0),
-            sellingPrice: Number(p.sellingPrice || 0),
-            taxRate: Number(p.taxRate || 5),
-            stock: Number(p.stock || 0),
-            lowStockThreshold: Number(p.lowStockThreshold || 10),
-            image: p.image || undefined,
-            isActive: p.isActive !== false,
-          }));
+        if (data?.success && Array.isArray(data.products) && !data.isLocalOnly) {
+          const remote: Product[] = data.products
+            .filter((p: any) => p.isActive !== false)
+            .map((p: any) => ({
+              id: p.id,
+              brandId: p.brandId || activeBrandId,
+              barcode: p.barcode,
+              sku: p.sku || '',
+              title: p.title,
+              brand: p.brand || '',
+              category: p.category || 'General',
+              unit: p.unit || 'Pcs',
+              costPrice: Number(p.costPrice || 0),
+              mrp: Number(p.mrp || p.sellingPrice || 0),
+              sellingPrice: Number(p.sellingPrice || 0),
+              taxRate: Number(p.taxRate || 5),
+              stock: Number(p.stock || 0),
+              lowStockThreshold: Number(p.lowStockThreshold || 10),
+              image: p.image || undefined,
+              isActive: true,
+            }));
+          setProducts(remote);
+          setCached(cacheKey, remote);
+          // Reconcile local Dexie so deleted remote products never survive and reappear
+          const remoteIds = new Set(remote.map((p) => p.id));
+          const existingLocal = await db.products.toArray();
+          const staleIds = existingLocal
+            .filter((p) => !remoteIds.has(p.id) && (!activeBrandId || p.brandId === activeBrandId || p.brandId === ''))
+            .map((p) => p.id);
+          if (staleIds.length > 0) {
+            await db.products.bulkDelete(staleIds).catch(() => {});
+          }
           if (remote.length > 0) {
-            setProducts(remote);
-            db.products.bulkPut(remote).catch(() => {});
+            await db.products.bulkPut(remote).catch(() => {});
           }
         }
       }
@@ -228,7 +252,9 @@ export default function InventoryPage() {
     }
 
     setIsModalOpen(false);
-    loadProducts();
+    invalidateCached('products:', true);
+    invalidateCached('barcode_studio:', true);
+    loadProducts(true);
   };
 
   const handleDeleteProduct = async (id: string) => {
@@ -237,13 +263,25 @@ export default function InventoryPage() {
       return;
     }
     if (confirm('Are you sure you want to delete this product?')) {
-      await fetch('/api/pos/products', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'DELETE', productId: id }),
-      }).catch(() => {});
+      try {
+        const res = await fetch('/api/pos/products', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'DELETE', productId: id }),
+        });
+        const data = await res.json().catch(() => null);
+        if (!res.ok || (data && !data.success)) {
+          alert(data?.error || 'Failed to delete product from database.');
+          return;
+        }
+      } catch {
+        // Offline fallback: delete locally
+      }
       await db.products.delete(id);
-      loadProducts();
+      setProducts((prev) => prev.filter((p) => p.id !== id));
+      invalidateCached('products:', true);
+      invalidateCached('barcode_studio:', true);
+      loadProducts(true);
     }
   };
 
@@ -282,7 +320,9 @@ export default function InventoryPage() {
 
     await db.products.update(adjustingProduct.id, { stock: newStock });
     setAdjustingProduct(null);
-    loadProducts();
+    invalidateCached('products:', true);
+    invalidateCached('barcode_studio:', true);
+    loadProducts(true);
   };
 
   const categories = Array.from(

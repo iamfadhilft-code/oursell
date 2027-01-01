@@ -12,6 +12,7 @@ import { PlanGateModal } from '@/components/pricing/PlanGateModal';
 import { usePlanAccess } from '@/hooks/usePlanAccess';
 import { useBrandAuthStore } from '@/store/useBrandAuthStore';
 import { getSupabaseBrowserClient } from '@/lib/supabase/client';
+import { getCached, setCached, invalidateCached, isUuid } from '@/lib/clientCache';
 import {
   syncStaffBetweenTables,
   saveUnifiedStaff,
@@ -25,6 +26,7 @@ interface StaffDirectoryItem extends StaffUser {
   permissions?: StaffPermission[];
   employeeId?: string;
   email?: string;
+  createdAt?: string;
   isSupabaseRecord?: boolean;
 }
 
@@ -153,14 +155,26 @@ export default function StaffPage() {
     setTimeout(() => setNotice(null), 3500);
   };
 
-  const loadStaffAndLimits = async () => {
+  const loadStaffAndLimits = async (silent = false) => {
+    const cacheKey = `staff:${effectiveStoreId}`;
+    if (!silent) {
+      const cached = getCached<{ staff: StaffDirectoryItem[]; planTier: string; staffLimit: number }>(cacheKey);
+      if (cached?.data) {
+        setStaff(cached.data.staff);
+        setPlanTier(cached.data.planTier);
+        setStaffLimit(cached.data.staffLimit);
+      }
+    }
     try {
       let loadedFromSupabase = false;
+      let latestStaff: StaffDirectoryItem[] = [];
+      let latestTier = planName;
+      let latestLimit = planLimits.staff;
       try {
         const staffRes = await fetchStaffApi();
         const staffData = await staffRes.json().catch(() => null);
         if (staffRes.ok && staffData?.success && Array.isArray(staffData.staffList)) {
-          const mapped: StaffDirectoryItem[] = staffData.staffList.map((row: any) => ({
+          latestStaff = staffData.staffList.map((row: any) => ({
             id: row.id,
             brandId: effectiveStoreId,
             name: row.name || 'Staff Member',
@@ -176,7 +190,7 @@ export default function StaffPage() {
             email: row.email,
             isSupabaseRecord: true,
           }));
-          setStaff(mapped);
+          setStaff(latestStaff);
           loadedFromSupabase = true;
         }
       } catch (rpcErr) {
@@ -186,8 +200,8 @@ export default function StaffPage() {
       if (!loadedFromSupabase) {
         // Offline Dexie fallback
         const { staffUsers } = await syncStaffBetweenTables(effectiveStoreId);
-        const list = staffUsers.length > 0 ? staffUsers : await db.staff_users.toArray();
-        setStaff(list);
+        latestStaff = staffUsers.length > 0 ? staffUsers : await db.staff_users.toArray();
+        setStaff(latestStaff);
       }
 
       // Query backend API for live verified limits & tier
@@ -197,17 +211,15 @@ export default function StaffPage() {
         });
         const data = await res.json();
         if (data.success && !data.isLocalOnly) {
-          setPlanTier(data.planTier || planName);
-          setStaffLimit(data.staffLimit || planLimits.staff);
-        } else {
-          setPlanTier(planName);
-          setStaffLimit(planLimits.staff);
+          latestTier = data.planTier || planName;
+          latestLimit = data.staffLimit || planLimits.staff;
         }
       } catch (apiErr) {
         console.warn('API staff limit lookup fallback:', apiErr);
-        setPlanTier(planName);
-        setStaffLimit(planLimits.staff);
       }
+      setPlanTier(latestTier);
+      setStaffLimit(latestLimit);
+      setCached(cacheKey, { staff: latestStaff, planTier: latestTier, staffLimit: latestLimit });
     } catch (err) {
       console.error('Error loading staff and limits:', err);
     }
@@ -306,50 +318,82 @@ export default function StaffPage() {
     }
 
     // 1. Strict frontend guardrail
-    if (activeStaffCount >= staffLimit) {
-      alert(`Your staff limit has been reached (${activeStaffCount}/${staffLimit}). Upgrade your plan to add more staff.`);
+    if (activeStaffCount >= effectiveLimit) {
+      alert(`Your staff limit has been reached (${activeStaffCount}/${effectiveLimit}). Upgrade your plan to add more staff.`);
       return;
     }
 
-    // 2. Save unified staff simultaneously across db.staff_users AND db.accounts!
-    const { staffUser } = await saveUnifiedStaff({
-      storeId: effectiveStoreId,
-      name: name.trim(),
-      pin: pin.trim(),
-      role,
-      commissionRate: Number(commissionRate),
-      canGiveDiscount: role !== 'CASHIER' || canGiveDiscount,
-      isActive: true,
-    });
+    const cleanName = name.trim();
+    const cleanPin = pin.trim();
+    const perms: StaffPermission[] = role === 'ADMIN' ? ['all'] : selectedPermissions;
+    const allowDiscount = role !== 'CASHIER' || canGiveDiscount;
 
-    // 3. Persist granular permissions to Supabase store staff_records
-    const apiRes = await fetchStaffApi({
-      method: 'POST',
-      body: JSON.stringify({
-        action: 'CREATE',
-        payload: {
-          employeeId: `EMP-${Math.floor(1000 + Math.random() * 9000)}`,
-          name: name.trim(),
-          role: role === 'ADMIN' ? 'STORE_ADMIN' : 'STORE_STAFF',
-          pin: pin.trim(),
-          permissions: role === 'ADMIN' ? ['all'] : selectedPermissions,
-          canGiveDiscount: role !== 'CASHIER' || canGiveDiscount,
-          isActive: true,
-        },
-      }),
-    }).catch(() => null);
+    // 2. Single authoritative create via Supabase RPC (prevents duplicate rows!)
+    try {
+      const apiRes = await fetchStaffApi({
+        method: 'POST',
+        body: JSON.stringify({
+          action: 'CREATE',
+          payload: {
+            employeeId: `EMP-${Math.floor(1000 + Math.random() * 9000)}`,
+            name: cleanName,
+            role: role === 'ADMIN' ? 'STORE_ADMIN' : 'STORE_STAFF',
+            pin: cleanPin,
+            permissions: perms,
+            canGiveDiscount: allowDiscount,
+            isActive: true,
+          },
+        }),
+      });
+      const apiData = await apiRes.json().catch(() => null);
 
-    if (apiRes && !apiRes.ok) {
-      const errJson = await apiRes.json().catch(() => null);
-      if (errJson?.error) {
-        alert(errJson.error);
+      if (!apiRes.ok || !apiData?.success || !apiData?.staff) {
+        alert(apiData?.error || 'Failed to create staff member in database.');
+        return;
       }
-    }
 
-    setStaff((prev) => [staffUser, ...prev]);
-    setIsAddStaffOpen(false);
-    showNotification(`Staff associate "${staffUser.name}" added successfully.`);
-    loadStaffAndLimits();
+      const row = apiData.staff;
+      const createdItem: StaffDirectoryItem = {
+        id: row.id,
+        brandId: effectiveStoreId,
+        name: row.name || cleanName,
+        pin: '••••',
+        role: row.role === 'STORE_ADMIN' || row.role === 'SUPER_ADMIN' ? 'ADMIN' : 'CASHIER',
+        commissionRate: Number(commissionRate),
+        totalSalesGenerated: 0,
+        canGiveDiscount: Boolean(row.canGiveDiscount),
+        isActive: row.isActive !== false,
+        createdAt: row.createdAt || new Date().toISOString(),
+        permissions: Array.isArray(row.permissions) ? (row.permissions as StaffPermission[]) : perms,
+        employeeId: row.employeeId,
+        email: row.email,
+        isSupabaseRecord: true,
+      };
+
+      setStaff((prev) => {
+        const next = [...prev, createdItem];
+        setCached(`staff:${effectiveStoreId}`, { staff: next, planTier, staffLimit: effectiveLimit });
+        return next;
+      });
+      setIsAddStaffOpen(false);
+      showNotification(`Staff associate "${createdItem.name}" added successfully.`);
+      refetchPlan(true).catch(() => {});
+      return;
+    } catch {
+      // Offline-only fallback when network is unreachable
+      const { staffUser } = await saveUnifiedStaff({
+        storeId: effectiveStoreId,
+        name: cleanName,
+        pin: cleanPin,
+        role,
+        commissionRate: Number(commissionRate),
+        canGiveDiscount: allowDiscount,
+        isActive: true,
+      });
+      setStaff((prev) => [staffUser, ...prev]);
+      setIsAddStaffOpen(false);
+      showNotification(`Offline: Staff "${staffUser.name}" saved locally.`);
+    }
   };
 
   const handleSaveEdit = async (e: React.FormEvent) => {
@@ -439,7 +483,13 @@ export default function StaffPage() {
     } else {
       await toggleActiveUnifiedStaff(s.id, newStatus);
     }
-    setStaff((prev) => prev.map((item) => (item.id === s.id ? { ...item, isActive: newStatus } : item)));
+    setStaff((prev) => {
+      const next = prev.map((item) => (item.id === s.id ? { ...item, isActive: newStatus } : item));
+      setCached(`staff:${effectiveStoreId}`, { staff: next, planTier, staffLimit: effectiveLimit });
+      return next;
+    });
+    invalidateCached(`staff:${effectiveStoreId}`);
+    refetchPlan(true).catch(() => {});
     showNotification(`Staff associate "${s.name}" is now ${newStatus ? 'ACTIVE' : 'DISABLED'}.`);
   };
 
@@ -448,7 +498,7 @@ export default function StaffPage() {
     const id = staffToDelete.id;
     const staffName = staffToDelete.name;
 
-    if (staffToDelete.isSupabaseRecord) {
+    if (staffToDelete.isSupabaseRecord || isUuid(id)) {
       const res = await fetchStaffApi({
         method: 'POST',
         body: JSON.stringify({
@@ -458,15 +508,19 @@ export default function StaffPage() {
       });
       const data = await res.json().catch(() => null);
       if (!res.ok || !data?.success) {
-        alert(data?.error || 'Failed to delete staff member.');
+        alert(data?.error || 'Failed to delete staff member from database.');
         return;
       }
-    } else {
-      await deleteUnifiedStaff(id);
     }
-    setStaff((prev) => prev.filter((s) => s.id !== id));
+    await deleteUnifiedStaff(id);
+    setStaff((prev) => {
+      const next = prev.filter((s) => s.id !== id);
+      setCached(`staff:${effectiveStoreId}`, { staff: next, planTier, staffLimit: effectiveLimit });
+      return next;
+    });
     setStaffToDelete(null);
-    showNotification(`Staff associate "${staffName}" removed.`);
+    refetchPlan(true).catch(() => {});
+    showNotification(`Staff associate "${staffName}" permanently deleted.`);
   };
 
   // If user lacks staff_manage permission, show access restriction view

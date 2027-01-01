@@ -13,6 +13,7 @@ import { CustomerModal } from '@/components/register/CustomerModal';
 import { BarcodeUnknownProductModal } from '@/components/register/BarcodeUnknownProductModal';
 import { KioskCameraScannerModal } from '@/components/kiosk/KioskCameraScannerModal';
 import { useRoleAccess } from '@/hooks/useRoleAccess';
+import { getCached, setCached, isCacheFresh, invalidateCached } from '@/lib/clientCache';
 import { Search, Plus, Minus, Trash2, Clock, Zap, AlertTriangle, RotateCcw, Check, ChevronRight, Pause, Receipt, Tag, User, Heart, Camera, ShoppingBag, X } from 'lucide-react';
 
 export default function PosRegisterPage() {
@@ -42,8 +43,13 @@ export default function PosRegisterPage() {
   const { canManageBarcodeProducts } = useRoleAccess();
   const searchInputRef = useRef<HTMLInputElement>(null);
 
-  // Local state
-  const [products, setProducts] = useState<Product[]>([]);
+  // Local state (hydrate synchronously from SWR cache for instant 0ms switch-back!)
+  const regCacheKey = `products:${activeBrandId || 'default'}`;
+  const regShiftKey = `register_shift:${activeBrandId || 'default'}`;
+  const [products, setProducts] = useState<Product[]>(() => {
+    const cached = getCached<Product[]>(regCacheKey);
+    return cached?.data ? cached.data.filter((p) => p.isActive !== false) : [];
+  });
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [promoInput, setPromoInput] = useState<string>('');
@@ -61,66 +67,105 @@ export default function PosRegisterPage() {
   }>({ isOpen: false, barcode: '' });
   const [completedOrder, setCompletedOrder] = useState<Order | null>(null);
   const [cartFlash, setCartFlash] = useState(false);
-  const [activeShiftInfo, setActiveShiftInfo] = useState<{ id: string; openingFloat: number; shiftSales: number }>({
-    id: 'Shift #01',
-    openingFloat: 2000,
-    shiftSales: 0,
+  const [activeShiftInfo, setActiveShiftInfo] = useState<{ id: string; openingFloat: number; shiftSales: number }>(() => {
+    const cached = getCached<{ id: string; openingFloat: number; shiftSales: number }>(regShiftKey);
+    return cached?.data || {
+      id: 'Shift #01',
+      openingFloat: 2000,
+      shiftSales: 0,
+    };
   });
 
-  // Load products INSTANTLY from local IndexedDB first (0ms paint), then sync silently from Supabase
-  const loadProducts = async () => {
-    const [localProds, shifts, orders] = await Promise.all([
-      activeBrandId
-        ? db.products.where('brandId').equals(activeBrandId).toArray()
-        : db.products.toArray(),
-      activeBrandId
-        ? db.shifts.where('brandId').equals(activeBrandId).toArray()
-        : db.shifts.toArray(),
-      activeBrandId
-        ? db.orders.where('brandId').equals(activeBrandId).toArray()
-        : db.orders.toArray(),
-    ]);
+  // Load products INSTANTLY from SWR cache / local IndexedDB (0ms paint), refresh silently only when stale
+  const loadProducts = async (forceRefresh = false) => {
+    const cacheKey = `products:${activeBrandId || 'default'}`;
+    const shiftKey = `register_shift:${activeBrandId || 'default'}`;
+    const cachedProds = getCached<Product[]>(cacheKey);
+    const cachedShift = getCached<{ id: string; openingFloat: number; shiftSales: number }>(shiftKey);
 
-    // Immediately show cached local products & shift info with zero waiting
-    setProducts(localProds);
-
-    const openShift = shifts.find((s) => s.status === 'OPEN') || shifts[0];
-    const totalSales = orders.reduce((sum, o) => sum + (o.grandTotal || 0), 0);
-    if (openShift) {
-      setActiveShiftInfo({
-        id: openShift.shiftNumber || 'Shift #01',
-        openingFloat: openShift.openingFloat || 2000,
-        shiftSales: totalSales,
-      });
+    if (cachedProds?.data) {
+      setProducts(cachedProds.data.filter((p) => p.isActive !== false));
+    }
+    if (cachedShift?.data) {
+      setActiveShiftInfo(cachedShift.data);
     }
 
-    // Background refresh from Supabase (updates UI silently only if fresh remote products arrive)
+    // Read IndexedDB only when memory/session cache doesn't already have products
+    if (!cachedProds?.data || forceRefresh) {
+      const [localProds, shifts, orders] = await Promise.all([
+        activeBrandId
+          ? db.products.where('brandId').equals(activeBrandId).toArray()
+          : db.products.toArray(),
+        activeBrandId
+          ? db.shifts.where('brandId').equals(activeBrandId).toArray()
+          : db.shifts.toArray(),
+        activeBrandId
+          ? db.orders.where('brandId').equals(activeBrandId).toArray()
+          : db.orders.toArray(),
+      ]);
+
+      const activeLocal = localProds.filter((p) => p.isActive !== false);
+      if (activeLocal.length > 0 || !cachedProds?.data) {
+        setProducts(activeLocal);
+      }
+
+      const openShift = shifts.find((s) => s.status === 'OPEN') || shifts[0];
+      const totalSales = orders.reduce((sum, o) => sum + (o.grandTotal || 0), 0);
+      if (openShift) {
+        const shiftInfo = {
+          id: openShift.shiftNumber || 'Shift #01',
+          openingFloat: openShift.openingFloat || 2000,
+          shiftSales: totalSales,
+        };
+        setActiveShiftInfo(shiftInfo);
+        setCached(shiftKey, shiftInfo);
+      }
+    }
+
+    // Skip redundant Supabase roundtrip if cache is still fresh (< 30s)
+    if (!forceRefresh && isCacheFresh(cacheKey, 30_000)) {
+      return;
+    }
+
+    // Background refresh from Supabase (updates UI silently & prunes deleted rows from Dexie)
     try {
-      const apiRes = await fetch('/api/pos/products');
+      const apiRes = await fetch('/api/pos/products', { cache: 'no-store' });
       if (apiRes.ok) {
         const apiData = await apiRes.json();
         if (apiData?.success && Array.isArray(apiData.products) && !apiData.isLocalOnly) {
-          const remoteProds: Product[] = apiData.products.map((p: any) => ({
-            id: p.id,
-            brandId: p.brandId || activeBrandId,
-            barcode: p.barcode,
-            sku: p.sku || '',
-            title: p.title,
-            brand: p.brand || '',
-            category: p.category || 'General',
-            unit: p.unit || 'Pcs',
-            costPrice: Number(p.costPrice || 0),
-            mrp: Number(p.mrp || p.sellingPrice || 0),
-            sellingPrice: Number(p.sellingPrice || 0),
-            taxRate: Number(p.taxRate || 5),
-            stock: Number(p.stock || 0),
-            lowStockThreshold: Number(p.lowStockThreshold || 10),
-            image: p.image || undefined,
-            isActive: p.isActive !== false,
-          }));
+          const remoteProds: Product[] = apiData.products
+            .filter((p: any) => p.isActive !== false)
+            .map((p: any) => ({
+              id: p.id,
+              brandId: p.brandId || activeBrandId,
+              barcode: p.barcode,
+              sku: p.sku || '',
+              title: p.title,
+              brand: p.brand || '',
+              category: p.category || 'General',
+              unit: p.unit || 'Pcs',
+              costPrice: Number(p.costPrice || 0),
+              mrp: Number(p.mrp || p.sellingPrice || 0),
+              sellingPrice: Number(p.sellingPrice || 0),
+              taxRate: Number(p.taxRate || 5),
+              stock: Number(p.stock || 0),
+              lowStockThreshold: Number(p.lowStockThreshold || 10),
+              image: p.image || undefined,
+              isActive: true,
+            }));
           setProducts(remoteProds);
+          setCached(cacheKey, remoteProds);
+          // Prune deleted products from local Dexie cache
+          const remoteIds = new Set(remoteProds.map((p) => p.id));
+          const allLocal = await db.products.toArray();
+          const staleIds = allLocal
+            .filter((p) => !remoteIds.has(p.id) && (!activeBrandId || p.brandId === activeBrandId || p.brandId === ''))
+            .map((p) => p.id);
+          if (staleIds.length > 0) {
+            await db.products.bulkDelete(staleIds).catch(() => {});
+          }
           if (remoteProds.length > 0) {
-            db.products.bulkPut(remoteProds).catch(() => {});
+            await db.products.bulkPut(remoteProds).catch(() => {});
           }
         }
       }
@@ -179,7 +224,12 @@ export default function PosRegisterPage() {
             isActive: true,
           };
           await db.products.put(synced).catch(() => {});
-          setProducts((prev) => [synced, ...prev]);
+          setProducts((prev) => {
+            const next = [synced, ...prev];
+            setCached(`products:${activeBrandId || 'default'}`, next);
+            return next;
+          });
+          invalidateCached('barcode_studio:', true);
           const added = addItem(synced);
           if (added) triggerCartFlash();
           return;
