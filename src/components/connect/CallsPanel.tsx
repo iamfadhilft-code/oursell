@@ -1,7 +1,10 @@
 'use client';
 import React, { useEffect, useState } from 'react';
 import type { CallRecord, CallType, StaffMemberSummary } from '@/types/connect';
+import { getCached, setCached } from '@/lib/clientCache';
 import { Phone, Video, PhoneIncoming, PhoneMissed, PhoneOutgoing, Users } from 'lucide-react';
+
+const CALLS_CACHE_KEY = 'connect_calls_v1';
 
 export function CallsPanel({
   currentStaffId,
@@ -16,16 +19,21 @@ export function CallsPanel({
     isGroup: boolean;
   }) => void;
 }) {
-  const [calls, setCalls] = useState<CallRecord[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [calls, setCalls] = useState<CallRecord[]>(() => getCached<CallRecord[]>(CALLS_CACHE_KEY)?.data || []);
+  const [loading, setLoading] = useState(() => !getCached<CallRecord[]>(CALLS_CACHE_KEY));
   const [selectedGroupStaff, setSelectedGroupStaff] = useState<string[]>([]);
 
   const loadCalls = async () => {
-    setLoading(true);
+    const hasCache = Boolean(getCached<CallRecord[]>(CALLS_CACHE_KEY));
+    if (!hasCache) setLoading(true);
     try {
       const res = await fetch('/api/connect/calls');
       const data = await res.json();
-      if (data.success) setCalls(data.calls || []);
+      if (data.success) {
+        const nextCalls = data.calls || [];
+        setCalls(nextCalls);
+        setCached(CALLS_CACHE_KEY, nextCalls);
+      }
     } finally {
       setLoading(false);
     }

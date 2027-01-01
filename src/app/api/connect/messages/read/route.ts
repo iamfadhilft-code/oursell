@@ -17,6 +17,34 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, error: 'Valid conversationId is required.' }, { status: 400 });
     }
 
+    if (ctx.session.sessionToken) {
+      const { data: rpcRes, error: rpcErr } = await (ctx.supabase as any).rpc(
+        'rpc_connect_mark_messages_read',
+        {
+          p_session_token: ctx.session.sessionToken,
+          p_conversation_id: conversationId,
+          p_message_ids: messageIds.length > 0 ? messageIds : null,
+        }
+      );
+      if (rpcErr) {
+        return NextResponse.json(
+          { success: false, error: rpcErr.message || 'Failed to mark messages as read.' },
+          { status: 500 }
+        );
+      }
+      if (rpcRes) {
+        const status =
+          rpcRes.code === 'UNAUTHORIZED'
+            ? 401
+            : rpcRes.code === 'FORBIDDEN'
+            ? 403
+            : rpcRes.success
+            ? 200
+            : 400;
+        return NextResponse.json(rpcRes, { status });
+      }
+    }
+
     const { data: membership } = await ctx.supabase
       .from('conversation_members')
       .select('id')

@@ -18,13 +18,15 @@ export async function GET(request: NextRequest) {
   }
 
   // Prefer session-token-verified SECURITY DEFINER RPC (works without SUPABASE_SERVICE_ROLE_KEY)
-  if (ctx.session.sessionToken && !before && !search) {
+  if (ctx.session.sessionToken) {
     const { data: rpcRes, error: rpcErr } = await (ctx.supabase as any).rpc(
       'rpc_connect_list_messages',
       {
         p_session_token: ctx.session.sessionToken,
         p_conversation_id: conversationId,
         p_limit: limit,
+        p_before: before || null,
+        p_search: search || null,
       }
     );
     if (!rpcErr && rpcRes?.success) {

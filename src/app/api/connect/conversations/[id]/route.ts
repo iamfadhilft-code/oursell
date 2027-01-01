@@ -15,6 +15,41 @@ export async function PATCH(
   }
 
   try {
+    const body = await request.json();
+
+    if (ctx.session.sessionToken) {
+      const action = typeof body.action === 'string' ? body.action : '';
+      const { data: rpcRes, error: rpcErr } = await (ctx.supabase as any).rpc(
+        'rpc_connect_update_conversation',
+        {
+          p_session_token: ctx.session.sessionToken,
+          p_conversation_id: conversationId,
+          p_action: action,
+          p_payload: body,
+        }
+      );
+      if (rpcErr) {
+        return NextResponse.json(
+          { success: false, error: rpcErr.message || 'Failed to update conversation.' },
+          { status: 500 }
+        );
+      }
+      if (rpcRes) {
+        if (rpcRes.success) {
+          return NextResponse.json(rpcRes);
+        }
+        const status =
+          rpcRes.code === 'UNAUTHORIZED'
+            ? 401
+            : rpcRes.code === 'FORBIDDEN'
+            ? 403
+            : rpcRes.code === 'NOT_FOUND'
+            ? 404
+            : 400;
+        return NextResponse.json(rpcRes, { status });
+      }
+    }
+
     const { data: conv } = await ctx.supabase
       .from('conversations')
       .select('*')
@@ -36,8 +71,6 @@ export async function PATCH(
     if (!myMembership) {
       return NextResponse.json({ success: false, error: 'You are not a member of this conversation.' }, { status: 403 });
     }
-
-    const body = await request.json();
 
     // Any member can update their own mute preference
     if (body.action === 'mute') {
@@ -181,6 +214,27 @@ export async function DELETE(
   const { id: conversationId } = await context.params;
   if (!isValidUuid(conversationId)) {
     return NextResponse.json({ success: false, error: 'Invalid conversation ID.' }, { status: 400 });
+  }
+
+  if (ctx.session.sessionToken) {
+    const { data: rpcRes, error: rpcErr } = await (ctx.supabase as any).rpc(
+      'rpc_connect_update_conversation',
+      {
+        p_session_token: ctx.session.sessionToken,
+        p_conversation_id: conversationId,
+        p_action: 'leave',
+        p_payload: {},
+      }
+    );
+    if (rpcErr) {
+      return NextResponse.json(
+        { success: false, error: rpcErr.message || 'Failed to leave group.' },
+        { status: 500 }
+      );
+    }
+    if (rpcRes) {
+      return NextResponse.json(rpcRes, { status: rpcRes.success ? 200 : 400 });
+    }
   }
 
   // Leave group

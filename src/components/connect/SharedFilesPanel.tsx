@@ -2,7 +2,16 @@
 import React, { useEffect, useState } from 'react';
 import { getSupabaseBrowserClient } from '@/lib/supabase/client';
 import { useBrandAuthStore } from '@/store/useBrandAuthStore';
+import { getCached, setCached } from '@/lib/clientCache';
 import type { StorageFileRecord, StorageUsageSummary } from '@/types/connect';
+
+const FILES_CACHE_KEY = 'connect_files_v1';
+interface CachedFilesPayload {
+  files: StorageFileRecord[];
+  usage: StorageUsageSummary | null;
+  r2Configured: boolean;
+  missingEnvVars: string[];
+}
 import {
   HardDrive,
   Upload,
@@ -30,11 +39,12 @@ export function SharedFilesPanel({
   currentStaffId: string;
   isAdmin: boolean;
 }) {
-  const [files, setFiles] = useState<StorageFileRecord[]>([]);
-  const [usage, setUsage] = useState<StorageUsageSummary | null>(null);
-  const [r2Configured, setR2Configured] = useState(true);
-  const [missingEnvVars, setMissingEnvVars] = useState<string[]>([]);
-  const [loading, setLoading] = useState(true);
+  const initialCache = getCached<CachedFilesPayload>(FILES_CACHE_KEY)?.data;
+  const [files, setFiles] = useState<StorageFileRecord[]>(() => initialCache?.files || []);
+  const [usage, setUsage] = useState<StorageUsageSummary | null>(() => initialCache?.usage || null);
+  const [r2Configured, setR2Configured] = useState(() => initialCache?.r2Configured ?? true);
+  const [missingEnvVars, setMissingEnvVars] = useState<string[]>(() => initialCache?.missingEnvVars || []);
+  const [loading, setLoading] = useState(() => !initialCache);
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -54,8 +64,10 @@ export function SharedFilesPanel({
     }
   };
 
-  const loadFiles = async () => {
-    setLoading(true);
+  const loadFiles = async (silent = false) => {
+    if (!silent && !getCached<CachedFilesPayload>(FILES_CACHE_KEY)) {
+      setLoading(true);
+    }
     try {
       let headers = await buildAuthHeaders();
       let res = await fetch('/api/storage/r2/files', { cache: 'no-store', headers });
@@ -69,10 +81,17 @@ export function SharedFilesPanel({
       }
       const data = await res.json().catch(() => null);
       if (data?.success) {
-        setFiles(data.files || []);
-        setUsage(data.usage || null);
-        setR2Configured(Boolean(data.r2Configured));
-        setMissingEnvVars(Array.isArray(data.missingEnvVars) ? data.missingEnvVars : []);
+        const payload: CachedFilesPayload = {
+          files: data.files || [],
+          usage: data.usage || null,
+          r2Configured: Boolean(data.r2Configured),
+          missingEnvVars: Array.isArray(data.missingEnvVars) ? data.missingEnvVars : [],
+        };
+        setFiles(payload.files);
+        setUsage(payload.usage);
+        setR2Configured(payload.r2Configured);
+        setMissingEnvVars(payload.missingEnvVars);
+        setCached(FILES_CACHE_KEY, payload);
         setErrorMsg(null);
       } else {
         setErrorMsg(data?.error || 'Failed to load shared files.');

@@ -2,6 +2,7 @@
 import React, { useEffect, useState, useRef, useCallback } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { getSupabaseBrowserClient } from '@/lib/supabase/client';
+import { getCached, setCached } from '@/lib/clientCache';
 import { usePosStore } from '@/store/usePosStore';
 import { useBrandAuthStore } from '@/store/useBrandAuthStore';
 import { useRoleAccess } from '@/hooks/useRoleAccess';
@@ -47,6 +48,14 @@ import {
 type CommTab = 'chats' | 'private' | 'groups' | 'calls' | 'files';
 
 const QUICK_EMOJIS = ['👍', '❤️', '😂', '✅', '🎉'];
+const CONNECT_WORKSPACE_CACHE_KEY = 'connect_workspace_v1';
+const connectMsgsCacheKey = (convId: string) => `connect_msgs_v1:${convId}`;
+
+interface CachedWorkspace {
+  currentStaffId: string;
+  staffList: StaffMemberSummary[];
+  conversations: Conversation[];
+}
 
 export function CommunicationWorkspace() {
   const searchParams = useSearchParams();
@@ -60,14 +69,19 @@ export function CommunicationWorkspace() {
   const [activeTab, setActiveTab] = useState<CommTab>(
     ['chats', 'private', 'groups', 'calls', 'files'].includes(initialTab) ? initialTab : 'chats'
   );
-  const [currentStaffId, setCurrentStaffId] = useState<string>('');
-  const [staffList, setStaffList] = useState<StaffMemberSummary[]>([]);
-  const [conversations, setConversations] = useState<Conversation[]>([]);
+  const initialWorkspace = getCached<CachedWorkspace>(CONNECT_WORKSPACE_CACHE_KEY)?.data;
+  const [currentStaffId, setCurrentStaffId] = useState<string>(() => initialWorkspace?.currentStaffId || '');
+  const [staffList, setStaffList] = useState<StaffMemberSummary[]>(() => initialWorkspace?.staffList || []);
+  const [conversations, setConversations] = useState<Conversation[]>(() => initialWorkspace?.conversations || []);
   const [selectedConvId, setSelectedConvId] = useState<string | null>(initialConvId);
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [messages, setMessages] = useState<ChatMessage[]>(() =>
+    initialConvId ? getCached<ChatMessage[]>(connectMsgsCacheKey(initialConvId))?.data || [] : []
+  );
   const [hasMoreMessages, setHasMoreMessages] = useState(false);
-  const [loadingConvs, setLoadingConvs] = useState(true);
+  const [loadingConvs, setLoadingConvs] = useState(() => !initialWorkspace);
   const [loadingMsgs, setLoadingMsgs] = useState(false);
+  const currentStaffIdRef = useRef<string>(initialWorkspace?.currentStaffId || '');
+  currentStaffIdRef.current = currentStaffId;
 
   const [convSearch, setConvSearch] = useState('');
   const [msgSearchOpen, setMsgSearchOpen] = useState(false);
@@ -147,12 +161,28 @@ export function CommunicationWorkspace() {
       const staffData = await staffRes.json().catch(() => null);
       const convData = await convRes.json().catch(() => null);
 
+      let nextStaffList = staffList;
+      let nextStaffId = currentStaffIdRef.current;
+      let nextConvs = conversations;
+
       if (staffData?.success) {
-        setStaffList(staffData.staff || []);
-        setCurrentStaffId(staffData.currentStaffId || '');
+        nextStaffList = staffData.staff || [];
+        nextStaffId = staffData.currentStaffId || '';
+        setStaffList(nextStaffList);
+        setCurrentStaffId(nextStaffId);
+        currentStaffIdRef.current = nextStaffId;
       }
       if (convData?.success) {
-        setConversations(convData.conversations || []);
+        nextConvs = convData.conversations || [];
+        setConversations(nextConvs);
+      }
+
+      if (staffData?.success && convData?.success) {
+        setCached<CachedWorkspace>(CONNECT_WORKSPACE_CACHE_KEY, {
+          currentStaffId: nextStaffId,
+          staffList: nextStaffList,
+          conversations: nextConvs,
+        });
       }
 
       if (!staffRes.ok || !convRes.ok || !staffData?.success || !convData?.success) {
@@ -173,25 +203,36 @@ export function CommunicationWorkspace() {
     loadDirectoryAndConversations();
   }, [loadDirectoryAndConversations]);
 
-  // Load messages when selected conversation changes
+  // Load messages when selected conversation changes (SWR: never flash loader if cached)
   const loadMessages = useCallback(
-    async (convId: string, search = '') => {
-      setLoadingMsgs(true);
+    async (convId: string, search = '', options?: { silent?: boolean }) => {
+      const cacheKey = connectMsgsCacheKey(convId);
+      const cached = !search ? getCached<ChatMessage[]>(cacheKey)?.data : null;
+      if (cached && !options?.silent) {
+        setMessages(cached);
+      }
+      if (!options?.silent && !cached) {
+        setLoadingMsgs(true);
+      }
       try {
         const qs = new URLSearchParams({ conversationId: convId, limit: '40' });
         if (search) qs.set('search', search);
-        const res = await fetch(`/api/connect/messages?${qs.toString()}`);
+        const res = await fetch(`/api/connect/messages?${qs.toString()}`, { cache: 'no-store' });
         const data = await res.json();
         if (data.success) {
           const loaded: ChatMessage[] = data.messages || [];
           setMessages(loaded);
           setHasMoreMessages(Boolean(data.hasMore));
+          if (!search) {
+            setCached(cacheKey, loaded);
+          }
 
-          // Mark as read
+          // Mark as read silently
+          const myId = currentStaffIdRef.current;
           const unreadIds = loaded
-            .filter((m) => m.sender_id !== currentStaffId)
+            .filter((m) => myId && m.sender_id !== myId)
             .map((m) => m.id);
-          if (unreadIds.length > 0) {
+          if (unreadIds.length > 0 && !search) {
             fetch('/api/connect/messages/read', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
@@ -206,7 +247,7 @@ export function CommunicationWorkspace() {
         setLoadingMsgs(false);
       }
     },
-    [currentStaffId]
+    []
   );
 
   useEffect(() => {
@@ -227,7 +268,7 @@ export function CommunicationWorkspace() {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages.length]);
 
-  // Realtime subscription for active conversation (messages + typing)
+  // Realtime subscription for active conversation (messages + updates + typing)
   useEffect(() => {
     if (!selectedConvId || !activeBrandId) return;
     const supabase = getSupabaseBrowserClient();
@@ -240,11 +281,14 @@ export function CommunicationWorkspace() {
 
     channel
       .on('broadcast', { event: 'new-message' }, () => {
-        loadMessages(selectedConvId, msgSearchQuery);
+        loadMessages(selectedConvId, msgSearchQuery, { silent: true });
         loadDirectoryAndConversations();
       })
+      .on('broadcast', { event: 'message-updated' }, () => {
+        loadMessages(selectedConvId, msgSearchQuery, { silent: true });
+      })
       .on('broadcast', { event: 'typing' }, ({ payload }) => {
-        if (!payload?.staffId || payload.staffId === currentStaffId) return;
+        if (!payload?.staffId || payload.staffId === currentStaffIdRef.current) return;
         setTypingUsers((prev) => ({ ...prev, [payload.staffId]: payload.name || 'Someone' }));
         setTimeout(() => {
           setTypingUsers((prev) => {
@@ -260,7 +304,7 @@ export function CommunicationWorkspace() {
       supabase.removeChannel(channel);
       convChannelRef.current = null;
     };
-  }, [selectedConvId, activeBrandId, currentStaffId, loadMessages, loadDirectoryAndConversations, msgSearchQuery]);
+  }, [selectedConvId, activeBrandId, loadMessages, loadDirectoryAndConversations, msgSearchQuery]);
 
   const handleLoadOlder = async () => {
     if (!selectedConvId || messages.length === 0) return;
@@ -292,45 +336,127 @@ export function CommunicationWorkspace() {
     if (e) e.preventDefault();
     if (!selectedConvId || (!composerText.trim() && !editingMsg)) return;
 
+    const convId = selectedConvId;
+    const text = composerText.trim();
+    if (!text) return;
+
     setSending(true);
     setErrorBanner(null);
 
     try {
       if (editingMsg) {
-        const res = await fetch(`/api/connect/messages/${editingMsg.id}`, {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ action: 'edit', content: composerText }),
-        });
-        const data = await res.json();
-        if (!data.success) throw new Error(data.error);
+        const targetId = editingMsg.id;
+        const prevMessages = messages;
+        const nowIso = new Date().toISOString();
+        const optimistic = messages.map((m) =>
+          m.id === targetId ? { ...m, content: text, edited_at: nowIso } : m
+        );
+        setMessages(optimistic);
+        if (!msgSearchQuery) setCached(connectMsgsCacheKey(convId), optimistic);
         setEditingMsg(null);
         setComposerText('');
-        await loadMessages(selectedConvId, msgSearchQuery);
+
+        const res = await fetch(`/api/connect/messages/${targetId}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'edit', content: text }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          setMessages(prevMessages);
+          if (!msgSearchQuery) setCached(connectMsgsCacheKey(convId), prevMessages);
+          throw new Error(data.error || 'Failed to edit message.');
+        }
+        convChannelRef.current?.send({
+          type: 'broadcast',
+          event: 'message-updated',
+          payload: { messageId: targetId },
+        });
       } else {
+        const tempId = `temp-${Date.now()}`;
+        const nowIso = new Date().toISOString();
+        const currentReply = replyTo;
+        const optimisticMsg: ChatMessage = {
+          id: tempId,
+          conversation_id: convId,
+          business_id: activeBrandId || '',
+          sender_id: currentStaffId,
+          content: text,
+          message_type: 'text',
+          reply_to_id: currentReply?.id || null,
+          reply_to: currentReply
+            ? {
+                id: currentReply.id,
+                sender_id: currentReply.sender_id,
+                sender_name: currentReply.sender?.name || 'Staff',
+                content: currentReply.deleted_at ? 'Message deleted' : currentReply.content,
+                message_type: currentReply.message_type,
+              }
+            : null,
+          reactions: {},
+          is_pinned: false,
+          pinned_by: null,
+          edited_at: null,
+          deleted_at: null,
+          deleted_by: null,
+          created_at: nowIso,
+          updated_at: nowIso,
+          sender: staffList.find((s) => s.id === currentStaffId),
+          attachments: [],
+          reads: [],
+        };
+
+        const prevMessages = messages;
+        const withTemp = [...messages, optimisticMsg];
+        setMessages(withTemp);
+        setComposerText('');
+        setReplyTo(null);
+
         const res = await fetch('/api/connect/messages', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            conversationId: selectedConvId,
-            content: composerText,
+            conversationId: convId,
+            content: text,
             messageType: 'text',
-            replyToId: replyTo?.id || null,
+            replyToId: currentReply?.id || null,
           }),
         });
         const data = await res.json();
-        if (!data.success) throw new Error(data.error);
-        setComposerText('');
-        setReplyTo(null);
+        if (!res.ok || !data.success) {
+          setMessages(prevMessages);
+          setComposerText(text);
+          if (currentReply) setReplyTo(currentReply);
+          throw new Error(data.error || 'Failed to send message.');
+        }
+
+        const savedMsg: ChatMessage = {
+          ...optimisticMsg,
+          ...(data.message || {}),
+          id: data.message?.id || tempId,
+        };
+        setMessages((prev) => {
+          const updated = prev.map((m) => (m.id === tempId ? savedMsg : m));
+          if (!msgSearchQuery) setCached(connectMsgsCacheKey(convId), updated);
+          return updated;
+        });
+        setConversations((prev) =>
+          prev.map((c) =>
+            c.id === convId
+              ? {
+                  ...c,
+                  last_message_at: savedMsg.created_at,
+                  last_message_preview: text.slice(0, 120),
+                }
+              : c
+          )
+        );
+
         convChannelRef.current?.send({
           type: 'broadcast',
           event: 'new-message',
-          payload: { messageId: data.message?.id },
+          payload: { messageId: savedMsg.id },
         });
-        await Promise.all([
-          loadMessages(selectedConvId, msgSearchQuery),
-          loadDirectoryAndConversations(),
-        ]);
       }
     } catch (err) {
       setErrorBanner(err instanceof Error ? err.message : 'Failed to send message.');
@@ -409,36 +535,135 @@ export function CommunicationWorkspace() {
   };
 
   const handleReact = async (messageId: string, emoji: string) => {
-    const res = await fetch(`/api/connect/messages/${messageId}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action: 'react', emoji }),
-    });
-    const data = await res.json();
-    if (data.success && selectedConvId) {
-      loadMessages(selectedConvId, msgSearchQuery);
+    if (!selectedConvId) return;
+    const convId = selectedConvId;
+    const myId = currentStaffIdRef.current;
+    const prevMessages = messages;
+    setErrorBanner(null);
+
+    if (myId) {
+      const optimistic = messages.map((m) => {
+        if (m.id !== messageId) return m;
+        const reactions = { ...(m.reactions || {}) };
+        const list = Array.isArray(reactions[emoji]) ? [...reactions[emoji]] : [];
+        const idx = list.indexOf(myId);
+        if (idx >= 0) list.splice(idx, 1);
+        else list.push(myId);
+        if (list.length === 0) delete reactions[emoji];
+        else reactions[emoji] = list;
+        return { ...m, reactions };
+      });
+      setMessages(optimistic);
+      if (!msgSearchQuery) setCached(connectMsgsCacheKey(convId), optimistic);
+    }
+
+    try {
+      const res = await fetch(`/api/connect/messages/${messageId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'react', emoji }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.success) {
+        setMessages(prevMessages);
+        if (!msgSearchQuery) setCached(connectMsgsCacheKey(convId), prevMessages);
+        setErrorBanner(data?.error || 'Could not react to message.');
+        return;
+      }
+      if (data.message?.reactions) {
+        setMessages((prev) => {
+          const updated = prev.map((m) =>
+            m.id === messageId ? { ...m, reactions: data.message.reactions } : m
+          );
+          if (!msgSearchQuery) setCached(connectMsgsCacheKey(convId), updated);
+          return updated;
+        });
+      }
+      convChannelRef.current?.send({
+        type: 'broadcast',
+        event: 'message-updated',
+        payload: { messageId },
+      });
+    } catch {
+      setMessages(prevMessages);
+      if (!msgSearchQuery) setCached(connectMsgsCacheKey(convId), prevMessages);
+      setErrorBanner('Network error reacting to message.');
     }
   };
 
   const handlePin = async (messageId: string) => {
-    const res = await fetch(`/api/connect/messages/${messageId}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action: 'pin' }),
-    });
-    const data = await res.json();
-    if (data.success && selectedConvId) {
-      loadMessages(selectedConvId, msgSearchQuery);
+    if (!selectedConvId) return;
+    const convId = selectedConvId;
+    const myId = currentStaffIdRef.current;
+    const prevMessages = messages;
+    setErrorBanner(null);
+
+    const optimistic = messages.map((m) =>
+      m.id === messageId
+        ? { ...m, is_pinned: !m.is_pinned, pinned_by: !m.is_pinned ? myId || null : null }
+        : m
+    );
+    setMessages(optimistic);
+    if (!msgSearchQuery) setCached(connectMsgsCacheKey(convId), optimistic);
+
+    try {
+      const res = await fetch(`/api/connect/messages/${messageId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'pin' }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.success) {
+        setMessages(prevMessages);
+        if (!msgSearchQuery) setCached(connectMsgsCacheKey(convId), prevMessages);
+        setErrorBanner(data?.error || 'Could not pin/unpin message.');
+        return;
+      }
+      convChannelRef.current?.send({
+        type: 'broadcast',
+        event: 'message-updated',
+        payload: { messageId },
+      });
+    } catch {
+      setMessages(prevMessages);
+      if (!msgSearchQuery) setCached(connectMsgsCacheKey(convId), prevMessages);
+      setErrorBanner('Network error pinning message.');
     }
   };
 
   const handleDeleteMsg = async (messageId: string) => {
-    const res = await fetch(`/api/connect/messages/${messageId}`, { method: 'DELETE' });
-    const data = await res.json();
-    if (data.success && selectedConvId) {
-      loadMessages(selectedConvId, msgSearchQuery);
-    } else if (data.error) {
-      setErrorBanner(data.error);
+    if (!selectedConvId) return;
+    const convId = selectedConvId;
+    const prevMessages = messages;
+    const nowIso = new Date().toISOString();
+    setErrorBanner(null);
+
+    const optimistic = messages.map((m) =>
+      m.id === messageId
+        ? { ...m, content: null, deleted_at: nowIso, deleted_by: currentStaffIdRef.current || null, is_pinned: false }
+        : m
+    );
+    setMessages(optimistic);
+    if (!msgSearchQuery) setCached(connectMsgsCacheKey(convId), optimistic);
+
+    try {
+      const res = await fetch(`/api/connect/messages/${messageId}`, { method: 'DELETE' });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.success) {
+        setMessages(prevMessages);
+        if (!msgSearchQuery) setCached(connectMsgsCacheKey(convId), prevMessages);
+        setErrorBanner(data?.error || 'Could not delete message.');
+        return;
+      }
+      convChannelRef.current?.send({
+        type: 'broadcast',
+        event: 'message-updated',
+        payload: { messageId },
+      });
+    } catch {
+      setMessages(prevMessages);
+      if (!msgSearchQuery) setCached(connectMsgsCacheKey(convId), prevMessages);
+      setErrorBanner('Network error deleting message.');
     }
   };
 
@@ -901,7 +1126,7 @@ export function CommunicationWorkspace() {
                   {loadingMsgs ? (
                     <div className="text-center py-8 text-xs text-[#77716C]">Loading messages...</div>
                   ) : (
-                    messages.map((m) => {
+                    messages.map((m, msgIndex) => {
                       const isMine = m.sender_id === currentStaffId;
                       if (m.message_type === 'system' || m.message_type === 'call_log') {
                         return (
@@ -1016,57 +1241,72 @@ export function CommunicationWorkspace() {
                                 ))}
                             </div>
 
-                            {/* Hover Actions */}
-                            {!m.deleted_at && (
+                            {/* Hover Actions (opens below on top message so header never clips it, zero gap to prevent hover drop) */}
+                            {!m.deleted_at && !m.id.startsWith('temp-') && (
                               <div
-                                className={`hidden group-hover:flex items-center gap-0.5 absolute -top-7 ${
-                                  isMine ? 'right-0' : 'left-0'
-                                } bg-white border border-[#E9E0D3] rounded-xl px-1.5 py-1 shadow-md z-10`}
+                                className={`hidden group-hover:flex group-focus-within:flex absolute ${
+                                  msgIndex === 0 ? 'top-full pt-1' : 'bottom-full pb-1'
+                                } ${isMine ? 'right-0' : 'left-0'} z-20`}
                               >
-                                {QUICK_EMOJIS.map((em) => (
+                                <div className="flex items-center gap-0.5 bg-white border border-[#E9E0D3] rounded-xl px-1.5 py-1 shadow-md">
+                                  {QUICK_EMOJIS.map((em) => (
+                                    <button
+                                      key={em}
+                                      type="button"
+                                      aria-label={`React ${em}`}
+                                      onClick={() => handleReact(m.id, em)}
+                                      className="px-1 py-0.5 rounded-lg hover:bg-[#FAF3E6] hover:scale-110 transition text-xs"
+                                    >
+                                      {em}
+                                    </button>
+                                  ))}
                                   <button
-                                    key={em}
-                                    onClick={() => handleReact(m.id, em)}
-                                    className="px-1 hover:scale-125 transition text-xs"
+                                    type="button"
+                                    aria-label="Reply"
+                                    onClick={() => setReplyTo(m)}
+                                    className="p-1 rounded-lg text-[#77716C] hover:text-[#25A56A] hover:bg-[#E9F8F0]"
+                                    title="Reply"
                                   >
-                                    {em}
+                                    <Reply className="w-3.5 h-3.5" />
                                   </button>
-                                ))}
-                                <button
-                                  onClick={() => setReplyTo(m)}
-                                  className="p-1 text-[#77716C] hover:text-[#25A56A]"
-                                  title="Reply"
-                                >
-                                  <Reply className="w-3.5 h-3.5" />
-                                </button>
-                                <button
-                                  onClick={() => handlePin(m.id)}
-                                  className="p-1 text-[#77716C] hover:text-amber-600"
-                                  title={m.is_pinned ? 'Unpin' : 'Pin'}
-                                >
-                                  <Pin className="w-3.5 h-3.5" />
-                                </button>
-                                {isMine && (
                                   <button
-                                    onClick={() => {
-                                      setEditingMsg(m);
-                                      setComposerText(m.content || '');
-                                    }}
-                                    className="p-1 text-[#77716C] hover:text-[#25A56A]"
-                                    title="Edit"
+                                    type="button"
+                                    aria-label={m.is_pinned ? 'Unpin' : 'Pin'}
+                                    onClick={() => handlePin(m.id)}
+                                    className={`p-1 rounded-lg hover:bg-amber-50 ${
+                                      m.is_pinned ? 'text-amber-600' : 'text-[#77716C] hover:text-amber-600'
+                                    }`}
+                                    title={m.is_pinned ? 'Unpin' : 'Pin'}
                                   >
-                                    <Pencil className="w-3.5 h-3.5" />
+                                    <Pin className="w-3.5 h-3.5" />
                                   </button>
-                                )}
-                                {(isMine || isGroupAdmin) && (
-                                  <button
-                                    onClick={() => handleDeleteMsg(m.id)}
-                                    className="p-1 text-[#77716C] hover:text-red-600"
-                                    title="Delete"
-                                  >
-                                    <Trash2 className="w-3.5 h-3.5" />
-                                  </button>
-                                )}
+                                  {isMine && (
+                                    <button
+                                      type="button"
+                                      aria-label="Edit"
+                                      onClick={() => {
+                                        setEditingMsg(m);
+                                        setReplyTo(null);
+                                        setComposerText(m.content || '');
+                                      }}
+                                      className="p-1 rounded-lg text-[#77716C] hover:text-[#25A56A] hover:bg-[#E9F8F0]"
+                                      title="Edit"
+                                    >
+                                      <Pencil className="w-3.5 h-3.5" />
+                                    </button>
+                                  )}
+                                  {(isMine || isGroupAdmin) && (
+                                    <button
+                                      type="button"
+                                      aria-label="Delete"
+                                      onClick={() => handleDeleteMsg(m.id)}
+                                      className="p-1 rounded-lg text-[#77716C] hover:text-red-600 hover:bg-red-50"
+                                      title="Delete"
+                                    >
+                                      <Trash2 className="w-3.5 h-3.5" />
+                                    </button>
+                                  )}
+                                </div>
                               </div>
                             )}
                           </div>

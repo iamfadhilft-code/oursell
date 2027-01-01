@@ -15,6 +15,43 @@ export async function PATCH(
   }
 
   try {
+    const body = await request.json();
+
+    // Prefer session-token-verified SECURITY DEFINER RPC (works without SUPABASE_SERVICE_ROLE_KEY)
+    if (ctx.session.sessionToken) {
+      const action = typeof body.action === 'string' ? body.action : '';
+      const { data: rpcRes, error: rpcErr } = await (ctx.supabase as any).rpc(
+        'rpc_connect_update_message',
+        {
+          p_session_token: ctx.session.sessionToken,
+          p_message_id: messageId,
+          p_action: action,
+          p_content: typeof body.content === 'string' ? body.content : null,
+          p_emoji: typeof body.emoji === 'string' ? body.emoji : null,
+        }
+      );
+      if (rpcErr) {
+        return NextResponse.json(
+          { success: false, error: rpcErr.message || 'Failed to update message.' },
+          { status: 500 }
+        );
+      }
+      if (rpcRes) {
+        if (rpcRes.success) {
+          return NextResponse.json(rpcRes);
+        }
+        const status =
+          rpcRes.code === 'UNAUTHORIZED'
+            ? 401
+            : rpcRes.code === 'FORBIDDEN'
+            ? 403
+            : rpcRes.code === 'NOT_FOUND'
+            ? 404
+            : 400;
+        return NextResponse.json(rpcRes, { status });
+      }
+    }
+
     const { data: msg } = await ctx.supabase
       .from('messages')
       .select('*')
@@ -36,8 +73,6 @@ export async function PATCH(
     if (!membership) {
       return NextResponse.json({ success: false, error: 'Access denied.' }, { status: 403 });
     }
-
-    const body = await request.json();
 
     if (body.action === 'edit') {
       if (msg.sender_id !== ctx.staffId) {
@@ -127,6 +162,40 @@ export async function DELETE(
   const { id: messageId } = await context.params;
   if (!isValidUuid(messageId)) {
     return NextResponse.json({ success: false, error: 'Invalid message ID.' }, { status: 400 });
+  }
+
+  // Prefer session-token-verified SECURITY DEFINER RPC (works without SUPABASE_SERVICE_ROLE_KEY)
+  if (ctx.session.sessionToken) {
+    const { data: rpcRes, error: rpcErr } = await (ctx.supabase as any).rpc(
+      'rpc_connect_update_message',
+      {
+        p_session_token: ctx.session.sessionToken,
+        p_message_id: messageId,
+        p_action: 'delete',
+        p_content: null,
+        p_emoji: null,
+      }
+    );
+    if (rpcErr) {
+      return NextResponse.json(
+        { success: false, error: rpcErr.message || 'Failed to delete message.' },
+        { status: 500 }
+      );
+    }
+    if (rpcRes) {
+      if (rpcRes.success) {
+        return NextResponse.json({ success: true, message: rpcRes.message });
+      }
+      const status =
+        rpcRes.code === 'UNAUTHORIZED'
+          ? 401
+          : rpcRes.code === 'FORBIDDEN'
+          ? 403
+          : rpcRes.code === 'NOT_FOUND'
+          ? 404
+          : 400;
+      return NextResponse.json(rpcRes, { status });
+    }
   }
 
   const { data: msg } = await ctx.supabase
