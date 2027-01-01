@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { checkRateLimit, isValidUuid } from '@/lib/auth/connectSession';
 import { clearOllieSessionCookie, resolveOllieSession } from '@/lib/ollie/ollieSession';
 import { gatherShopIntelligenceByToken, type ShopIntelligenceContext } from '@/lib/ollie/shopIntelligence';
+import { callGeminiApi, getGeminiApiKey } from '@/lib/ai/gemini';
 
 function buildDeterministicOllieReply(intel: ShopIntelligenceContext, query: string): string {
   const q = query.toLowerCase();
@@ -142,45 +143,18 @@ async function callAiProvider(params: {
     };
   }
 
-  if (geminiKey) {
-    const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(geminiKey)}`;
-
-    const contents = [
-      ...params.history.slice(-10).map((m) => ({
-        role: m.role === 'assistant' ? 'model' : 'user',
-        parts: [{ text: m.content }],
-      })),
-      { role: 'user', parts: [{ text: params.userMessage }] },
-    ];
-
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: params.systemPrompt }] },
-        contents,
-        generationConfig: {
-          temperature: 0.15,
-          maxOutputTokens: 1024,
-        },
-      }),
+  if (getGeminiApiKey()) {
+    const geminiRes = await callGeminiApi({
+      systemPrompt: params.systemPrompt,
+      history: params.history,
+      userMessage: params.userMessage,
+      temperature: 0.15,
+      maxOutputTokens: 1024,
     });
-
-    const data = await res.json().catch(() => null);
-    if (!res.ok) {
-      return {
-        ok: false,
-        code: 'AI_PROVIDER_ERROR',
-        error: data?.error?.message || `Gemini API returned ${res.status}`,
-      };
+    if (!geminiRes.ok) {
+      return { ok: false, code: geminiRes.code, error: geminiRes.error };
     }
-
-    const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (!text) {
-      return { ok: false, code: 'AI_EMPTY_RESPONSE', error: 'AI returned an empty response.' };
-    }
-    return { ok: true, text, provider: 'gemini' };
+    return { ok: true, text: geminiRes.text, provider: `gemini:${geminiRes.model}` };
   }
 
   const openaiModel = process.env.OPENAI_MODEL || 'gpt-4o-mini';

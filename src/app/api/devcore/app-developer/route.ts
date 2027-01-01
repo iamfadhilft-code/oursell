@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireDevCoreSession } from '@/lib/auth/serverSession';
 import { getSupabaseAdminClient, getSupabaseServerClient } from '@/lib/supabase/server';
+import { callGeminiApi, getGeminiApiKey, getGeminiModel } from '@/lib/ai/gemini';
+
+export const maxDuration = 60;
 
 const DEFAULT_REPO = process.env.GITHUB_REPO || 'iamfadhilft-code/oursell';
 const DEFAULT_BRANCH = process.env.GITHUB_BRANCH || 'main';
@@ -40,6 +43,7 @@ function getEnvStatus() {
     ),
     supabaseServiceRoleKey: Boolean((process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim()),
     geminiApiKey: Boolean((process.env.GEMINI_API_KEY || process.env.GOOGLE_AI_API_KEY || '').trim()),
+    geminiModel: getGeminiModel(),
     openaiApiKey: Boolean((process.env.OPENAI_API_KEY || '').trim()),
     githubToken: Boolean((process.env.GITHUB_TOKEN || '').trim()),
     githubRepo: DEFAULT_REPO,
@@ -112,6 +116,14 @@ function isSafeRepoPath(filePath: string): boolean {
   if (/^\.env/i.test(clean) || clean.includes('/.env')) return false;
   if (clean.startsWith('.git/') || clean.startsWith('node_modules/')) return false;
   return true;
+}
+
+function encodeRepoPath(filePath: string): string {
+  return filePath
+    .split('/')
+    .filter(Boolean)
+    .map((segment) => encodeURIComponent(segment))
+    .join('/');
 }
 
 export async function GET(request: NextRequest) {
@@ -188,7 +200,8 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ success: false, error: 'Restricted or invalid path.' }, { status: 400 });
     }
 
-    const ghUrl = `https://api.github.com/repos/${DEFAULT_REPO}/contents/${targetPath}?ref=${encodeURIComponent(DEFAULT_BRANCH)}`;
+    const encodedPath = targetPath ? encodeRepoPath(targetPath) : '';
+    const ghUrl = `https://api.github.com/repos/${DEFAULT_REPO}/contents/${encodedPath}?ref=${encodeURIComponent(DEFAULT_BRANCH)}`;
     const ghRes = await fetch(ghUrl, {
       headers: {
         Authorization: `Bearer ${ghToken}`,
@@ -205,8 +218,9 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    if (action === 'read_file' && ghData?.content) {
-      const decoded = Buffer.from(ghData.content, 'base64').toString('utf8');
+    if (action === 'read_file' && ghData?.type === 'file') {
+      const rawBase64 = typeof ghData.content === 'string' ? ghData.content.replace(/\n/g, '') : '';
+      const decoded = rawBase64 ? Buffer.from(rawBase64, 'base64').toString('utf8') : '';
       return NextResponse.json({
         success: true,
         path: ghData.path,
@@ -259,10 +273,11 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ success: false, error: 'File content cannot be empty.' }, { status: 400 });
       }
 
+      const encodedFilePath = encodeRepoPath(filePath);
       // Fetch current SHA if file exists
       let existingSha: string | undefined;
       const getRes = await fetch(
-        `https://api.github.com/repos/${DEFAULT_REPO}/contents/${filePath}?ref=${encodeURIComponent(branch)}`,
+        `https://api.github.com/repos/${DEFAULT_REPO}/contents/${encodedFilePath}?ref=${encodeURIComponent(branch)}`,
         {
           headers: {
             Authorization: `Bearer ${ghToken}`,
@@ -276,7 +291,7 @@ export async function POST(request: NextRequest) {
         existingSha = existingJson?.sha;
       }
 
-      const putRes = await fetch(`https://api.github.com/repos/${DEFAULT_REPO}/contents/${filePath}`, {
+      const putRes = await fetch(`https://api.github.com/repos/${DEFAULT_REPO}/contents/${encodedFilePath}`, {
         method: 'PUT',
         headers: {
           Authorization: `Bearer ${ghToken}`,
@@ -317,7 +332,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, error: 'Prompt is required.' }, { status: 400 });
     }
 
-    const geminiKey = (process.env.GEMINI_API_KEY || process.env.GOOGLE_AI_API_KEY || '').trim();
+    const geminiKey = getGeminiApiKey();
     const openaiKey = (process.env.OPENAI_API_KEY || '').trim();
 
     if (!geminiKey && !openaiKey) {
@@ -329,30 +344,21 @@ export async function POST(request: NextRequest) {
     }
 
     if (geminiKey) {
-      const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(geminiKey)}`;
-      const contents = [
-        ...history.map((m) => ({
-          role: m.role === 'assistant' ? 'model' : 'user',
-          parts: [{ text: String(m.content || '') }],
-        })),
-        { role: 'user', parts: [{ text: prompt + contextText }] },
-      ];
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: OURSELL_DEVELOPER_SYSTEM_PROMPT }] },
-          contents,
-          generationConfig: { temperature: 0.2, maxOutputTokens: 4096 },
-        }),
+      const aiRes = await callGeminiApi({
+        systemPrompt: OURSELL_DEVELOPER_SYSTEM_PROMPT,
+        history: history.map((m) => ({ role: m.role, content: String(m.content || '') })),
+        userMessage: prompt + contextText,
+        temperature: 0.2,
+        maxOutputTokens: 4096,
       });
-      const json = await res.json().catch(() => null);
-      if (!res.ok) {
-        throw new Error(json?.error?.message || `Gemini API returned ${res.status}`);
+      if (!aiRes.ok) {
+        throw new Error(aiRes.error);
       }
-      const reply = json?.candidates?.[0]?.content?.parts?.[0]?.text || 'No response generated.';
-      return NextResponse.json({ success: true, provider: 'gemini', reply });
+      return NextResponse.json({
+        success: true,
+        provider: `gemini (${aiRes.model || getGeminiModel()})`,
+        reply: aiRes.text,
+      });
     }
 
     const openaiModel = process.env.OPENAI_MODEL || 'gpt-4o-mini';

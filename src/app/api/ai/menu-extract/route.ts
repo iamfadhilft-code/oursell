@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireStoreSession } from '@/lib/auth/serverSession';
+import { callGeminiApi, getGeminiApiKey } from '@/lib/ai/gemini';
 
 interface ExtractedItemRaw {
   title: string;
@@ -80,11 +81,7 @@ function parseJsonFromAi(text: string): ExtractedItemRaw[] {
 }
 
 async function extractWithGemini(base64Data: string, mimeType: string): Promise<ExtractedItemRaw[] | null> {
-  const geminiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_AI_API_KEY || '';
-  if (!geminiKey) return null;
-
-  const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(geminiKey)}`;
+  if (!getGeminiApiKey()) return null;
 
   const prompt = [
     'You are reading a photo or scan of a restaurant/cafe/bakery/retail menu.',
@@ -98,35 +95,18 @@ async function extractWithGemini(base64Data: string, mimeType: string): Promise<
     '- Return JSON ONLY, no commentary.',
   ].join('\n');
 
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      contents: [
-        {
-          role: 'user',
-          parts: [
-            { text: prompt },
-            { inline_data: { mime_type: mimeType, data: base64Data } },
-          ],
-        },
-      ],
-      generationConfig: {
-        temperature: 0.1,
-        maxOutputTokens: 4096,
-        responseMimeType: 'application/json',
-      },
-    }),
+  const res = await callGeminiApi({
+    userMessage: prompt,
+    image: { base64Data, mimeType },
+    temperature: 0.1,
+    maxOutputTokens: 4096,
+    responseMimeType: 'application/json',
   });
 
   if (!res.ok) {
-    const errText = await res.text().catch(() => '');
-    throw new Error(`Gemini extraction failed (${res.status}): ${errText.slice(0, 200)}`);
+    throw new Error(res.error);
   }
-
-  const json = await res.json();
-  const text = json?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-  return parseJsonFromAi(text);
+  return parseJsonFromAi(res.text);
 }
 
 async function extractWithOpenAi(base64Data: string, mimeType: string): Promise<ExtractedItemRaw[] | null> {

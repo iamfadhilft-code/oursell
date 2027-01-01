@@ -42,6 +42,7 @@ interface EnvStatus {
   supabaseAnonKey: boolean;
   supabaseServiceRoleKey: boolean;
   geminiApiKey: boolean;
+  geminiModel?: string;
   openaiApiKey: boolean;
   githubToken: boolean;
   githubRepo: string;
@@ -113,6 +114,7 @@ export function DevCoreAppDeveloperSection() {
   const [contextCode, setContextCode] = useState('');
   const [sending, setSending] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [aiEngine, setAiEngine] = useState<'server' | 'puter'>('server');
 
   // Two-way Voice Conversation state (Malayalam ml-IN default + EN / AR)
   const [voiceLang, setVoiceLang] = useState<'ml-IN' | 'en-IN' | 'ar-SA'>('ml-IN');
@@ -120,15 +122,28 @@ export function DevCoreAppDeveloperSection() {
   const [liveMode, setLiveMode] = useState(false);
   const [autoSpeak, setAutoSpeak] = useState(true);
   const [isSpeaking, setIsSpeaking] = useState(false);
+  const [speakingMsgId, setSpeakingMsgId] = useState<string | null>(null);
   const [interimTranscript, setInterimTranscript] = useState('');
   const [voiceError, setVoiceError] = useState<string | null>(null);
   const recognitionRef = useRef<any>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const audioUrlRef = useRef<string | null>(null);
+  const ttsTokenRef = useRef(0);
   const liveModeRef = useRef(false);
   const autoSpeakRef = useRef(true);
   const sendingRef = useRef(false);
+  const manualStopRef = useRef(false);
+  const aiEngineRef = useRef<'server' | 'puter'>('server');
+  const voiceLangRef = useRef<'ml-IN' | 'en-IN' | 'ar-SA'>('ml-IN');
+  const messagesRef = useRef<ChatMsg[]>([]);
+  const contextCodeRef = useRef('');
   liveModeRef.current = liveMode;
   autoSpeakRef.current = autoSpeak;
   sendingRef.current = sending;
+  aiEngineRef.current = aiEngine;
+  voiceLangRef.current = voiceLang;
+  messagesRef.current = messages;
+  contextCodeRef.current = contextCode;
 
   // Live GitHub Repo Browser & Editor
   const [repoPath, setRepoPath] = useState('src');
@@ -153,11 +168,15 @@ export function DevCoreAppDeveloperSection() {
     setLoadingStatus(true);
     try {
       const res = await fetch('/api/devcore/app-developer?action=status', { cache: 'no-store' });
-      const data = await res.json();
-      if (data?.success) {
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.success) {
         setEnv(data.env);
         setHealth(data.health);
+      } else if (data?.error) {
+        setStatusBanner({ text: data.error, tone: 'err' });
       }
+    } catch (err: any) {
+      setStatusBanner({ text: err?.message || 'Failed to load diagnostics.', tone: 'err' });
     } finally {
       setLoadingStatus(false);
     }
@@ -174,13 +193,15 @@ export function DevCoreAppDeveloperSection() {
       const res = await fetch(`/api/devcore/app-developer?action=list_files&path=${encodeURIComponent(dirPath)}`, {
         cache: 'no-store',
       });
-      const data = await res.json();
-      if (!data?.success) {
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.success) {
         setStatusBanner({ text: data?.error || 'Could not list repo files.', tone: 'err' });
         return;
       }
       setRepoPath(dirPath);
       setRepoEntries(data.entries || []);
+    } catch (err: any) {
+      setStatusBanner({ text: err?.message || 'Network error listing repo files.', tone: 'err' });
     } finally {
       setLoadingRepo(false);
     }
@@ -193,8 +214,8 @@ export function DevCoreAppDeveloperSection() {
       const res = await fetch(`/api/devcore/app-developer?action=read_file&path=${encodeURIComponent(path)}`, {
         cache: 'no-store',
       });
-      const data = await res.json();
-      if (!data?.success) {
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.success) {
         setStatusBanner({ text: data?.error || 'Could not read file.', tone: 'err' });
         return;
       }
@@ -202,6 +223,8 @@ export function DevCoreAppDeveloperSection() {
       setOpenFileContent(data.content || '');
       setContextCode(`FILE: ${data.path}\n${(data.content || '').slice(0, 10000)}`);
       setCommitMsg(`Update ${data.path} via DevCore App Developer`);
+    } catch (err: any) {
+      setStatusBanner({ text: err?.message || 'Network error reading file.', tone: 'err' });
     } finally {
       setLoadingRepo(false);
     }
@@ -222,23 +245,42 @@ export function DevCoreAppDeveloperSection() {
           message: commitMsg || `Update ${openFilePath}`,
         }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => null);
       if (!res.ok || !data?.success) {
         setStatusBanner({ text: data?.error || 'Commit failed.', tone: 'err' });
         return;
       }
       setStatusBanner({ text: data.message || 'Committed to GitHub & Vercel deploy triggered!', tone: 'ok' });
+    } catch (err: any) {
+      setStatusBanner({ text: err?.message || 'Network error committing file.', tone: 'err' });
     } finally {
       setCommitting(false);
     }
   };
 
-  // Cleanup speech recognition & synthesis on unmount
+  // Preload browser voices & cleanup speech recognition/audio on unmount
   useEffect(() => {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      try {
+        window.speechSynthesis.getVoices();
+      } catch {}
+    }
     return () => {
       try {
         recognitionRef.current?.stop();
       } catch {}
+      if (audioRef.current) {
+        try {
+          audioRef.current.pause();
+        } catch {}
+        audioRef.current = null;
+      }
+      if (audioUrlRef.current) {
+        try {
+          URL.revokeObjectURL(audioUrlRef.current);
+        } catch {}
+        audioUrlRef.current = null;
+      }
       if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
         try {
           window.speechSynthesis.cancel();
@@ -248,9 +290,15 @@ export function DevCoreAppDeveloperSection() {
   }, []);
 
   // Strip markdown/code blocks so spoken replies sound natural
-  const toSpokenText = (raw: string): string => {
+  const toSpokenText = (raw: string, lang: 'ml-IN' | 'en-IN' | 'ar-SA'): string => {
+    const codeNote =
+      lang === 'ml-IN'
+        ? ' കോഡ് താഴെ നൽകിയിട്ടുണ്ട്. '
+        : lang === 'ar-SA'
+        ? ' الكود موجود بالأسفل. '
+        : ' The code is shown below. ';
     return raw
-      .replace(/```[\s\S]*?```/g, ' കോഡ് താഴെ നൽകിയിട്ടുണ്ട്. ')
+      .replace(/```[\s\S]*?```/g, codeNote)
       .replace(/`([^`]+)`/g, '$1')
       .replace(/\*\*([^*]+)\*\*/g, '$1')
       .replace(/[#*_>~-]+/g, ' ')
@@ -261,54 +309,125 @@ export function DevCoreAppDeveloperSection() {
   };
 
   const stopSpeaking = () => {
+    ttsTokenRef.current += 1;
+    if (audioRef.current) {
+      try {
+        audioRef.current.pause();
+        audioRef.current.currentTime = 0;
+      } catch {}
+      audioRef.current = null;
+    }
+    if (audioUrlRef.current) {
+      try {
+        URL.revokeObjectURL(audioUrlRef.current);
+      } catch {}
+      audioUrlRef.current = null;
+    }
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       try {
         window.speechSynthesis.cancel();
       } catch {}
     }
     setIsSpeaking(false);
+    setSpeakingMsgId(null);
   };
 
-  const speakReply = (text: string, onEnd?: () => void) => {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
-      onEnd?.();
-      return;
+  const playCloudTts = async (cleanText: string, lang: 'ml-IN' | 'en-IN' | 'ar-SA', msgId?: string, onEnd?: () => void) => {
+    const myToken = ++ttsTokenRef.current;
+    try {
+      setVoiceError(null);
+      setIsSpeaking(true);
+      setSpeakingMsgId(msgId || null);
+      const res = await fetch('/api/devcore/app-developer/tts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: cleanText, lang }),
+      });
+      if (myToken !== ttsTokenRef.current) return;
+      if (!res.ok) {
+        stopSpeaking();
+        setVoiceError('Could not play voice reply right now.');
+        liveModeRef.current = false;
+        setLiveMode(false);
+        return;
+      }
+      const blob = await res.blob();
+      if (myToken !== ttsTokenRef.current) return;
+      const blobUrl = URL.createObjectURL(blob);
+      audioUrlRef.current = blobUrl;
+      const audio = new Audio(blobUrl);
+      audioRef.current = audio;
+      audio.onended = () => {
+        if (myToken !== ttsTokenRef.current) return;
+        stopSpeaking();
+        onEnd?.();
+      };
+      audio.onerror = () => {
+        if (myToken !== ttsTokenRef.current) return;
+        stopSpeaking();
+        setVoiceError('Audio playback failed. Click "Speak" on the reply to retry.');
+        liveModeRef.current = false;
+        setLiveMode(false);
+      };
+      await audio.play();
+    } catch {
+      if (myToken !== ttsTokenRef.current) return;
+      stopSpeaking();
+      setVoiceError('Voice playback was blocked by browser autoplay. Click "Speak" to play.');
+      liveModeRef.current = false;
+      setLiveMode(false);
     }
-    const clean = toSpokenText(text);
+  };
+
+  const speakReply = (text: string, onEnd?: () => void, msgId?: string) => {
+    const lang = voiceLangRef.current;
+    const clean = toSpokenText(text, lang);
     if (!clean) {
       onEnd?.();
       return;
     }
     stopSpeaking();
-    const utter = new SpeechSynthesisUtterance(clean);
-    utter.lang = voiceLang;
-    utter.rate = 1.0;
-    utter.pitch = 1.0;
+    setVoiceError(null);
 
-    const voices = window.speechSynthesis.getVoices() || [];
-    const langPrefix = voiceLang.split('-')[0].toLowerCase();
-    const matchedVoice =
-      voices.find((v) => v.lang.toLowerCase() === voiceLang.toLowerCase()) ||
-      voices.find((v) => v.lang.toLowerCase().startsWith(langPrefix));
-    if (matchedVoice) {
-      utter.voice = matchedVoice;
-    } else if (voiceLang === 'ml-IN') {
-      setVoiceError('Malayalam voice pack is not installed on this device browser — showing text reply (Chrome/Android usually includes it).');
+    // 1. Use local OS browser voice ONLY when a real matching language voice is installed
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      const voices = window.speechSynthesis.getVoices() || [];
+      const langPrefix = lang.split('-')[0].toLowerCase();
+      const matchedVoice =
+        voices.find((v) => v.lang.toLowerCase() === lang.toLowerCase()) ||
+        voices.find((v) => v.lang.toLowerCase().startsWith(langPrefix));
+
+      if (matchedVoice) {
+        const utter = new SpeechSynthesisUtterance(clean);
+        utter.lang = lang;
+        utter.voice = matchedVoice;
+        utter.rate = 1.0;
+        utter.pitch = 1.0;
+        utter.onstart = () => {
+          setIsSpeaking(true);
+          setSpeakingMsgId(msgId || null);
+        };
+        utter.onend = () => {
+          setIsSpeaking(false);
+          setSpeakingMsgId(null);
+          onEnd?.();
+        };
+        utter.onerror = () => {
+          setIsSpeaking(false);
+          setSpeakingMsgId(null);
+          playCloudTts(clean, lang, msgId, onEnd);
+        };
+        window.speechSynthesis.speak(utter);
+        return;
+      }
     }
 
-    utter.onstart = () => setIsSpeaking(true);
-    utter.onend = () => {
-      setIsSpeaking(false);
-      onEnd?.();
-    };
-    utter.onerror = () => {
-      setIsSpeaking(false);
-      onEnd?.();
-    };
-    window.speechSynthesis.speak(utter);
+    // 2. Seamless server-side Malayalam/Arabic/English cloud TTS (works on every Windows/Mac/iOS/Android browser!)
+    playCloudTts(clean, lang, msgId, onEnd);
   };
 
   const stopListening = () => {
+    manualStopRef.current = true;
     try {
       recognitionRef.current?.stop();
     } catch {}
@@ -321,9 +440,11 @@ export function DevCoreAppDeveloperSection() {
     const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     if (!SR) {
       setVoiceError('Speech recognition is not supported in this browser. Please use Chrome or Edge.');
+      liveModeRef.current = false;
       setLiveMode(false);
       return;
     }
+    manualStopRef.current = false;
     setVoiceError(null);
     stopSpeaking();
 
@@ -331,8 +452,9 @@ export function DevCoreAppDeveloperSection() {
       recognitionRef.current?.abort();
     } catch {}
 
+    const activeLang = voiceLangRef.current;
     const recognition = new SR();
-    recognition.lang = voiceLang;
+    recognition.lang = activeLang;
     recognition.continuous = false;
     recognition.interimResults = true;
     recognition.maxAlternatives = 1;
@@ -363,6 +485,7 @@ export function DevCoreAppDeveloperSection() {
       setIsListening(false);
       if (ev?.error === 'not-allowed' || ev?.error === 'service-not-allowed') {
         setVoiceError('Microphone permission denied. Please allow mic access in browser settings.');
+        liveModeRef.current = false;
         setLiveMode(false);
       } else if (ev?.error !== 'no-speech' && ev?.error !== 'aborted') {
         setVoiceError(`Voice recognition error: ${ev.error}`);
@@ -373,12 +496,16 @@ export function DevCoreAppDeveloperSection() {
       setIsListening(false);
       const captured = finalText.trim();
       setInterimTranscript('');
+      if (manualStopRef.current) {
+        manualStopRef.current = false;
+        return;
+      }
       if (captured) {
         sendPromptText(captured, true);
       } else if (liveModeRef.current && !sendingRef.current) {
         // Keep hands-free live loop listening cleanly after silence
         setTimeout(() => {
-          if (liveModeRef.current && !sendingRef.current) {
+          if (liveModeRef.current && !sendingRef.current && !manualStopRef.current) {
             startListening();
           }
         }, 400);
@@ -393,20 +520,54 @@ export function DevCoreAppDeveloperSection() {
   };
 
   const toggleLiveVoiceMode = () => {
-    if (liveMode) {
+    if (liveModeRef.current) {
+      liveModeRef.current = false;
       setLiveMode(false);
       stopListening();
       stopSpeaking();
     } else {
+      liveModeRef.current = true;
+      autoSpeakRef.current = true;
       setLiveMode(true);
       setAutoSpeak(true);
       startListening();
     }
   };
 
+  const loadPuterScript = (): Promise<any> => {
+    return new Promise((resolve, reject) => {
+      if (typeof window === 'undefined') return reject(new Error('Browser only'));
+      const w = window as any;
+      if (w.puter?.ai?.chat) return resolve(w.puter);
+
+      const existing = document.getElementById('oursell-puter-sdk') as HTMLScriptElement | null;
+      if (existing) {
+        existing.addEventListener('load', () => resolve((window as any).puter), { once: true });
+        existing.addEventListener('error', () => reject(new Error('Failed to load Puter.js SDK.')), { once: true });
+        return;
+      }
+
+      const script = document.createElement('script');
+      script.id = 'oursell-puter-sdk';
+      script.src = 'https://js.puter.com/v2/';
+      script.async = true;
+      script.onload = () => {
+        if ((window as any).puter?.ai?.chat) resolve((window as any).puter);
+        else reject(new Error('Puter AI SDK unavailable.'));
+      };
+      script.onerror = () => reject(new Error('Could not load https://js.puter.com/v2/.'));
+      document.body.appendChild(script);
+    });
+  };
+
   const sendPromptText = async (rawPrompt: string, fromVoice = false) => {
     const clean = rawPrompt.trim();
     if (!clean || sendingRef.current) return;
+
+    const currentEngine = aiEngineRef.current;
+    const currentLang = voiceLangRef.current;
+    const currentHistory = messagesRef.current;
+    const currentContext = contextCodeRef.current;
 
     const userMsg: ChatMsg = {
       id: `u-${Date.now()}`,
@@ -416,63 +577,113 @@ export function DevCoreAppDeveloperSection() {
     };
     setMessages((prev) => [...prev, userMsg]);
     setPrompt('');
+    sendingRef.current = true;
     setSending(true);
     try {
       const apiPrompt = fromVoice
-        ? `${clean}\n\n[Voice mode: respond concisely in ${voiceLang === 'ml-IN' ? 'Malayalam' : voiceLang === 'ar-SA' ? 'Arabic' : 'English'} first (1-2 spoken sentences), then include any code/SQL clearly below.]`
+        ? `${clean}\n\n[Voice mode: respond concisely in ${currentLang === 'ml-IN' ? 'Malayalam' : currentLang === 'ar-SA' ? 'Arabic' : 'English'} first (1-2 spoken sentences), then include any code/SQL clearly below.]`
         : clean;
 
-      const res = await fetch('/api/devcore/app-developer', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          action: 'chat',
-          prompt: apiPrompt,
-          context: contextCode || undefined,
-          history: messages.slice(-10).map((m) => ({ role: m.role, content: m.content })),
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok || !data?.success) {
-        const errText = `Error: ${data?.error || 'Could not process request.'}`;
-        setMessages((prev) => [
-          ...prev,
-          { id: `e-${Date.now()}`, role: 'assistant', content: errText, ts: new Date().toISOString() },
-        ]);
-        return;
+      let replyText = '';
+      let providerLabel = '';
+
+      if (currentEngine === 'puter') {
+        const puter = await loadPuterScript();
+        const contextNote = currentContext ? `\n\nATTACHED_CONTEXT:\n${currentContext.slice(0, 8000)}` : '';
+        const historyTranscript = currentHistory
+          .slice(-6)
+          .map((m) => `${m.role === 'assistant' ? 'Assistant' : 'User'}: ${m.content}`)
+          .join('\n\n');
+        const fullPrompt = [
+          'You are the OURSELL App Developer AI inside DevCore. Stack: Next.js 16, React 19, TypeScript, Tailwind warm cream/emerald (#25A56A, #FAF3E6, #E9E0D3, #24212C), Vercel, Supabase Postgres (ap-south-1, custom staff_sessions cookie + SECURITY DEFINER RPCs, storage_access_grants), Dexie IndexedDB v7 offline sync, Service Worker v5.',
+          historyTranscript ? `Recent context:\n${historyTranscript}` : '',
+          `User request:\n${apiPrompt}${contextNote}`,
+        ]
+          .filter(Boolean)
+          .join('\n\n');
+
+        const puterRes = await puter.ai.chat(fullPrompt, { model: 'gemini-helium' });
+        if (typeof puterRes === 'string') {
+          replyText = puterRes;
+        } else if (puterRes?.error) {
+          throw new Error(puterRes.error?.message || String(puterRes.error));
+        } else if (typeof puterRes?.message?.content === 'string') {
+          replyText = puterRes.message.content;
+        } else if (Array.isArray(puterRes?.message?.content)) {
+          replyText = puterRes.message.content
+            .map((part: any) => (typeof part === 'string' ? part : part?.text || ''))
+            .join('\n');
+        } else if (typeof puterRes?.text === 'string') {
+          replyText = puterRes.text;
+        } else {
+          replyText = JSON.stringify(puterRes);
+        }
+        providerLabel = 'puter (gemini-helium)';
+      } else {
+        const res = await fetch('/api/devcore/app-developer', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'chat',
+            prompt: apiPrompt,
+            context: currentContext || undefined,
+            history: currentHistory.slice(-10).map((m) => ({ role: m.role, content: m.content })),
+          }),
+        });
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !data?.success) {
+          const errText = `Error: ${data?.error || `Request failed (${res.status}). If using gemini-4-hydrogen on a large prompt, try a shorter request or switch to Puter.js (gemini-helium).`}`;
+          setMessages((prev) => [
+            ...prev,
+            { id: `e-${Date.now()}`, role: 'assistant', content: errText, ts: new Date().toISOString() },
+          ]);
+          return;
+        }
+        replyText = data.reply || '';
+        providerLabel = data.provider || 'server';
       }
-      const replyText = data.reply || '';
+
+      const assistantMsgId = `a-${Date.now()}`;
       setMessages((prev) => [
         ...prev,
         {
-          id: `a-${Date.now()}`,
+          id: assistantMsgId,
           role: 'assistant',
           content: replyText,
-          provider: data.provider,
+          provider: providerLabel,
           ts: new Date().toISOString(),
         },
       ]);
 
       if (autoSpeakRef.current || fromVoice) {
-        speakReply(replyText, () => {
-          if (liveModeRef.current) {
-            startListening();
-          }
-        });
+        speakReply(
+          replyText,
+          () => {
+            if (liveModeRef.current) {
+              startListening();
+            }
+          },
+          assistantMsgId
+        );
       } else if (liveModeRef.current) {
         startListening();
       }
-    } catch {
+    } catch (err: any) {
+      const msg =
+        err?.message ||
+        err?.error?.message ||
+        (typeof err === 'string' ? err : 'Network error reaching AI engine.');
       setMessages((prev) => [
         ...prev,
         {
           id: `e-${Date.now()}`,
           role: 'assistant',
-          content: 'Network error reaching App Developer API.',
+          content: `Error: ${msg}`,
           ts: new Date().toISOString(),
         },
       ]);
     } finally {
+      sendingRef.current = false;
       setSending(false);
     }
   };
@@ -544,12 +755,12 @@ export function DevCoreAppDeveloperSection() {
             icon: Sparkles,
             title: 'AI Engine',
             value: env?.geminiApiKey
-              ? 'Gemini Ready'
+              ? `Gemini (${env.geminiModel || 'gemini-4-hydrogen'})`
               : env?.openaiApiKey
               ? 'OpenAI Ready'
-              : 'Diagnostics Mode',
-            sub: env?.geminiApiKey || env?.openaiApiKey ? 'Full code generation' : 'Add GEMINI_API_KEY',
-            ok: Boolean(env?.geminiApiKey || env?.openaiApiKey),
+              : 'Puter.js Ready',
+            sub: env?.geminiApiKey || env?.openaiApiKey ? 'Server API + Puter.js' : 'Add GEMINI_API_KEY for server API',
+            ok: true,
           },
           {
             icon: GitBranch,
@@ -589,6 +800,19 @@ export function DevCoreAppDeveloperSection() {
               <span className="text-xs font-extrabold">OURSELL AI Engineer &amp; Voice Assistant</span>
             </div>
             <div className="flex flex-wrap items-center gap-1.5">
+              {/* AI Engine Switcher: Server Gemini Interactions API vs Puter.js Browser AI */}
+              <select
+                value={aiEngine}
+                onChange={(e) => setAiEngine(e.target.value as 'server' | 'puter')}
+                aria-label="AI Engine"
+                className={`px-2 py-1 rounded-lg border text-[11px] font-bold outline-none ${
+                  isDark ? 'bg-slate-800 border-slate-700 text-slate-100' : 'bg-[#E9F8F0] border-[#25A56A]/35 text-[#156E44]'
+                }`}
+              >
+                <option value="server">Server API (gemini-4-hydrogen)</option>
+                <option value="puter">Puter.js (gemini-helium)</option>
+              </select>
+
               {/* Language Switcher for Voice (Malayalam default) */}
               <select
                 value={voiceLang}
@@ -661,7 +885,10 @@ export function DevCoreAppDeveloperSection() {
                 {voiceError
                   ? voiceError
                   : isListening
-                  ? `Listening (${voiceLang})... ${interimTranscript || 'Speak clearly in Malayalam'}`
+                  ? `Listening (${voiceLang})... ${
+                      interimTranscript ||
+                      `Speak clearly in ${voiceLang === 'ml-IN' ? 'Malayalam' : voiceLang === 'ar-SA' ? 'Arabic' : 'English'}`
+                    }`
                   : 'Speaking reply...'}
               </span>
               {isSpeaking && (
@@ -731,12 +958,20 @@ export function DevCoreAppDeveloperSection() {
                         <div className="flex items-center gap-3">
                           <button
                             type="button"
-                            onClick={() => (isSpeaking ? stopSpeaking() : speakReply(m.content))}
+                            onClick={() =>
+                              isSpeaking && speakingMsgId === m.id
+                                ? stopSpeaking()
+                                : speakReply(m.content, undefined, m.id)
+                            }
                             className="inline-flex items-center gap-1 font-bold hover:opacity-100"
                             title="Play spoken reply"
                           >
-                            {isSpeaking ? <Square className="w-3 h-3" /> : <Volume2 className="w-3 h-3" />}
-                            <span>{isSpeaking ? 'Stop' : 'Speak'}</span>
+                            {isSpeaking && speakingMsgId === m.id ? (
+                              <Square className="w-3 h-3" />
+                            ) : (
+                              <Volume2 className="w-3 h-3" />
+                            )}
+                            <span>{isSpeaking && speakingMsgId === m.id ? 'Stop' : 'Speak'}</span>
                           </button>
                           <button
                             type="button"
